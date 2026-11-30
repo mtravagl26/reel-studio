@@ -308,3 +308,10 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   pictures say so in place of a picture. 16 looks got a plain-words "says" line for people, beside the "does" notes for
   Claude, and sample words that named one person's own work were made generic (assets/style-menu.json,
   review/studio.js, review/studio.html, review/editor-server.mjs; tests/test_studio_ui.mjs).
+- Cards follow the look (0.46.0): each built-in theme now sets the "hand" font its cards, lists, whiteboards and labels use
+  (Bold: Inter heavy; Editorial: Lora italic; Minimal: Inter; Whimsical: Fredoka; Handwritten: Caveat), all fonts the
+  themes already ship. Bold, Editorial and Minimal also set "paper_edges": "clean", which draws label strips straight
+  and level in place of torn and tilted (scripts/build_reel.py, themes/*/theme.json). The last 10 looks got lookbook
+  pictures, drawn with 3 plain stand-in pictures the tool makes itself (scripts/make_look_thumbs.py,
+  scripts/look_preview.py --photos, assets/look-thumbs). The Wrap up box folds to 1 line after a build that matches the
+  choices (review/studio.html, review/studio.js; tests/test_studio_ui.mjs, tests/reel-themes.test.mjs).

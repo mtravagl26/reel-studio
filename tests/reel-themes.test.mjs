@@ -120,3 +120,14 @@ test("sound effects: on by default, Minimal starts silent, and the person's swit
   assert.equal(sfx({ ...plain, theme: "bold" }, { sfx: "none" }), "none", "off for this reel still holds");
   assert.equal(sfx({ ...plain, theme: "bold" }, { theme: "minimal" }), "none", "a reel switched to Minimal starts silent");
 });
+
+// Added by By Mel Ross (0.46.0). Cards follow the look: every built-in theme says which font stands in for handwriting, and the
+// clean looks draw label strips straight.
+test("every built-in theme sets the font and edges its cards use", { skip: skipReason }, () => {
+  const want = { bold: ["Inter", "clean"], editorial: ["Lora", "clean"], minimal: ["Inter", "clean"], handwritten: ["Caveat", undefined], whimsical: ["Fredoka", undefined] };
+  for (const n of NAMES) {
+    const t = JSON.parse(fs.readFileSync(path.join(skill, "themes", n, "theme.json"), "utf8"));
+    assert.equal(t.brand.fonts.hand?.family, want[n][0], `${n}: hand font`);
+    assert.equal(t.brand.paper_edges, want[n][1], `${n}: paper edges`);
+  }
+});

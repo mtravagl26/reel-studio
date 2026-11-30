@@ -4,7 +4,7 @@
 A maintainer tool: run it after adding or changing a look. For every built look in assets/style-menu.json it runs
 look_preview.py on a plain sample clip (a drawn stand-in figure on a soft backdrop, made here, nobody's footage) with a
 sample brand, keeps the still where the look shows most, and saves it small to assets/look-thumbs/<ID>.jpg.
-A look that needs the person's own pictures gets no thumbnail; the lookbook says so on its card.
+A look that needs the person's own pictures is shown with 3 plain stand-in drawings, also made here.
 
 Usage: python3 make_look_thumbs.py [--only H3,L8] [--jobs 3]
 """
@@ -79,6 +79,28 @@ home.mkdir()
 )
 base = im.resize((270, 480))
 
+# stand-in pictures for the looks that need the person's own: 3 plain drawings made here (a sun over hills, a chart, a
+# window), so those looks can be shown too without anyone's photo
+photos = []
+for k, (bg, fg) in enumerate(
+    [((233, 196, 150), (217, 129, 89)), ((203, 214, 186), (110, 139, 61)), ((244, 241, 232), (44, 51, 37))]
+):
+    ph = Image.new("RGB", (900, 1200), bg)
+    pd = ImageDraw.Draw(ph)
+    if k == 0:
+        pd.ellipse((560, 180, 780, 400), fill=(250, 236, 200))
+        pd.polygon([(0, 1200), (0, 760), (300, 520), (560, 800), (760, 640), (900, 780), (900, 1200)], fill=fg)
+    elif k == 1:
+        for j, hgt in enumerate((320, 520, 420, 760)):
+            pd.rounded_rectangle((120 + j * 180, 1020 - hgt, 240 + j * 180, 1020), radius=18, fill=fg)
+        pd.line((90, 1020, 810, 1020), fill=(44, 51, 37), width=10)
+    else:
+        pd.rounded_rectangle((150, 200, 750, 1000), radius=30, outline=fg, width=22)
+        pd.line((450, 200, 450, 1000), fill=fg, width=16)
+        pd.line((150, 600, 750, 600), fill=fg, width=16)
+    ph.save(work / f"standin{k}.jpg", quality=88)
+    photos.append(str(work / f"standin{k}.jpg"))
+
 looks = json.load(open(SKILL / "assets" / "style-menu.json"))["looks"]
 ids = [i for i, l in looks.items() if l.get("status") in ("built", "partial")]
 if a.only:
@@ -89,7 +111,17 @@ OUT.mkdir(parents=True, exist_ok=True)
 def one(i):
     out = work / i
     r = subprocess.run(
-        [sys.executable, str(HERE / "look_preview.py"), str(work / "sample.mp4"), "--out", str(out), "--ids", i],
+        [
+            sys.executable,
+            str(HERE / "look_preview.py"),
+            str(work / "sample.mp4"),
+            "--out",
+            str(out),
+            "--ids",
+            i,
+            "--photos",
+            ",".join(photos),
+        ],
         env={**os.environ, "REELS_HOME": str(home)},
         capture_output=True,
         text=True,

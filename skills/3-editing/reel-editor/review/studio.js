@@ -789,8 +789,21 @@
   // ---------- Wrap up: build ----------
   const STEP_TEXT = { queued: "Waiting to start.", cut: "Cutting the video.", render: "Building the video. This is the long part.", sound: "Mixing the sound.", checks: "Checking it.", copies: "Saving this version." };
   let build = { busy: false, text: "", error: "", told: [] };
+  // 0.46.0: once a build matches your choices, this box folds to 1 line so "Check it" is the next thing on screen. It opens
+  // again by itself when you change something or a build is running, and the button opens or folds it by hand.
+  let wrapOpen = null, wrapWasFresh = false;
+  $("#wraptoggle").addEventListener("click", () => { wrapOpen = $("#wrapbody").hidden; renderBuild(); });
+  function foldWrap() {
+    const done = fresh() && !build.busy && !build.error;
+    if (done !== wrapWasFresh) { wrapWasFresh = done; wrapOpen = null; }   // a new build, or a new change: back to automatic
+    const open = wrapOpen ?? !done, t = $("#wraptoggle");
+    $("#wrapbody").hidden = !open; t.hidden = !done; t.textContent = open ? "Hide" : "Show"; t.setAttribute("aria-expanded", String(open));
+    const sum = $("#wrapsum"); sum.hidden = open || !done;
+    if (done) sum.textContent = `Built ${new Date(B.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. It matches your choices.` + (build.told.length ? ` ${build.told.length} thing${build.told.length > 1 ? "s" : ""} still need${build.told.length > 1 ? "" : "s"} Claude. Tap Show to see.` : "");
+  }
   function renderBuild() {
     if (!R) return;
+    foldWrap();
     const m = $("#buildmsg"); m.className = "";
     if (build.busy) m.textContent = build.text;
     else if (build.error) { m.textContent = build.error; m.className = "bad"; }
