@@ -461,7 +461,10 @@ def do_import(reel, review):
             for f in ((d.get("board") or {}).get(g["id"]) or {}).get("files") or []
             if isinstance(f, str) and re.fullmatch(r"popups/[\w.\- ]+", f)
         ]
-        if g["state"] == "c":
+        # Added by By Mel Ross (0.47.0): 1 picture, GIF or clip of theirs with no note is a straight swap. The build does it:
+        # the graphic becomes a popup of that file, at the same time, where the outline was (or where they put it).
+        swap = g["state"] == "c" and len(mine) == 1 and not (note or "").strip()
+        if g["state"] == "c" and not swap:
             changes.append(
                 f"{g['id']} @ cut {g['start']:.1f}s: {note or '(no note)'}"
                 + (f". Use their own picture(s), already in the reel folder: {', '.join(mine)}" if mine else "")
@@ -472,6 +475,18 @@ def do_import(reel, review):
             if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed")
         }
         spec.update(start=round(g["start"], 3), end=round(g["end"], 3), id=g["id"])
+        gtype = g.get("type")
+        if swap:
+            _keep = {k: spec[k] for k in ("start", "end", "id", "sfx", "layer") if k in spec}
+            if gtype == "popup":
+                _keep.update({k: spec[k] for k in ("pos", "x", "y", "size", "rotate") if k in spec})
+            elif isinstance(g.get("place"), (list, tuple)) and len(g["place"]) == 4:
+                _px, _py, _pw, _ph = g["place"]
+                _keep.update(pos="custom", x=int(_px + _pw / 2), y=int(_py + _ph / 2))
+            spec = {"type": "popup", "src": mine[0], **_keep}
+            if mine[0].lower().endswith((".gif", ".mp4", ".mov", ".m4v", ".webm")):
+                spec["loop"] = True
+            gtype = "popup"
         if g["id"] in (d.get("sfxOff") or {}) and d["sfxOff"][g["id"]]:
             spec["sfx"] = False
         else:
@@ -490,16 +505,18 @@ def do_import(reel, review):
         # goes anywhere (its centre); the kinds below only move up and down (their top edge). Other kinds keep their place.
         _xy = _b.get("xy") if isinstance(_b.get("xy"), dict) else None
         if _xy and isinstance(_xy.get("y"), (int, float)):
-            if g.get("type") in ("popup", "sticker") and isinstance(_xy.get("x"), (int, float)):
-                spec.update(x=int(max(-200, min(1280, _xy["x"]))), y=int(max(0, min(1920, _xy["y"]))))
-                if g.get("type") == "popup":
+            if gtype in ("popup", "sticker") and (swap or isinstance(_xy.get("x"), (int, float))):
+                spec.update(
+                    x=int(max(-200, min(1280, _xy.get("x", spec.get("x", 540))))), y=int(max(0, min(1920, _xy["y"])))
+                )
+                if gtype == "popup":
                     spec["pos"] = "custom"
             elif _b.get("state") == "c" and _b.get("files") and isinstance(_xy.get("x"), (int, float)):
                 # 0.45.2: it is becoming their own picture or GIF, which you make. Put its centre where they dragged it.
                 places.append(
                     f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: centre the new picture at x={int(_xy['x'])}, y={int(_xy['y'])} on the 1080x1920 frame"
                 )
-            elif g.get("type") in MOVES_UP_DOWN:
+            elif gtype in MOVES_UP_DOWN:
                 spec["y"] = int(max(0, min(1800, _xy["y"])))
                 if (
                     isinstance(_xy.get("x"), (int, float)) and abs(_xy["x"] - 540) > 24

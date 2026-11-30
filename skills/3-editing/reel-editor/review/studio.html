@@ -14,6 +14,23 @@
    are served from this computer (themes/_fonts, SIL Open Font License), so the page still makes no outside requests. */
 @font-face { font-family: "Instrument Serif"; src: url(/fonts/InstrumentSerif-Regular.ttf); font-display: swap; }
 @font-face { font-family: "Libre Franklin"; src: url(/fonts/LibreFranklin-Variable.woff2); font-weight: 100 900; font-display: swap; }
+/* 0.47.0: the storyboard, as a strip in Wrap up */
+.howto { margin: 6px 0 16px 20px; padding: 0; } .howto li { margin: 3px 0; }
+#sbstrip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
+.sbf { flex: 0 0 92px; scroll-snap-align: start; } .sbf .fr { position: relative; width: 92px; aspect-ratio: 9 / 16; border: 1.5px solid var(--ink); border-radius: var(--r); overflow: hidden; background: #111; cursor: pointer; padding: 0; display: block; }
+.sbf.sel .fr { outline: 3px solid var(--orange); outline-offset: 1px; } .sbf .fr img, .sbf .fr video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sbf .fr .pl { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.sbf.playing .pl { display: none; }
+.sbf .big { position: absolute; right: 3px; bottom: 3px; width: 26px; height: 26px; border: 0; border-radius: var(--r); background: rgba(0,0,0,.6); color: #fff; font-size: 14px; cursor: pointer; padding: 0; }
+.sbf .tm { display: block; text-align: center; font: 12px var(--f-mono); color: var(--mute); margin-top: 3px; }
+.sbdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; } .sbdot.ok { background: var(--sage-d); } .sbdot.note { background: var(--orange); }
+.sbf .fr .sbdot { position: absolute; top: 4px; right: 0; border: 1.5px solid #fff; }
+#sbbig { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px; margin-top: 10px; padding-top: 12px; border-top: 1.5px solid var(--line); }
+#sbbigv video { width: 100%; aspect-ratio: 9 / 16; background: #111; border: 1.5px solid var(--ink); border-radius: var(--r); display: block; }
+#sbnote { display: block; width: 100%; min-height: 76px; margin: 8px 0; padding: 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
+#sbok[aria-pressed="true"] { background: var(--sage); }
+#told details { margin-top: 8px; } #told ul { margin: 6px 0 0 18px; padding: 0; font-size: 13px; color: var(--mute); }
+@media (max-width: 560px) { #sbbig { grid-template-columns: minmax(0, 1fr); } #sbbigv { max-width: 220px; } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); font: 16px/1.45 "Libre Franklin", -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -245,22 +262,42 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <div class="next"><span></span><button class="b pri" type="button" data-next="wrap">Next: Wrap up</button></div>
     </section>
     <section data-p="wrap" hidden>
-      <div class="tlrow"><h2 style="margin:0">Wrap up</h2><button class="b sm" id="wraptoggle" type="button" aria-expanded="true" aria-controls="wrapbody" hidden>Hide</button></div>
+      <h2>Wrap up</h2>
+      <ol class="howto">
+        <li><b>Build.</b> Press the Build button below. It takes about 3 minutes.</li>
+        <li><b>Watch.</b> Your scenes show up right here. Tap one to play it.</li>
+        <li><b>Fix.</b> Something off? Write a note on that scene, or change it on the Trim, Style or Audio tab. Then build again.</li>
+        <li><b>Done.</b> When every scene looks right, open your video under Versions.</li>
+      </ol>
+      <div class="tlrow"><h3 style="margin:0">Your scenes <small id="sbhead" class="hint"></small></h3><button class="b sm" id="sbplayall" type="button" hidden>▶ Play all</button></div>
+      <p class="hint" id="sbmsg">Your scenes show here after your first build.</p>
+      <div id="sbstrip" role="list" hidden></div>
+      <p class="hint" id="sbkey" hidden><span class="sbdot ok"></span>Marked good <span class="sbdot note" style="margin-left:12px"></span>Has a note</p>
+      <div id="sbbig" hidden>
+        <div id="sbbigv"></div>
+        <div>
+          <div class="tlrow"><h3 style="margin:0"><span id="sbname"></span> <small id="sbtime" class="hint"></small></h3>
+            <span><button class="b sm" id="sbprev" type="button" aria-label="Previous scene">←</button> <button class="b sm" id="sbnext" type="button" aria-label="Next scene">→</button> <button class="b sm" id="sbclose" type="button" aria-label="Close">×</button></span></div>
+          <p id="sbsaid"></p><p class="hint" id="sbon"></p><ul class="hint" id="sbflags" style="margin:0 0 0 18px;padding:0"></ul>
+          <textarea id="sbnote" maxlength="600" aria-label="What should change in this scene" placeholder="What should change here? (optional)"></textarea>
+          <div class="tlrow" style="justify-content:flex-start"><button class="b sm" id="sbok" type="button" aria-pressed="false">Looks good</button><button class="b sm" id="sbedit" type="button">Edit this scene</button><span class="hint" id="sbsaved"></span></div>
+        </div>
+      </div>
+      <div class="tlrow" id="sbfoot" hidden><span class="hint" id="sbtally"></span><button class="b" id="sbsend" type="button">Send my notes to Claude</button></div>
+    </section>
+    <section data-p="wrap" hidden>
+      <div class="tlrow"><h2 style="margin:0">Build</h2><button class="b sm" id="wraptoggle" type="button" aria-expanded="true" aria-controls="wrapbody" hidden>Hide</button></div>
       <p id="wrapsum" class="lede" hidden></p>
       <div id="wrapbody">
-        <p class="lede">Build your reel from your choices. It takes about 3 minutes, and you can leave this page open while it works. Keep your Mac awake until it finishes.</p>
+        <p class="lede">You can leave this page open while it works. Keep your Mac awake until it finishes.</p>
         <div class="needs" id="needs" hidden></div>
         <button class="b pri" id="build" type="button">Build my reel</button>
         <p id="buildmsg" aria-live="polite"></p>
-        <ul id="told"></ul>
+        <div id="told"></div>
       </div>
     </section>
     <section data-p="wrap" hidden>
-      <h2>Check it</h2>
-      <p class="lede">After a build, look at every scene on 1 page before you post.</p>
-      <div class="tlrow" style="justify-content:flex-start"><a class="b" id="sblink" href="/storyboard" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Open the storyboard</a>
-        <a class="b" id="tulink" href="/touchups" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Small fixes in Touch-ups</a></div>
-      <p class="hint" id="checknote"></p>
+      <h2>Versions and notes</h2>
       <h3>Versions</h3>
       <div id="versions"><p class="hint">Each build is kept. They show here after your first build.</p></div>
       <h3>What was done to this reel</h3>
