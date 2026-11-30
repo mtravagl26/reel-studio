@@ -1006,8 +1006,10 @@ const server = http.createServer(async (req, res) => {
     // (after it) as 2 tabs, and opens on the one that fits. /review and /touchups still work on their own.
     // 0.43.0: the swap. The reel link and step 1 open the new Edit page (/studio). A reel with no review data (one built
     // before the review page existed) still gets the earlier shell, which is also kept at /edit-classic.
-    if ((p === "/" || p === "/index.html" || p === "/edit") && hasReview()) { res.writeHead(302, { Location: "/studio", "Cache-Control": "no-store" }); return res.end(); }
-    if (p === "/" || p === "/index.html" || p === "/edit" || p === "/edit-classic") return sendFile(req, res, path.join(HERE, "edit.html"));
+    // 0.45.1: every reel opens the new Edit page. One with no review data (built in chat) gets a plain note there, with the
+    // storyboard and Touch-ups 1 tap away, in place of the earlier shell with a tab missing.
+    if (p === "/" || p === "/index.html" || p === "/edit") { res.writeHead(302, { Location: "/studio", "Cache-Control": "no-store" }); return res.end(); }
+    if (p === "/edit-classic") return sendFile(req, res, path.join(HERE, "edit.html"));
     if (p === "/favicon.ico") { res.writeHead(204); return res.end(); }   // no icon: answer quietly so the page shows no failed request
     if (p === "/touchups") return sendFile(req, res, path.join(HERE, "editor.html"));
     // Added by By Mel Ross (0.38.2): 2 Cover starts the thumbnail studio itself, so nobody has to ask Claude to open it.
