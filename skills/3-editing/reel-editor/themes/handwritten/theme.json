@@ -18,6 +18,12 @@
         "file": "Caveat-700-latin.woff2",
         "weight": 700,
         "style": "normal"
+      },
+      "hand": {
+        "family": "Caveat",
+        "file": "Caveat-700-latin.woff2",
+        "weight": 700,
+        "style": "normal"
       }
     },
     "colors": {

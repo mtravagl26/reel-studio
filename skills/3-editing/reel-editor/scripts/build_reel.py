@@ -325,9 +325,15 @@ def font(role, px):
 # ---- Style Menu helpers (Added by By Mel Ross, 0.5.0): torn paper strips, hand-drawn marks, line icons -------------------
 import random
 
+# Added by By Mel Ross (0.46.0): cards follow the look. The "hand" font is whatever the theme sets for it (Caveat when it sets
+# none), and brand.json / a theme's "paper_edges": "clean" swaps torn, tilted paper strips for straight ones.
+CLEAN_EDGES = brand.get("paper_edges") == "clean"
+
 
 def torn_clip(w, h, seed, amp=5, step=18):
     """clip-path polygon: straight sides, a ragged torn top and bottom edge (deterministic for a seed)."""
+    if CLEAN_EDGES:  # 0.46.0: a look with clean shapes (Bold, Editorial, Minimal) gets a straight-edged strip, not torn paper
+        return f"polygon(0px 0px,{w}px 0px,{w}px {h}px,0px {h}px)"
     rnd = random.Random(seed)
     xs = list(range(0, w, step)) + [w]
     pts = [(x, round(rnd.uniform(0, amp), 1)) for x in xs] + [
@@ -338,6 +344,8 @@ def torn_clip(w, h, seed, amp=5, step=18):
 
 def tape(text, px, bg, fg, seed=1, rot=-2, maxw=860):
     """A handwritten label on a torn paper strip. Returns (html, w, h); position it with a wrapper."""
+    if CLEAN_EDGES:
+        rot = 0
     px = int(min(px, max(28, (maxw - 70) / (max(len(text), 1) * 0.46))))
     w, h = int(len(text) * px * 0.46) + 70, int(px * 1.18) + 22
     return (

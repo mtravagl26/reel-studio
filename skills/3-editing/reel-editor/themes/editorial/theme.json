@@ -18,8 +18,15 @@
         "file": "Lora-Italic.ttf",
         "weight": 500,
         "style": "italic"
+      },
+      "hand": {
+        "family": "Lora",
+        "file": "Lora-Italic.ttf",
+        "weight": 500,
+        "style": "italic"
       }
     },
+    "paper_edges": "clean",
     "colors": {
       "caption": "#FFFFFF",
       "caption_accent": "@pop"

@@ -27,8 +27,15 @@
         "family": "Shadows Into Light",
         "file": "ShadowsIntoLight.ttf",
         "weight": 400
+      },
+      "hand": {
+        "family": "Inter",
+        "file": "Inter.ttf",
+        "weight": 500,
+        "style": "normal"
       }
     },
+    "paper_edges": "clean",
     "colors": {
       "caption": "#F3E7C9",
       "caption_accent": "#FFFFFF"

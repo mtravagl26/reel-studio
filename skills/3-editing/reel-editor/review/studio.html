@@ -245,12 +245,15 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <div class="next"><span></span><button class="b pri" type="button" data-next="wrap">Next: Wrap up</button></div>
     </section>
     <section data-p="wrap" hidden>
-      <h2>Wrap up</h2>
-      <p class="lede">Build your reel from your choices. It takes about 3 minutes, and you can leave this page open while it works. Keep your Mac awake until it finishes.</p>
-      <div class="needs" id="needs" hidden></div>
-      <button class="b pri" id="build" type="button">Build my reel</button>
-      <p id="buildmsg" aria-live="polite"></p>
-      <ul id="told"></ul>
+      <div class="tlrow"><h2 style="margin:0">Wrap up</h2><button class="b sm" id="wraptoggle" type="button" aria-expanded="true" aria-controls="wrapbody" hidden>Hide</button></div>
+      <p id="wrapsum" class="lede" hidden></p>
+      <div id="wrapbody">
+        <p class="lede">Build your reel from your choices. It takes about 3 minutes, and you can leave this page open while it works. Keep your Mac awake until it finishes.</p>
+        <div class="needs" id="needs" hidden></div>
+        <button class="b pri" id="build" type="button">Build my reel</button>
+        <p id="buildmsg" aria-live="polite"></p>
+        <ul id="told"></ul>
+      </div>
     </section>
     <section data-p="wrap" hidden>
       <h2>Check it</h2>

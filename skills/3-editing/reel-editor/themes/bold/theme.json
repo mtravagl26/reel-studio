@@ -18,8 +18,15 @@
         "file": "Inter.ttf",
         "weight": 800,
         "style": "normal"
+      },
+      "hand": {
+        "family": "Inter",
+        "file": "Inter.ttf",
+        "weight": 800,
+        "style": "normal"
       }
     },
+    "paper_edges": "clean",
     "colors": {
       "caption": "@main",
       "caption_accent": "@main"

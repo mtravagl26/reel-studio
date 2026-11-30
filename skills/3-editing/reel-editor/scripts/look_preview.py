@@ -24,6 +24,9 @@ ap.add_argument("--out", required=True)
 ap.add_argument("--ids", default="")
 ap.add_argument("--theme", default="")
 ap.add_argument("--at", default="")
+ap.add_argument(
+    "--photos", default=""
+)  # 0.46.0: stand-in pictures for looks that need the person's own (make_look_thumbs.py)
 a = ap.parse_args()
 src, out = Path(a.src).expanduser().resolve(), Path(a.out).expanduser().resolve()
 if out.exists() and any(out.iterdir()):
@@ -170,6 +173,7 @@ r = subprocess.run(
         ",".join(f"{m:g}" for m in moments),
         "--content",
         str(out / "content.json"),
+        *(["--photos", a.photos] if a.photos else []),
     ],
     capture_output=True,
     text=True,

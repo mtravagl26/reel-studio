@@ -18,6 +18,12 @@
         "file": "Pacifico-Regular.ttf",
         "weight": 400,
         "style": "normal"
+      },
+      "hand": {
+        "family": "Fredoka",
+        "file": "Fredoka.ttf",
+        "weight": 600,
+        "style": "normal"
       }
     },
     "colors": {

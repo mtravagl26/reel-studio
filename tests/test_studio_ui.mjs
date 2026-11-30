@@ -244,6 +244,16 @@ try {
   assert.deepEqual(await js(`[...document.querySelectorAll("#needbox button")].map((b) => b.textContent)`), ["Build now, skip those for now", "Cancel, I'll ask Claude"]);
   await click("#needbox button.quiet");
   assert.match(await js(`document.querySelector("#needbox").textContent`), /Nothing was built\. Your choices are saved\./);
+  // 0.46.0: after a build that matches the choices, the Wrap up box folds to 1 line so "Check it" is next; Show opens it
+  await open("/studio#wrap"); await until(`document.querySelectorAll("#tx .w").length === 6`, "the page for the fold check");
+  assert.equal(await js(`document.querySelector("#wrapbody").hidden`), false, "open before any build");
+  const hashNow = await js(`(async () => { const db = await window.claude.use("db"), R = (await db.doc("reel/current").get()).data(), S = (await db.doc("review/current").get()).data(); return ReelCore.hash({ ...S, cut: S.cut || R.proposedCut, captions: S.captions || R.captions }); })()`);
+  mkdirSync(join(reel, "review_db", "builds"), { recursive: true });
+  writeFileSync(join(reel, "review_db", "builds", "latest.json"), JSON.stringify({ url: "/files/raw.mp4", hash: hashNow, at: new Date().toISOString(), cutDur: 5 }));
+  await until(`document.querySelector("#wrapbody").hidden && /^Built .* It matches your choices\./.test(document.querySelector("#wrapsum").textContent) && !document.querySelector("#wraptoggle").hidden`, "the Wrap up box folded after a matching build", 20000);
+  assert.ok(await js(`document.querySelector("#sblink").getBoundingClientRect().top < innerHeight`), "Check it is on screen");
+  await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), false, "Show opens it");
+  await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), true, "Hide folds it");
   if (process.env.REEL_SHOT) { await open("/studio"); await until(`document.querySelectorAll("#tx .w").length === 6`, "page"); await sleep(600);
     writeFileSync(process.env.REEL_SHOT, Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64")); }
   console.log("PASS: /studio (4 tabs, your site's look, Trim end to end, saved and shared with the current Edit page)");
