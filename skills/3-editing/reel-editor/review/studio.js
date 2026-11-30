@@ -818,7 +818,20 @@
     if (!db) { $("#reelname").textContent = "This page can't load the reel. Open it from your Unmess Reels link."; return; }
     try {
       const rs = await db.doc("reel/current").get();
-      if (!rs.exists) { $("#reelname").textContent = "No reel loaded yet. Ask Claude to edit a clip first."; return; }
+      if (!rs.exists) {   // 0.45.1: a reel Claude built in chat has no choices for this page to load. Say so, and say what still works.
+        let st = {}; try { st = await (await fetch("/api/stage")).json(); } catch { /* no editor behind the page */ }
+        $(".tabs").hidden = true; $(".wrap").hidden = true; $("#undo").hidden = true; $("#redo").hidden = true;
+        $("#reelname").textContent = st.reel || "";
+        const box = el("section", { id: "noreview" });
+        if (st.built) box.append(el("h2", { textContent: "This reel was built in chat" }),
+          el("p", { className: "lede", textContent: "Claude built it without setting up this page, so your cuts, style and sound choices aren't here to edit. Nothing is wrong with the reel." }),
+          el("p", { className: "lede", innerHTML: "<b>To edit it here,</b> go to your Claude chat and type: <b>set up the Edit page for this reel</b>. Then reload this page." }),
+          el("p", { className: "lede", textContent: "These 2 work on it right now:" }),
+          el("div", { className: "tlrow", style: "justify-content:flex-start" }, el("a", { className: "b pri", href: "/storyboard", textContent: "Open the storyboard", style: "display:inline-flex;align-items:center;text-decoration:none" }), el("a", { className: "b", href: "/touchups", textContent: "Small fixes in Touch-ups", style: "display:inline-flex;align-items:center;text-decoration:none" })));
+        else box.append(el("h2", { textContent: "No reel here yet" }), el("p", { className: "lede", textContent: "Ask Claude to edit a clip first. Your reel opens on this page when it's ready." }));
+        box.style.maxWidth = "720px"; box.style.margin = "16px auto"; $(".wrap").after(box);
+        return;
+      }
       R = rs.data();
       if (R.fonts) { const css = [["rb", R.fonts.body], ["ra", R.fonts.accent]].filter((f) => f[1]).map(([n, u]) => `@font-face{font-family:${n};src:url(${u});font-display:swap}`).join(""); document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css })); }
       ref = db.doc("review/current");

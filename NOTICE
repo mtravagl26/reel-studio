@@ -293,3 +293,7 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   look" on a graphic or a new one (the look's id travels to Claude in the note). A title gets Line up. Wrap up lists
   each kept build with Watch, and what was done to the reel. GET /api/lookbook serves the catalog without recipes
   (review/studio.html, review/studio.js, review/editor-server.mjs, scripts/review_sync.py; tests/test_studio_ui.mjs).
+- A reel built in chat opens the new Edit page too (0.45.1): with no review data the page says so in plain words, says
+  what to type in Claude to set it up, and links the storyboard and Touch-ups. The earlier shell is only at
+  /edit-classic. SKILL.md now tells Claude to set up the page's data for every reel (review/studio.js,
+  review/editor-server.mjs, SKILL.md; tests/reel-editor-page.test.mjs).
