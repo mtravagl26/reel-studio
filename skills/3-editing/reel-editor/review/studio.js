@@ -45,7 +45,13 @@
 
   // ---------- the cut, worked out from the decisions ----------
   const decisions = () => ({ ...S, cut: S.cut || R.proposedCut, captions: S.captions || R.captions });
-  function recompute() { const d = decisions(); P = ReelCore.plan(R, d); CAPS = ReelCore.captions(R, d, P); GFX = ReelCore.graphics(R, d, P); }
+  // 0.45.2: "Where on screen" moves the outline (and the rough preview's box) to that spot, so the choice can be seen
+  const SPOT = { center: (w, h) => [(1080 - w) / 2, (1920 - h) / 2], "top-center": (w) => [(1080 - w) / 2, 220], "top-left": () => [60, 220], "top-right": (w) => [1080 - w - 60, 220],
+    "middle-left": (w, h) => [60, (1920 - h) / 2], "middle-right": (w, h) => [1080 - w - 60, (1920 - h) / 2], lower: (w, h) => [(1080 - w) / 2, 1920 - h - 440] };
+  function recompute() {
+    const d = decisions(); P = ReelCore.plan(R, d); CAPS = ReelCore.captions(R, d, P);
+    GFX = ReelCore.graphics(R, d, P).map((g) => { const b = (S.board || {})[g.id] || {}; if (!b.where || b.xy || !SPOT[b.where] || !Array.isArray(g.place)) return g; const [, , w, h] = g.place, [x, y] = SPOT[b.where](w, h); return { ...g, place: [Math.round(x), Math.round(y), w, h], spotted: true }; });
+  }
   const capsEditable = () => { if (!S.captions) S.captions = JSON.parse(JSON.stringify(R.captions)); return S.captions; };
   const fresh = () => !!(B && B.url && B.hash === ReelCore.hash(decisions()));
 
@@ -453,10 +459,11 @@
     const box = $("#gsel"), g = GFX.find((x) => x.id === selG);
     const show = tab === "style" && g && !g.gone && boardOf(g.id).state !== "d" && Array.isArray(g.place) && pos >= g.start - 0.05 && pos < g.end;
     box.hidden = !show; $("#gguide").hidden = true; if (!show) return;
-    const [x, y, w, h] = g.place, can = FREE.has(g.type) ? "any" : UPDOWN.has(g.type) ? "y" : "";
+    const pic = boardOf(g.id).state === "c" && (boardOf(g.id).files || []).length > 0;   // becoming their own picture or GIF
+    const [x, y, w, h] = g.place, can = FREE.has(g.type) || pic ? "any" : UPDOWN.has(g.type) ? "text" : "";
     Object.assign(box.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" });
     box.className = can ? "" : "fixed"; box.dataset.can = can; box.dataset.g = g.id; box.textContent = "";
-    box.append(el("span", { textContent: can === "any" ? "Drag to move" : can === "y" ? "Drag up or down" : g.kind }));
+    box.append(el("span", { textContent: can ? "Drag to move" : g.kind }));
     box.title = can ? "" : "This kind keeps its place. Use Where on screen on its card.";
   }
   $("#gsel").addEventListener("pointerdown", (e) => {
@@ -465,10 +472,10 @@
     const k = 1080 / $("#player").clientWidth, x0 = e.clientX, y0 = e.clientY, [px, py, pw, ph] = g.place; let nx = px, ny = py, moved = false;
     try { box.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has nothing to capture */ } box.style.cursor = "grabbing";
     const move = (ev) => { moved = true; ny = Math.max(0, Math.min(py + (ev.clientY - y0) * k, 1920 - ph));
-      if (can === "any") { nx = Math.max(-200, Math.min(px + (ev.clientX - x0) * k, 1280 - pw)); const centred = Math.abs(nx + pw / 2 - 540) < 24; if (centred) nx = 540 - pw / 2; $("#gguide").hidden = !centred; }
+      { nx = Math.max(-200, Math.min(px + (ev.clientX - x0) * k, 1280 - pw)); const centred = Math.abs(nx + pw / 2 - 540) < 24; if (centred) nx = 540 - pw / 2; $("#gguide").hidden = !centred; }
       box.style.left = nx / 10.8 + "%"; box.style.top = ny / 19.2 + "%"; };
     const up = () => { box.removeEventListener("pointermove", move); box.style.cursor = ""; $("#gguide").hidden = true; if (!moved || Math.abs(nx - px) + Math.abs(ny - py) < 4) return;
-      mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.where; cur.xy = can === "any" ? { x: Math.round(nx + pw / 2), y: Math.round(ny + ph / 2) } : { y: Math.round(ny) }; S.board[g.id] = cur; }); drawSel(); };
+      mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.where; cur.xy = can === "any" ? { x: Math.round(nx + pw / 2), y: Math.round(ny + ph / 2) } : { x: Math.round(nx + pw / 2), y: Math.round(ny) }; S.board[g.id] = cur; }); drawSel(); };
     box.addEventListener("pointermove", move); box.addEventListener("pointerup", up, { once: true }); box.addEventListener("pointercancel", up, { once: true });
   });
   // Their own picture, clip or GIF for a graphic. The file is saved in the reel folder and its path travels with the choice.
@@ -490,8 +497,8 @@
         catch (e) { msg.textContent = ` ${f.name}: ${e.message}`; return; } }
       onChange(got.slice(0, 6));
     });
-    const gbtn = el("button", { type: "button", className: "b sm", textContent: "Search GIPHY" }); gbtn.dataset.giphy = "1";
-    const gbox = el("div", { className: "giphy", hidden: !giphyOpen }), gq = el("input", { type: "search", placeholder: "Search GIFs, for example: mind blown" }); gq.setAttribute("aria-label", "Search GIPHY");
+    const gbtn = el("button", { type: "button", className: "b sm", textContent: "Search online" }); gbtn.dataset.giphy = "1"; gbtn.title = "Search GIFs and stickers";
+    const gbox = el("div", { className: "giphy", hidden: !giphyOpen }), gq = el("input", { type: "search", placeholder: "Search GIFs and stickers, for example: mind blown" }); gq.setAttribute("aria-label", "Search GIFs and stickers");
     const kind = el("select"); kind.setAttribute("aria-label", "GIFs or stickers"); kind.append(new Option("GIFs", "gifs"), new Option("Stickers (see-through)", "stickers"));
     const go = el("button", { type: "button", className: "b sm", textContent: "Search" }), grid = el("div", { className: "ggrid" }), gnote = el("p", { className: "hint" });
     const keyForm = () => {
@@ -564,7 +571,8 @@
     }
     if (st !== "d" && !g.gone) {
       const set = boardOf(g.id).set || {};
-      for (const [f, name] of WORD_FIELDS[g.type] || []) {
+      const picked = st === "c" && (boardOf(g.id).files || []).length > 0;   // 0.45.2: a picture replaces the graphic, so its words have nowhere to go
+      for (const [f, name] of picked ? [] : WORD_FIELDS[g.type] || []) {
         const list = f === "rows" || f === "items", now = f in set ? set[f] : g[f]; if (now == null && f === "delta") continue;
         const inp = el(list ? "textarea" : "input", { value: list ? (now || []).join("\n") : now ?? "" }); if (!list) inp.type = "text"; else inp.rows = Math.max(3, (now || []).length); inp.maxLength = list ? 300 : 80; inp.dataset.wf = f;
         inp.addEventListener("change", () => mutate(() => {
@@ -575,13 +583,16 @@
         card.append(el("label", { textContent: name }, inp));
       }
       const pickSel = (key, name, opts) => { const sel = el("select"); sel.append(...opts.map(([v, t]) => new Option(t, v))); sel.value = boardOf(g.id)[key] || ""; sel.dataset.place = key;
-        sel.addEventListener("change", () => mutate(() => { const cur = { ...boardOf(g.id) }; if (sel.value) cur[key] = sel.value; else delete cur[key]; S.board[g.id] = cur; })); return el("label", { textContent: name }, sel); };
+        sel.addEventListener("change", () => mutate(() => { const cur = { ...boardOf(g.id) }; if (sel.value) cur[key] = sel.value; else delete cur[key]; if (key === "where") delete cur.xy; S.board[g.id] = cur; })); return el("label", { textContent: name }, sel); };
       card.append(el("div", { className: "two" }, pickSel("where", "Where on screen", WHERE), pickSel("layer", "In front or behind", LAYER)));
       if (g.type === "title") card.append(pickSel("align", "Line up", [["", "As planned"], ["left", "Left"], ["center", "Centred"], ["right", "Right"]]));
       { const sw = el("button", { type: "button", className: "b sm", textContent: boardOf(g.id).look ? "Swap its look again" : "Swap its look" }); sw.dataset.swaplook = "1"; sw.addEventListener("click", () => openLookbook({ g: g.id })); card.append(el("p", { className: "hint" }, sw, boardOf(g.id).look ? ` Asked for: ${boardOf(g.id).look}` : "")); }
-      if (g.dragged || g.placed) { const back = el("button", { type: "button", className: "b sm", textContent: "Back to its planned time and place" }); back.dataset.back = "1";
-        back.addEventListener("click", () => mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.shift; delete cur.len; delete cur.xy; S.board[g.id] = cur; })); card.append(el("p", { className: "hint" }, back)); }
-            if (boardOf(g.id).where && g.type !== "popup") card.append(el("p", { className: "hint", textContent: "Claude moves it at your next build from your chat." }));
+      if (g.dragged || g.placed || g.spotted) { const back = el("button", { type: "button", className: "b sm", textContent: "Back to its planned time and place" }); back.dataset.back = "1";
+        back.addEventListener("click", () => mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.shift; delete cur.len; delete cur.xy; delete cur.where; S.board[g.id] = cur; })); card.append(el("p", { className: "hint" }, back)); }
+            const bx = boardOf(g.id), sideways = bx.xy && typeof bx.xy.x === "number" && Math.abs(bx.xy.x - 540) > 24 && UPDOWN.has(g.type) && !picked;
+      if (picked) card.append(el("p", { className: "hint", textContent: "Your picture replaces this graphic. Drag the dashed outline on the video to where you want it, and Claude puts it there at your next build from your chat." }));
+      else if (bx.where && g.type !== "popup") card.append(el("p", { className: "hint", textContent: "The dashed outline shows the spot. Claude moves it there at your next build from your chat." }));
+      else if (sideways) card.append(el("p", { className: "hint", textContent: "Up and down shows in the live preview right away. Claude moves it sideways at your next build from your chat." }));
     }
     box.append(card);
   }

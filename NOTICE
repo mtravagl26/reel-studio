@@ -297,3 +297,8 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   what to type in Claude to set it up, and links the storyboard and Touch-ups. The earlier shell is only at
   /edit-classic. SKILL.md now tells Claude to set up the page's data for every reel (review/studio.js,
   review/editor-server.mjs, SKILL.md; tests/reel-editor-page.test.mjs).
+- Graphic card fixes from Melissa's first real reel on the new page (0.45.2): the search button reads "Search online"
+  (it finds GIFs and stickers; the GIPHY warning and "Powered By GIPHY" mark stay inside the box). A graphic with a
+  picked picture hides its word boxes. Every movable graphic drags anywhere on the video; a picture's spot and a text
+  graphic's sideways move go to Claude as placement lines, up and down still applies at once. "Where on screen" moves
+  the dashed outline to that spot (review/studio.js, review/core.js, scripts/review_sync.py; tests/test_studio_ui.mjs).
