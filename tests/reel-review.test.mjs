@@ -146,6 +146,9 @@ test("graphics asked for on the review page reach the import as plain instructio
   assert.match(placed, /GRAPHIC WANTED: image, shot or popup at the line "word0" Put it in the middle of the screen[^.]*\. Layer: behind the speaker\./);
   assert.match(placed, /wanted-done <reel> w1/); assert.match(placed, /PLACE IT \(set this card's position in edit\.json before the render\): g1 \(tag\) @ cut [\d.]+s: the bottom, in the lower third/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "g1").layer, "behind");
+  // 0.46.2: Size on a card. A kind the build can't size by itself is handed to Claude with the percent.
+  assert.match(c.imp({ board: { g1: { scale: 1.3 } } }), /PLACE IT[^\n]*g1 \(tag\) @ cut [\d.]+s: make it 130% of its size/);
+  c.imp({ wanted: [{ id: "w1", kind: "photo", line: "word0", where: "center", layer: "behind" }, { id: "w2", kind: "choose", line: "word5" }] });
   const done = py("review_sync.py", ["wanted-done", c.reel, "w1"], c.env); assert.equal(done.status, 0, done.stderr); assert.match(done.stdout, /1 asked-for graphic/);
   const after = c.imp(); assert.doesNotMatch(after, /at the line "word0"/); assert.match(after, /at the line "word5"/);
   assert.doesNotMatch(c.imp({}), /GRAPHIC|GRAPHICS AMOUNT/, "nothing asked, nothing printed");

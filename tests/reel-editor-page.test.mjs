@@ -368,6 +368,10 @@ test("studio server: an unbuilt reel opens on the review page, saves decisions, 
     assert.equal((await fetch(base + "/edit", { redirect: "manual" })).headers.get("location"), "/studio");
     assert.match(await (await fetch(base + "/edit-classic")).text(), /The cut[\s\S]*Touch-ups/);   // the earlier shell is kept at its own link
     assert.match(await (await fetch(base + "/studio")).text(), /"edit":"\/studio"/, "step 1 points at the new page");
+    // 0.46.2: the pages built before the new Edit page wear its look; the new page itself is left alone
+    assert.match(await (await fetch(base + "/touchups")).text(), /<link rel="stylesheet" href="\/look\.css"><\/head>/);
+    assert.doesNotMatch(await (await fetch(base + "/studio")).text(), /look\.css/);
+    const css = await fetch(base + "/look.css"); assert.equal(css.status, 200); assert.match(css.headers.get("content-type"), /text\/css/);
     const page = await (await fetch(base + "/review")).text();
     assert.ok(page.includes("shim.js") && page.includes("REEL_STUDIO_LINKS") && page.includes('"/touchups"'), "review page gets the storage shim and the step links");
     assert.deepEqual(await (await fetch(base + "/api/stage")).json(), { reel: "r1", built: false, review: true, storyboardDone: false });

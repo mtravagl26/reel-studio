@@ -1,0 +1,14 @@
+/* Added by By Mel Ross (0.46.2). The Edit page's look, laid over the pages that were built before it (Touch-ups, the
+   storyboard, Cover, Caption, the looks gallery), so moving between them doesn't feel like leaving the app. Colors and type
+   only: nothing here moves or hides a control. Fonts are the 2 the Edit page already serves from /fonts/. */
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Libre Franklin"; src: url("/fonts/LibreFranklin-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --bg: #F4F1E8 !important; --ink: #2C3325 !important; --sage: #A9BC8B !important; --sage-d: #6E8B3D !important; --card: #FFFEFA !important; --line: #2C3325 !important;
+  --surface: #FFFEFA !important; --muted: #4a5340 !important; --mute: #4a5340 !important; --accent: #2C3325 !important; --on-accent: #F4F1E8 !important; --accent-soft: #E8E4D3 !important; }
+html { background-color: #F4F1E8 !important; background-image: linear-gradient(rgba(44,51,37,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(44,51,37,.07) 1px, transparent 1px) !important; background-size: 24px 24px !important; }
+body { font-family: "Libre Franklin", system-ui, -apple-system, sans-serif !important; color: #2C3325; background: transparent; }
+h1, h2 { font-family: "Instrument Serif", Georgia, serif !important; font-weight: 400 !important; letter-spacing: 0 !important; }
+h1 { font-size: 34px !important; } h2 { font-size: 26px !important; }
+button, input, textarea, select, .b, .card, .banner, .box, .steps .step, details, .lede + div { border-radius: 4px !important; }
+.steps { background: #2C3325 !important; border-radius: 0 !important; } .steps .brand { color: #F4F1E8 !important; font-family: "Instrument Serif", Georgia, serif !important; font-weight: 400 !important; font-size: 22px !important; }
+.steps .step { border: 1.5px solid #F4F1E8 !important; color: #F4F1E8 !important; background: transparent !important; } .steps .step[aria-current="step"] { background: #F4F1E8 !important; color: #2C3325 !important; }

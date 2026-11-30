@@ -131,6 +131,27 @@ import roundup as _roundup
 
 edit["cards"] = _roundup.expand(edit["cards"])
 _theme.apply_card_defaults(brand, edit["cards"])
+# Added by By Mel Ross (0.46.2): "scale" on a card makes it bigger or smaller (set on the Edit page). For the kinds with a
+# "size" it multiplies that size, or the kind's own default when none is set; a title is scaled where its lines are fitted.
+_SIZE0 = {
+    "arctitle": 128,
+    "note": 96,
+    "quote": 64,
+    "sticker": 260,
+    "popup": 360,
+    "polaroids": 240,
+    "xlist": 80,
+    "stat": 170,
+}
+for _c in edit["cards"]:
+    _k = _c.get("scale")
+    if isinstance(_k, (int, float)) and _c.get("type") in _SIZE0:
+        _base = _c.get("size") or (
+            440
+            if _c.get("type") == "popup" and str(_c.get("src", "")).lower().endswith((".mp4", ".mov", ".m4v", ".webm"))
+            else 170 if _c.get("type") == "polaroids" and _c.get("layout") == "cloud" else _SIZE0[_c["type"]]
+        )
+        _c["size"] = int(_base * max(0.5, min(2.0, _k)))
 TEXT_DEFAULT = brand.get("text_default") or {}
 TEXT_TYPES = ("title", "tag", "card", "cta", "note")
 for _c in edit["cards"]:
@@ -575,7 +596,8 @@ for i, c in enumerate(edit.get("cards", [])):
         mark = lambda t: re.sub(r"\*([^*]+)\*", lambda m_: f'<span style="{hi_css}">{m_.group(1)}</span>', esc(t))
         plain_of = lambda t: t.replace("*", "")
         # each line fitted on its own, outline included; "size" overrides (tight-tracked fonts fit bigger)
-        sizes = [c.get("size") or fit(plain_of(x), 230, 230 // 16) for x in lines]
+        _tk = max(0.5, min(2.0, numf(c.get("scale"), 1)))  # 0.46.2: bigger or smaller from the Edit page
+        sizes = [int((c.get("size") or fit(plain_of(x), 230, 230 // 16)) * _tk) for x in lines]
         # outline is for the hook title only, never captions
         ol = brand.get("title_outline", "#FFFFFF")
         # fixed outline width (e.g. 2 for a faint hairline); default scales with size
