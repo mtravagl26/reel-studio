@@ -622,7 +622,9 @@
       use.addEventListener("click", () => { const note = `Use the look "${l.name}" (${l.id}).`;
         if (lbFor.g) { const id = lbFor.g; mutate(() => { S.board[id] = { ...boardOf(id), state: "c", look: l.id, note }; }); pill("Saved. Claude swaps it at your next build."); $("#lookbook").hidden = true; }
         else { lbPick = l; $("#addlookname").textContent = `Picked: ${l.name}`; $("#lookbook").hidden = true; $("#addform").hidden = false; $("#addnote").focus(); } });
-      const card = el("div", { className: "lbcard" + ((lbFor.g && boardOf(lbFor.g).look === l.id) ? " on" : "") }, el("b", { textContent: l.name }), el("small", { textContent: rec.has(l.id) ? `${l.id} · Recommended for this reel: ${rec.get(l.id)}` : l.id }), el("span", { textContent: l.does + (l.needs ? " Needs: " + l.needs + "." : "") }), el("div", { className: "row" }, see, use));
+      // 0.45.3: a small picture of the look on a plain sample, so the name isn't all there is to go on
+      const pic = l.thumb ? el("img", { className: "lbthumb", src: l.thumb, alt: `What ${l.name} looks like, on a sample`, loading: "lazy", width: 135, height: 240 }) : el("div", { className: "lbthumb none", textContent: l.needs ? "Shows with your own pictures" : "No sample picture yet" });
+      const card = el("div", { className: "lbcard" + ((lbFor.g && boardOf(lbFor.g).look === l.id) ? " on" : "") }, pic, el("b", { textContent: l.name }), el("small", { textContent: rec.has(l.id) ? `${l.id} · Recommended for this reel: ${rec.get(l.id)}` : l.id }), el("span", { textContent: l.does + (l.needs ? " Needs: " + l.needs + "." : "") }), el("div", { className: "row" }, see, use));
       card.dataset.look = l.id; grid.append(card);
     }
   }
