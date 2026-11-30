@@ -95,8 +95,10 @@
       end = Math.min(start + len, P.cutDur);
       if (typeof b.shift === "number" || typeof b.len === "number") out.dragged = true;
       if (b.xy && isFinite(b.xy.y) && Array.isArray(g.place)) {
-        const [px, , pw, ph] = g.place, free = g.type === "popup" || g.type === "sticker";
-        out.place = free && isFinite(b.xy.x) ? [Math.round(b.xy.x - pw / 2), Math.round(b.xy.y - ph / 2), pw, ph] : [px, Math.round(b.xy.y), pw, ph];
+        // 0.45.2: a graphic that is becoming the person's own picture or GIF moves like a popup. Text kinds can be dragged
+        // sideways too: "x" is then the centre across and "y" stays the top edge.
+        const [px, , pw, ph] = g.place, free = g.type === "popup" || g.type === "sticker" || (b.state === "c" && (b.files || []).length > 0);
+        out.place = free && isFinite(b.xy.x) ? [Math.round(b.xy.x - pw / 2), Math.round(b.xy.y - ph / 2), pw, ph] : [isFinite(b.xy.x) ? Math.round(b.xy.x - pw / 2) : px, Math.round(b.xy.y), pw, ph];
         out.placed = true;
       }
       return { ...out, start, end };

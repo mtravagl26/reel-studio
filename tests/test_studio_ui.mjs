@@ -128,8 +128,15 @@ try {
   await drag("#tl .tlb", 90, 0); await waitSaved((d) => typeof d.board?.g1?.shift === "number" && d.board.g1.shift > 0.2, "the graphic moved later in time");
   assert.ok((await js(`parseFloat(document.querySelector("#tl .tlb").style.left)`)) > start0, "the block sits further right");
   await drag("#tl .tlb .grip", 60, 0); await waitSaved((d) => typeof d.board?.g1?.len === "number", "how long it stays");
-  await until(`!document.querySelector("#gsel").hidden && document.querySelector("#gsel").dataset.can === "y"`, "the outline on the video (a tag moves up and down)");
-  await drag("#gsel", 0, 60); await waitSaved((d) => typeof d.board?.g1?.xy?.y === "number" && d.board.g1.xy.x === undefined, "its new height on the video");
+  await until(`!document.querySelector("#gsel").hidden && document.querySelector("#gsel").dataset.can === "text"`, "the outline on the video");
+  await drag("#gsel", 0, 60); await waitSaved((d) => typeof d.board?.g1?.xy?.y === "number" && typeof d.board.g1.xy.x === "number", "its new place on the video");
+  // 0.45.2: "Where on screen" moves the dashed outline to that spot, and takes over from a drag
+  await js(`(() => { const s = document.querySelector('#gdetail [data-place="where"]'); s.value = "top-right"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  await waitSaved((d) => d.board?.g1?.where === "top-right" && !d.board.g1.xy, "the spot picked, with the drag cleared");
+  await until(`!document.querySelector("#gsel").hidden && document.querySelector("#gsel").style.left !== "__never__" && parseFloat(document.querySelector("#gsel").style.left) > 30 && parseFloat(document.querySelector("#gsel").style.top) < 15`, "the outline at the top right");
+  await js(`(() => { const s = document.querySelector('#gdetail [data-place="where"]'); s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  await waitSaved((d) => !d.board?.g1?.where, "the spot cleared");
+  await drag("#gsel", 0, 60); await waitSaved((d) => typeof d.board?.g1?.xy?.y === "number", "dragged again for the checks below");
   await click('#tlzoom [data-zoom="6"]'); assert.equal(await js(`document.querySelector("#tl").style.width`), "600%"); await click('#tlzoom [data-zoom="1"]');
   assert.equal(await js(`!!document.querySelector("#gdetail [data-back]")`), true, "a way back to its planned time and place");
   // the lookbook: every built look, by kind, opened from a graphic's card; picking one asks Claude for the swap by id
@@ -142,6 +149,7 @@ try {
   assert.equal(await js(`document.querySelector("#lookbook").hidden`), true);
   // GIPHY search lives on a graphic's card now: off until a key is saved, with the warning shown first
   await click('#gdetail [data-state="c"]'); await until(`!!document.querySelector("#gdetail [data-giphy]")`, "the GIPHY button on the card");
+  assert.equal(await js(`document.querySelector("#gdetail [data-giphy]").textContent`), "Search online");
   await click("#gdetail [data-giphy]");
   await until(`/Off until you turn it on\..*GIPHY's rules say apps should not store copies/s.test(document.querySelector("#gdetail .giphy")?.textContent || "")`, "the GIPHY warning before any key");
   assert.match(await js(`document.querySelector("#gdetail .giphy-mark").textContent`), /Powered By\s+GIPHY/);

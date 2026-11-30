@@ -458,8 +458,13 @@ def do_import(reel, review):
                 spec.update(x=int(max(-200, min(1280, _xy["x"]))), y=int(max(0, min(1920, _xy["y"]))))
                 if g.get("type") == "popup":
                     spec["pos"] = "custom"
+            elif _b.get("state") == "c" and _b.get("files") and isinstance(_xy.get("x"), (int, float)):
+                # 0.45.2: it is becoming their own picture or GIF, which you make. Put its centre where they dragged it.
+                places.append(f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: centre the new picture at x={int(_xy['x'])}, y={int(_xy['y'])} on the 1080x1920 frame")
             elif g.get("type") in MOVES_UP_DOWN:
                 spec["y"] = int(max(0, min(1800, _xy["y"])))
+                if isinstance(_xy.get("x"), (int, float)) and abs(_xy["x"] - 540) > 24:   # sideways is yours to do: these kinds only take "y"
+                    places.append(f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: also move it sideways so its centre sits at x={int(_xy['x'])} of 1080")
         if _layer == "behind":
             spec["layer"] = "behind"
         elif _layer == "front":
