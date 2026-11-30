@@ -329,3 +329,10 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   sizes 9 kinds, the rest go to Claude). Touch-ups, the storyboard, Cover, Caption and the looks gallery are served
   with review/look.css, the new Edit page's colors and type (review/studio.js, review/look.css,
   review/editor-server.mjs, review/editor.html, scripts/review_sync.py, scripts/build_reel.py; tests).
+- The storyboard as a strip in Wrap up (0.47.0): Wrap up opens with 4 numbered steps and a sideways strip of the
+  newest build's scenes, each with its start time. A tap plays a scene in place; the corner button opens it larger with
+  its words, its note, Looks good, and "Edit this scene" (the Style tab at that moment). It reads and writes the same
+  /api/storyboard data as the /storyboard page. The storyboard and Touch-ups buttons are gone from Wrap up; both pages
+  still open at their own links. The lines written for Claude under the Build button are folded behind 1 plain
+  sentence. A graphic set to Change with exactly 1 picture, GIF or clip and no note is swapped by the build itself
+  (review/studio.html, review/studio.js, scripts/review_sync.py; tests/test_studio_ui.mjs, tests/reel-review.test.mjs).

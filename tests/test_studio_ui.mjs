@@ -269,7 +269,30 @@ try {
   mkdirSync(join(reel, "review_db", "builds"), { recursive: true });
   writeFileSync(join(reel, "review_db", "builds", "latest.json"), JSON.stringify({ url: "/files/raw.mp4", hash: hashNow, at: new Date().toISOString(), cutDur: 5 }));
   await until(`document.querySelector("#wrapbody").hidden && /^Built .* It matches your choices\./.test(document.querySelector("#wrapsum").textContent) && !document.querySelector("#wraptoggle").hidden`, "the Wrap up box folded after a matching build", 20000);
-  assert.ok(await js(`document.querySelector("#sblink").getBoundingClientRect().top < innerHeight`), "Check it is on screen");
+  assert.equal(await js(`!!document.querySelector("#sblink") || !!document.querySelector("#tulink")`), false, "no storyboard or Touch-ups buttons any more");
+  // 0.47.0: the storyboard is a strip in Wrap up. The reel here isn't rendered, so the page is given 3 scenes to draw.
+  assert.match(await js(`document.querySelector("#sbmsg").textContent`), /Your scenes show here after your first build/);
+  await js(`(() => { const real = window.fetch, notes = { scenes: {} }; window.__sb = [];
+    window.fetch = (u, o) => { if (String(u).indexOf("/api/storyboard") !== 0) return real(u, o);
+      if (o && o.method === "POST") { const b = JSON.parse(o.body); window.__sb.push(b); if (b.done) notes.done = true; else { const x = notes.scenes[b.n] = notes.scenes[b.n] || {}; if ("note" in b) x.note = b.note; if ("ok" in b) x.ok = b.ok; } return Promise.resolve(new Response(JSON.stringify({ ok: true, notes }))); }
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, v: 3, video: "/files/raw.mp4", base: "/files/", notes, scenes: [1, 2, 3].map((n) => ({ n, start: (n - 1) * 2, end: n * 2, still: "raw.mp4", said: "line " + n, cards: n === 2 ? [{ label: "Title: hello" }] : [], flags: [] })) }))); }; })()`);
+  await click('.tab[data-tab="style"]'); await click('.tab[data-tab="wrap"]');
+  await until(`document.querySelectorAll("#sbstrip .sbf").length === 3 && !document.querySelector("#sbstrip").hidden`, "the strip of 3 scenes");
+  assert.match(await js(`document.querySelector("#sbhead").textContent`), /Build 3 · 3 scenes · 0:06/);
+  assert.deepEqual(await js(`[...document.querySelectorAll("#sbstrip .tm")].map((x) => x.textContent)`), ["0:00", "0:02", "0:04"]);
+  assert.equal(await js(`document.querySelector("#sbbig").hidden`), true, "the larger view stays shut until asked for");
+  await click('#sbstrip .sbf[data-n="2"] .big');
+  await until(`!document.querySelector("#sbbig").hidden && document.querySelector("#sbname").textContent === "Scene 2"`, "scene 2 opened larger");
+  assert.match(await js(`document.querySelector("#sbon").textContent`), /On screen: Title: hello/);
+  await js(`(() => { const n = document.querySelector("#sbnote"); n.value = "bigger title"; n.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await until(`window.__sb.some((b) => b.n === 2 && b.note === "bigger title" && b.v === 3)`, "the scene note saved");
+  await until(`!!document.querySelector('#sbstrip .sbf[data-n="2"] .sbdot.note')`, "the note dot on the strip");
+  await click("#sbnext"); await until(`document.querySelector("#sbname").textContent === "Scene 3"`, "the next scene");
+  await click("#sbok"); await until(`window.__sb.some((b) => b.n === 3 && b.ok === true) && !!document.querySelector('#sbstrip .sbf[data-n="3"] .sbdot.ok')`, "marked good");
+  if (process.env.REEL_SHOT_WRAP) { await js(`window.scrollTo(0, 0)`); await sleep(500); writeFileSync(process.env.REEL_SHOT_WRAP, Buffer.from((await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).data, "base64")); }
+  await click("#sbsend"); await until(`/^Sent/.test(document.querySelector("#sbtally").textContent)`, "notes sent");
+  await click("#sbedit"); await until(`document.querySelector('.tab[data-tab="style"]').getAttribute("aria-selected") === "true"`, "Edit this scene opens Style");
+  await click('.tab[data-tab="wrap"]');
   await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), false, "Show opens it");
   await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), true, "Hide folds it");
   if (process.env.REEL_SHOT) { await open("/studio"); await until(`document.querySelectorAll("#tx .w").length === 6`, "page"); await sleep(600);

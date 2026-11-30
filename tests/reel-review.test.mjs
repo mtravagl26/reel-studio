@@ -146,6 +146,12 @@ test("graphics asked for on the review page reach the import as plain instructio
   assert.match(placed, /GRAPHIC WANTED: image, shot or popup at the line "word0" Put it in the middle of the screen[^.]*\. Layer: behind the speaker\./);
   assert.match(placed, /wanted-done <reel> w1/); assert.match(placed, /PLACE IT \(set this card's position in edit\.json before the render\): g1 \(tag\) @ cut [\d.]+s: the bottom, in the lower third/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "g1").layer, "behind");
+  // 0.47.0: 1 picture of theirs and no note is a straight swap the build does; a note, or a 2nd picture, still goes to Claude
+  const swapped = c.imp({ board: { g1: { state: "c", files: ["popups/mine.gif"] } } });
+  assert.doesNotMatch(swapped, /CHANGE REQUESTED/);
+  assert.deepEqual((({ type, src, pos, x, y, loop }) => ({ type, src, pos, x, y, loop }))(JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "g1")), { type: "popup", src: "popups/mine.gif", pos: "custom", x: 540, y: 185, loop: true });
+  assert.match(c.imp({ board: { g1: { state: "c", files: ["popups/mine.gif"], note: "make it spin" } } }), /CHANGE REQUESTED: g1[^\n]*make it spin[^\n]*popups\/mine\.gif/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "g1").type, "tag");
   // 0.46.2: Size on a card. A kind the build can't size by itself is handed to Claude with the percent.
   assert.match(c.imp({ board: { g1: { scale: 1.3 } } }), /PLACE IT[^\n]*g1 \(tag\) @ cut [\d.]+s: make it 130% of its size/);
   c.imp({ wanted: [{ id: "w1", kind: "photo", line: "word0", where: "center", layer: "behind" }, { id: "w2", kind: "choose", line: "word5" }] });

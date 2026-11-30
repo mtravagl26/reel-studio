@@ -66,6 +66,7 @@
     history.replaceState(null, "", "#" + t);
     if (t === "style" && P) renderLine();
     if (P) drawSel();
+    if (t === "wrap") sbLoad(); else { clearTimeout(sbTimer); sbSmall.pause(); sbBigV.pause(); }
     if ((t === "audio" || t === "wrap") && R) tuState();   // the line needs its real width, which a hidden tab doesn't have
     syncSource(); renderBuild();
   }
@@ -583,7 +584,7 @@
       const inp = el("input", { type: "text", placeholder: "For example: make it a list of 3", value: boardOf(g.id).note || "" }); inp.id = "gnote";
       inp.addEventListener("input", () => { S.board[g.id] = { ...boardOf(g.id), state: "c", note: inp.value }; queueSave(); });
       card.append(el("label", { textContent: "What should change?" }, inp), uploadBtn(boardOf(g.id).files || [], (files) => mutate(() => { S.board[g.id] = { ...boardOf(g.id), state: "c", files }; })),
-        el("p", { className: "hint", textContent: "Claude makes this change at your next build from your chat. Fixing the words below needs no Claude." }));
+        el("p", { className: "hint", textContent: selfSwap(boardOf(g.id)) ? "Your picture takes this graphic's place at your next build. No Claude needed. Add a note or a 2nd picture and Claude makes it." : "Claude makes this change at your next build from your chat. Fixing the words below needs no Claude." }));
     }
     if (st !== "d" && !g.gone) {
       const set = boardOf(g.id).set || {};
@@ -755,9 +756,11 @@
     else vp.append(el("p", { className: "hint", textContent: "No before and after for this reel. Your voice is still cleaned and set to Instagram's loudness on every build." }));
   }
   // what this page can't make by itself, said before the build, in plain words
+  // 0.47.0: 1 picture, GIF or clip picked for a graphic, with no note, is a straight swap. The build does it; no Claude.
+  const selfSwap = (e) => !!e && e.state === "c" && (e.files || []).length === 1 && !String(e.note || "").trim();
   function needsClaude() {
     const out = [], b = S.board || {};
-    const ch = GFX.filter((g) => !g.gone && (b[g.id] || {}).state === "c").length; if (ch) out.push(`${ch} graphic${ch > 1 ? "s" : ""} set to Change`);
+    const ch = GFX.filter((g) => !g.gone && (b[g.id] || {}).state === "c" && !selfSwap(b[g.id])).length; if (ch) out.push(`${ch} graphic${ch > 1 ? "s" : ""} set to Change`);
     const w = (S.wanted || []).filter((x) => !x.done).length; if (w) out.push(`${w} graphic${w > 1 ? "s" : ""} you added`);
     if (S.amount) out.push("a new answer to \"How many graphics\"");
     const mv = GFX.filter((g) => !g.gone && (b[g.id] || {}).state !== "d" && g.type !== "popup" && (b[g.id] || {}).where).length; if (mv) out.push(`${mv} graphic${mv > 1 ? "s" : ""} moved to a new place`);
@@ -797,6 +800,82 @@
     if (!lines.length) rc.append(el("li", { textContent: "This fills in after your first build: seconds cut, speed, captions, graphics and sounds.", style: "list-style:none;margin-left:-18px" }));
     for (const l of lines) rc.append(el("li", { textContent: l.text }));
   }
+  // ---- The storyboard strip (0.47.0). Same data and notes as /storyboard: GET and POST /api/storyboard. ----
+  let SB = null, sbSel = null, sbTimer = null, sbStop = null, sbAll = false, sbNoteT = null;
+  const sbSmall = el("video"), sbBigV = el("video"); for (const x of [sbSmall, sbBigV]) { x.playsInline = true; x.preload = "metadata"; } sbSmall.muted = false; sbBigV.controls = true;
+  const sbScene = (n) => SB && SB.scenes.find((x) => x.n == n), sbNotes = () => (SB && SB.notes && SB.notes.scenes) || {};
+  async function sbLoad() {
+    clearTimeout(sbTimer); let j = null; try { j = await (await fetch("/api/storyboard", { cache: "no-store" })).json(); } catch { /* shown as not ready */ }
+    const again = (ms) => { if (tab === "wrap") sbTimer = setTimeout(sbLoad, ms); };
+    if (!j || j.none || j.error || j.making) { const had = SB; SB = null; sbSel = null; if (had || !$("#sbstrip").hidden) renderSB(); $("#sbmsg").hidden = false; $("#sbmsg").textContent = j && j.making ? "Making your scenes. This takes a few seconds." : j && j.error ? "Your scenes couldn't be made: " + j.error : "Your scenes show here after your first build."; return again(j && j.making ? 1500 : 8000); }
+    const fresh = !SB || SB.v !== j.v; if (fresh) { SB = j; sbSel = null; sbAll = false; renderSB(); } else if (document.activeElement !== $("#sbnote")) { SB.notes = j.notes; sbMarks(); }
+    again(8000);
+  }
+  function renderSB() {
+    const on = !!SB; for (const id of ["sbstrip", "sbkey", "sbfoot", "sbplayall"]) $("#" + id).hidden = !on; $("#sbmsg").hidden = on; $("#sbbig").hidden = !on || sbSel == null;
+    const strip = $("#sbstrip"); strip.textContent = ""; $("#sbhead").textContent = "";
+    if (!on) return;
+    for (const x of [sbSmall, sbBigV]) x.src = SB.video;
+    $("#sbbigv").textContent = ""; $("#sbbigv").append(sbBigV);
+    $("#sbhead").textContent = `${SB.v ? "Build " + SB.v : "First build"} · ${SB.scenes.length} scenes · ${fmt(SB.scenes[SB.scenes.length - 1].end)}`;
+    for (const sc of SB.scenes) {
+      const fr = el("button", { type: "button", className: "fr", title: "Play this scene" }, el("img", { alt: "Scene " + sc.n, src: SB.base + sc.still + "?v=" + SB.v, loading: "lazy" }), el("span", { className: "pl", textContent: "▶" }));
+      fr.setAttribute("aria-label", `Play scene ${sc.n}, ${fmt(sc.start)}`); fr.addEventListener("click", () => sbPlaySmall(sc.n));
+      const big = el("button", { type: "button", className: "big", textContent: "⤢", title: "Open larger" }); big.setAttribute("aria-label", `Open scene ${sc.n} larger`); big.addEventListener("click", (e) => { e.stopPropagation(); sbOpen(sc.n, true); });
+      const f = el("div", { className: "sbf" }, el("div", { style: "position:relative" }, fr, big), el("span", { className: "tm", textContent: fmt(sc.start) })); f.dataset.n = sc.n; f.setAttribute("role", "listitem"); strip.append(f);
+    }
+    sbMarks();
+  }
+  function sbMarks() {
+    if (!SB) return; const N = sbNotes(); let notes = 0, good = 0;
+    for (const f of $$("#sbstrip .sbf")) { const x = N[f.dataset.n] || {}, fr = f.querySelector(".fr"); fr.querySelector(".sbdot")?.remove(); f.classList.toggle("sel", f.dataset.n == sbSel);
+      if (x.note) { notes++; fr.append(el("span", { className: "sbdot note", title: "Has a note" })); } else if (x.ok) { good++; fr.append(el("span", { className: "sbdot ok", title: "Marked good" })); } }
+    const done = SB.notes && SB.notes.done;
+    $("#sbtally").textContent = done ? "Sent. Tell Claude: my storyboard notes are ready." : `${notes} note${notes === 1 ? "" : "s"} · ${good} marked good` + (notes ? "" : ". Send anyway if it all looks good.");
+    $("#sbsend").textContent = done ? "Sent ✓" : "Send my notes to Claude";
+  }
+  function sbPlaySmall(n) {
+    const sc = sbScene(n), f = $(`#sbstrip .sbf[data-n="${n}"]`); if (!sc || !f) return; sbBigV.pause(); sbAll = false;
+    for (const x of $$("#sbstrip .sbf.playing")) { x.classList.remove("playing"); x.querySelector("img").hidden = false; }
+    if (!sbSmall.paused && sbSmall.parentElement === f.querySelector(".fr")) { sbSmall.pause(); sbSmall.remove(); return; }   // a 2nd tap stops it
+    f.classList.add("playing"); f.querySelector("img").hidden = true; f.querySelector(".fr").prepend(sbSmall); sbStop = sc.end; sbSmall.currentTime = sc.start; sbSmall.play().catch(() => {});
+    if (!$("#sbbig").hidden) sbOpen(n, false); else { sbSel = n; sbMarks(); }
+  }
+  function sbSmallOff() { sbSmall.pause(); for (const x of $$("#sbstrip .sbf.playing")) { x.classList.remove("playing"); x.querySelector("img").hidden = false; } sbSmall.remove(); }
+  sbSmall.addEventListener("timeupdate", () => { if (sbStop != null && sbSmall.currentTime >= sbStop) { sbStop = null; sbSmallOff(); } });
+  function sbFill() {
+    const sc = sbScene(sbSel); if (!sc) return; const x = sbNotes()[sc.n] || {};
+    $("#sbname").textContent = "Scene " + sc.n; $("#sbtime").textContent = `${fmt(sc.start)} to ${fmt(sc.end)}`; $("#sbsaid").textContent = sc.said || "";
+    $("#sbon").textContent = (sc.cards || []).length ? "On screen: " + sc.cards.map((c) => c.label).join(" · ") : ""; const fl = $("#sbflags"); fl.textContent = ""; for (const t of sc.flags || []) fl.append(el("li", { textContent: t }));
+    if (document.activeElement !== $("#sbnote")) $("#sbnote").value = x.note || ""; const ok = $("#sbok"); ok.setAttribute("aria-pressed", String(!!x.ok)); ok.textContent = x.ok ? "Good ✓" : "Looks good"; $("#sbsaved").textContent = "";
+    $("#sbprev").disabled = sc.n === SB.scenes[0].n; $("#sbnext").disabled = sc.n === SB.scenes[SB.scenes.length - 1].n; sbMarks();
+    $(`#sbstrip .sbf[data-n="${sc.n}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  function sbOpen(n, play) {
+    const sc = sbScene(n); if (!sc) return; sbFlush(); sbSel = sc.n; $("#sbbig").hidden = false; sbFill();
+    if (play) { sbSmallOff(); sbAll = false; sbBigStop = sc.end; sbBigV.currentTime = sc.start; sbBigV.play().catch(() => {}); }
+  }
+  let sbBigStop = null;
+  sbBigV.addEventListener("timeupdate", () => {
+    if (!SB) return; const t = sbBigV.currentTime;
+    if (sbAll) { const sc = SB.scenes.find((x) => t >= x.start && t < x.end); if (sc && sc.n != sbSel && document.activeElement !== $("#sbnote")) { sbSel = sc.n; sbFill(); } }
+    else if (sbBigStop != null && t >= sbBigStop) { sbBigStop = null; sbBigV.pause(); }
+  });
+  async function sbSave(body) {
+    try { const j = await (await fetch("/api/storyboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: SB.v, ...body }) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save");
+      SB.notes = j.notes; sbMarks(); if (body.n != null && body.n == sbSel) $("#sbsaved").textContent = "Saved"; }
+    catch (e) { pill(String(e.message || e)); if (/older render/.test(String(e.message))) sbLoad(); }
+  }
+  function sbFlush() { if (sbNoteT) { clearTimeout(sbNoteT.t); const { n, v } = sbNoteT; sbNoteT = null; sbSave({ n, note: v }); } }
+  $("#sbnote").addEventListener("input", (e) => { if (sbSel == null) return; $("#sbsaved").textContent = ""; if (sbNoteT) clearTimeout(sbNoteT.t); const n = +sbSel, v = e.target.value; sbNoteT = { n, v, t: setTimeout(sbFlush, 600) }; });
+  $("#sbok").addEventListener("click", () => { if (sbSel == null) return; const on = $("#sbok").getAttribute("aria-pressed") !== "true"; $("#sbok").setAttribute("aria-pressed", String(on)); $("#sbok").textContent = on ? "Good ✓" : "Looks good"; sbSave({ n: +sbSel, ok: on }); });
+  const sbStep = (d) => { const i = SB.scenes.findIndex((x) => x.n == sbSel), sc = SB.scenes[i + d]; if (sc) sbOpen(sc.n, true); };
+  $("#sbprev").addEventListener("click", () => sbStep(-1)); $("#sbnext").addEventListener("click", () => sbStep(1));
+  $("#sbclose").addEventListener("click", () => { sbFlush(); sbBigV.pause(); sbAll = false; $("#sbbig").hidden = true; });
+  $("#sbplayall").addEventListener("click", () => { if (!SB) return; sbSmallOff(); sbOpen(SB.scenes[0].n, false); sbAll = true; sbBigStop = null; sbBigV.currentTime = 0; sbBigV.play().catch(() => {}); });
+  $("#sbedit").addEventListener("click", () => { const sc = sbScene(sbSel); if (!sc) return; sbFlush(); sbBigV.pause(); showTab("style"); seekCut(sc.start); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  $("#sbsend").addEventListener("click", () => { if (SB) { sbFlush(); sbSave({ done: true }); } });
+
   function renderWrap() {
     renderRevs(); renderRecord(); const br = $("#brandreq"); if (document.activeElement !== br) br.value = S.brandRequest || "";
     const need = needsClaude(), box = $("#needs"); box.hidden = !need.length; box.textContent = "";
@@ -812,18 +891,15 @@
         el("p", { innerHTML: "<b>To skip them for now:</b> press the button below. You get your reel with everything else: your cuts, captions, sounds, look and the graphics you kept. These changes stay saved for later." }));
     }
     $("#build").dataset.need = need.length ? "1" : "";
-    const built = hasBuild(); $("#sblink").style.opacity = built ? "" : ".45"; $("#tulink").style.opacity = built ? "" : ".45";
-    $("#checknote").textContent = built ? (fresh() ? "" : "These show your last build. Build again to see your newest changes there.") : "Both open after your first build.";
     const wn = $("#wrapnote"); if (document.activeElement !== wn) wn.value = (S.notes || {}).preview || "";
   }
   $("#wrapnote").addEventListener("input", (e) => { S.notes = { ...(S.notes || {}), preview: e.target.value }; if (!e.target.value.trim()) delete S.notes.preview; queueSave(); renderWrapNeeds(); });
   const renderWrapNeeds = () => { const keep = $("#wrapnote").value; renderWrap(); $("#wrapnote").value = keep; };
-  for (const id of ["sblink", "tulink"]) $("#" + id).addEventListener("click", (e) => { if (!hasBuild()) { e.preventDefault(); pill("That opens after your first build."); } });
 
   // ---------- Wrap up: build ----------
   const STEP_TEXT = { queued: "Waiting to start.", cut: "Cutting the video.", render: "Building the video. This is the long part.", sound: "Mixing the sound.", checks: "Checking it.", copies: "Saving this version." };
   let build = { busy: false, text: "", error: "", told: [] };
-  // 0.46.0: once a build matches your choices, this box folds to 1 line so "Check it" is the next thing on screen. It opens
+  // 0.46.0: once a build matches your choices, this box folds to 1 line so the notes and versions are the next thing on screen. It opens
   // again by itself when you change something or a build is running, and the button opens or folds it by hand.
   let wrapOpen = null, wrapWasFresh = false;
   $("#wraptoggle").addEventListener("click", () => { wrapOpen = $("#wrapbody").hidden; renderBuild(); });
@@ -845,8 +921,12 @@
     else if (B && B.url) m.textContent = "You've changed things since the last build. Build again to see them.";
     else m.textContent = "Not built yet.";
     $("#build").disabled = build.busy; $("#build").textContent = build.busy ? "Building…" : $("#build").dataset.need ? (B && B.url ? "Build again without those" : "Build my reel without those") : B && B.url ? "Build again" : "Build my reel";
-    const ul = $("#told"); ul.textContent = "";
-    if (build.told.length && !build.busy) for (const t of build.told) { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }
+    // 0.47.0: these lines are written for Claude ("CHANGE REQUESTED: g4 @ cut 9.4s"). People get 1 sentence, with the lines folded away.
+    const tb = $("#told"); tb.textContent = "";
+    if (build.told.length && !build.busy) {
+      const n = build.told.length, ul = el("ul"); for (const t of build.told) ul.append(el("li", { textContent: t }));
+      tb.append(el("p", { className: "hint", innerHTML: `This build left out ${n} change${n > 1 ? "s" : ""} that need${n > 1 ? "" : "s"} Claude. To add ${n > 1 ? "them" : "it"}, type <b>build preview</b> in your Claude chat.` }), el("details", {}, el("summary", { textContent: "What Claude will get" }), ul));
+    }
   }
   async function pollBuild() {
     try {
@@ -854,7 +934,7 @@
       if (st === "importing") build = { ...build, busy: true, text: "Reading your choices." };
       else if (st === "rendering") build = { ...build, busy: true, text: STEP_TEXT[j.job.step] || "Building." };
       else if (st === "failed") build = { busy: false, text: "", error: "The build stopped: " + (j.build.error || "unknown reason") + " Tell Claude \"the build failed\" and it will look.", told: [] };
-      else if (st === "done") { const was = build.busy; build = { busy: false, text: "", error: "", told: j.build.told || [] }; if (was) { quickPoll(); tuState(); } }
+      else if (st === "done") { const was = build.busy; build = { busy: false, text: "", error: "", told: j.build.told || [] }; if (was) { quickPoll(); tuState(); sbLoad(); } }
       else build = { ...build, busy: false };
     } catch { build = { ...build, busy: false }; }
     renderBuild(); syncSource(); if (build.busy) setTimeout(pollBuild, 2000);
@@ -908,7 +988,7 @@
       if (!R.capsBase) fetch("/api/caption-looks").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok) { CAPLOOKS = j; renderAll(); } }).catch(() => {});
       fetch("/api/sfx-library").then((r) => (r.ok ? r.json() : null)).then((j) => { LIB = j && j.sounds ? j.sounds : null; renderAudio(); }).catch(() => {});
       tuState();
-      const L = window.REEL_STUDIO_LINKS || {}; if (L.cover) $("#tocover").href = L.cover; if (L.touchups) $("#tulink").href = L.touchups;
+      const L = window.REEL_STUDIO_LINKS || {}; if (L.cover) $("#tocover").href = L.cover;
     } catch (e) { $("#reelname").textContent = "The reel didn't load. Reload the page."; console.error(e); }
   })();
 })();
