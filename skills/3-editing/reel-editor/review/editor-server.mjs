@@ -138,7 +138,7 @@ const MENU_FILE = path.join(SKILL, "assets", "style-menu.json"), PICKS_FILE = pa
 const USABLE_LOOK = new Set(["built", "partial", "cut-choice"]);
 function menuLooks() {
   const looks = (readJSON(MENU_FILE, {}).looks) || {};
-  return Object.entries(looks).map(([id, l]) => ({ id, name: l.name, group: l.group, status: l.status, missing: l.missing || null, needs: l.needs || null, does: l.does || null, says: l.says || null, recipe: l.recipe || null }));
+  return Object.entries(looks).map(([id, l]) => ({ id, name: l.name, group: l.group, status: l.status, missing: l.missing || null, needs: l.needs || null, does: l.does || null, says: l.says || null, label: l.label || null, recipe: l.recipe || null }));
 }
 const menuExtras = () => (readJSON(path.join(SKILL, "assets", "style-extras.json"), {}).extras) || [];   // 0.10.1: animations and moving extras
 function stylePicks() { const p = readJSON(PICKS_FILE, {}); return { ids: Array.isArray(p.ids) ? p.ids : [], extras: Array.isArray(p.extras) ? p.extras : [], theme: typeof p.theme === "string" ? p.theme : "", at: p.at && typeof p.at === "object" ? p.at : {} }; }
@@ -200,7 +200,7 @@ function myStyle() {
   const b = brandJSON(), st = b.style && typeof b.style === "object" ? b.style : {};
   const thumb = (dir, id) => (exists(path.join(SKILL, "assets", dir, id + ".jpg")) ? `/${dir}/${id}.jpg` : null);
   const looks = menuLooks().filter((l) => l.status === "built");
-  const pick = (group) => looks.filter((l) => l.group === group && thumb("look-thumbs", l.id)).map((l) => ({ id: l.id, name: l.name, says: l.says || l.does || "", thumb: thumb("look-thumbs", l.id) }));
+  const pick = (group) => looks.filter((l) => l.group === group && thumb("look-thumbs", l.id)).map((l) => ({ id: l.id, name: l.label || l.name, says: l.says || l.does || "", thumb: thumb("look-thumbs", l.id) }));
   return { name: String(b.name || ""), theme: typeof b.theme === "string" && b.theme !== "none" ? b.theme : "", colors: { main: "#141414", pop: "#B9C8A5", light: "#FFFFFF", ...(b.colors || {}) },
     captions: typeof st.captions === "string" ? st.captions : "", opening: typeof st.opening === "string" ? st.opening : "", sfx: b.sfx === "none" ? "none" : "subtle",
     themes: listThemes().map((t) => ({ ...t, thumb: thumb("theme-thumbs", t.id), mine: exists(path.join(HOME, "themes", t.id, "theme.json")) })), captionLooks: pick("Captions"), openingLooks: pick("Hooks") };
@@ -1140,7 +1140,7 @@ const server = http.createServer(async (req, res) => {
       const r = await pyRun("review_sync.py", ["caption-looks", REEL]);
       try { return json(res, 200, { ok: true, ...JSON.parse(r.out.trim().split("\n").pop()) }); } catch { return json(res, 200, { ok: false }); }
     }
-    if (p === "/api/lookbook" && req.method === "GET") return json(res, 200, { ok: true, looks: menuLooks().filter((l) => ["built", "partial"].includes(l.status)).map((l) => ({ id: l.id, name: l.name, group: l.group, does: l.says || l.does || "", needs: l.needs || "",   // "says" is the plain-words line for people; "does" may hold notes for Claude
+    if (p === "/api/lookbook" && req.method === "GET") return json(res, 200, { ok: true, looks: menuLooks().filter((l) => ["built", "partial"].includes(l.status)).map((l) => ({ id: l.id, name: l.label || l.name, group: l.group, does: l.says || l.does || "", needs: l.needs || "",   // "says" is the plain-words line for people; "does" may hold notes for Claude
       thumb: fs.existsSync(path.join(SKILL, "assets", "look-thumbs", l.id + ".jpg")) ? `/look-thumbs/${l.id}.jpg` : null })) });   // 0.45.3: a small picture of the look on a plain sample
     { const m = /^\/look-thumbs\/([A-Z]\d{1,3})\.jpg$/.exec(p); if (m) return sendFile(req, res, path.join(SKILL, "assets", "look-thumbs", m[1] + ".jpg")); }
     if (p === "/api/sfx-library" && req.method === "GET") return json(res, 200, { ok: true, sounds: sfxNames() });   // 0.42.0: for the Audio tab's swap list

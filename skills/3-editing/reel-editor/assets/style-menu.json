@@ -1,5 +1,5 @@
 {
- "_note": "Style Menu: every look, what it maps to in this editor, and the recipe scripts/storyboard.py uses to preview it. status: built = rendered and checked on real footage; partial = the closest thing there is, differences listed; cut-choice = an edit decision, no setting; not-built = nothing yet; planned = an idea on the list, no recipe (pages and scripts skip it and say so). Card recipes carry stand-in content; pass real content with storyboard.py --content.",
+ "_note": "Style Menu: every look, what it maps to in this editor, and the recipe scripts/storyboard.py uses to preview it. status: built = rendered and checked on real footage; partial = the closest thing there is, differences listed; cut-choice = an edit decision, no setting; not-built = nothing yet; planned = an idea on the list, no recipe (pages and scripts skip it and say so). Card recipes carry stand-in content; pass real content with storyboard.py --content. \"label\" (0.50.0) is the short plain name people see on the My style page and in the lookbook; \"name\" is the working name.",
  "version": "2026-11-13",
  "looks": {
   "H1": {
@@ -30,6 +30,7 @@
   },
   "H3": {
    "name": "Handwritten overline + bold caps headline",
+   "label": "Handwritten line over a bold headline",
    "group": "Hooks",
    "status": "built",
    "does": "title card with \"overline\" (Caveat handwriting) above a heavy caps headline, left aligned, held for the first sentence (y 100 keeps both above her eyes)",
@@ -63,16 +64,17 @@
   },
   "C1": {
    "name": "Small serif, one script word",
+   "label": "Small serif with 1 handwritten word",
    "group": "Captions",
    "status": "built",
-   "does": "brand.json captions size 56, y 150 (above her head), case lower; fonts.body = Lora, fonts.accent = Caveat in sage; one accent word per caption",
+   "does": "brand.json captions size 56, y 250 (above her head), case lower; fonts.body = Lora, fonts.accent = Caveat in sage; one accent word per caption",
    "says": "Small serif captions above your head, in lower case, with 1 handwritten word per line in your accent color.",
    "recipe": {
     "accent": "auto",
     "brand": {
      "captions": {
       "size": 56,
-      "y": 150,
+      "y": 250,
       "case": "lower",
       "tracking": 0,
       "mode": "phrase"
@@ -95,6 +97,7 @@
   },
   "C2": {
    "name": "Bold sans + italic serif accent",
+   "label": "Bold with 1 italic word",
    "group": "Captions",
    "status": "built",
    "does": "the current default: Inter bold in the lower third (captions size 92, y 1250), one accent word per caption in Lora italic, sage #B9C8A5 (set \"accent\": true on the word in edit.json captions)",
@@ -114,6 +117,7 @@
   },
   "C3": {
    "name": "One word at a time",
+   "label": "1 word at a time",
    "group": "Captions",
    "status": "built",
    "does": "brand.json captions mode word (one caption per word, auto_edit.py does this; the storyboard re-chunks the reel's own captions), caption colour sage, size 120 at y 1250",
@@ -317,6 +321,7 @@
   },
   "H6": {
    "name": "Time-stamped number opener",
+   "label": "A number, then what happened",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -338,6 +343,7 @@
   },
   "H7": {
    "name": "Ranked serif headline + context line",
+   "label": "Big headline with a small line under it",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -361,6 +367,7 @@
   },
   "H8": {
    "name": "Built-it lockup: I BUILT MY OWN ___ IN [logo]",
+   "label": "Small line, big headline, an app logo",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -408,6 +415,7 @@
   },
   "H10": {
    "name": "Two-label contrast title",
+   "label": "Title with before and after labels",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -434,6 +442,7 @@
   },
   "H11": {
    "name": "Community prompt",
+   "label": "A question for your viewers",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -456,6 +465,7 @@
   },
   "H12": {
    "name": "Quote-in-a-box hook",
+   "label": "Sentence in a white box",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -473,6 +483,7 @@
   },
   "H13": {
    "name": "POV / relatable line + reaction GIF",
+   "label": "Sentence in a box with a GIF",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -501,6 +512,7 @@
   },
   "H14": {
    "name": "Day-N series label (quiet version)",
+   "label": "Day number of a series",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -524,6 +536,7 @@
   },
   "H15": {
    "name": "Quoted myth on screen",
+   "label": "A myth in quotes",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -547,6 +560,7 @@
   },
   "H16": {
    "name": "Time or money handed back",
+   "label": "A result in time or money",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -569,6 +583,7 @@
   },
   "H17": {
    "name": "List promise with the number in colour",
+   "label": "A promise with the number in color",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -601,6 +616,7 @@
   },
   "H19": {
    "name": "Question label above the head",
+   "label": "Small question label on top",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -619,6 +635,7 @@
   },
   "C6": {
    "name": "White label-box single word",
+   "label": "1 word in a white box",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -644,6 +661,7 @@
   },
   "C7": {
    "name": "Quiet mid-lower white phrase",
+   "label": "Small and quiet",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -664,6 +682,7 @@
   },
   "C8": {
    "name": "Bold word with soft shadow",
+   "label": "1 big bold word",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -688,6 +707,7 @@
   },
   "C9": {
    "name": "Highlighter italic punch",
+   "label": "Italic line in your accent color",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -711,6 +731,7 @@
   },
   "C10": {
    "name": "Dark translucent phrase bar",
+   "label": "On a dark bar",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -732,6 +753,7 @@
   },
   "C11": {
    "name": "Keyword colour highlight",
+   "label": "1 word in your accent color",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -753,6 +775,7 @@
   },
   "C12": {
    "name": "Tiny centred serif over b-roll",
+   "label": "Tiny serif, for footage without your face",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -780,6 +803,7 @@
   },
   "C13": {
    "name": "Pinned topic label + quiet captions",
+   "label": "Topic label on top, small captions",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -818,6 +842,7 @@
   },
   "C15": {
    "name": "One bold white word, no highlight",
+   "label": "1 small bold word",
    "group": "Captions",
    "status": "built",
    "version": "v1",
@@ -1185,6 +1210,7 @@
   },
   "H20": {
    "name": "Arched title with a sparkle wave",
+   "label": "Arched title with sparkles",
    "group": "Hooks",
    "status": "built",
    "version": "v1",
@@ -1235,6 +1261,7 @@
   },
   "C17": {
    "name": "One coloured character",
+   "label": "1 character in your accent color",
    "group": "Captions",
    "status": "built",
    "version": "0.48.0",
@@ -1279,6 +1306,7 @@
   },
   "C18": {
    "name": "Handwriting captions",
+   "label": "Handwriting",
    "group": "Captions",
    "status": "built",
    "version": "0.48.0",

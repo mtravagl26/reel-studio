@@ -2037,7 +2037,7 @@ for i, c in enumerate(_caps_all):
         continue
     if plain:
         front.append(
-            f'<div id="c{i}" class="cap" style="top:{int(numf(c.get("y"), CAP_Y))}px;font-family:-apple-system,Helvetica,Arial,sans-serif;font-weight:500;font-size:46px;letter-spacing:0;color:#fff">{esc(" ".join(w["text"] for w in ws))}</div>'
+            f'<div id="c{i}" class="cap" style="top:{max(int(numf(c.get("y"), CAP_Y)), SAFE_TOP)}px;font-family:-apple-system,Helvetica,Arial,sans-serif;font-weight:500;font-size:46px;letter-spacing:0;color:#fff">{esc(" ".join(w["text"] for w in ws))}</div>'
         )
         show(f"#c{i}", c["start"], c["end"], 0.04)
         continue
@@ -2122,7 +2122,7 @@ for i, c in enumerate(_caps_all):
     if _cbg:
         spans = f'<span class="cb" style="background:{_cbg};line-height:1.5">{spans.strip()}</span>'
     front.append(
-        f'<div id="c{i}" class="cap{" capbg" if _cbg else ""}" style="top:{int(numf(c.get("y"), CAP_Y))}px;{font(cap_font, int(px))};color:{CAP};letter-spacing:{CAPS.get("tracking", -0.02)}em">{spans.strip()}</div>'
+        f'<div id="c{i}" class="cap{" capbg" if _cbg else ""}" style="top:{max(int(numf(c.get("y"), CAP_Y)), SAFE_TOP)}px;{font(cap_font, int(px))};color:{CAP};letter-spacing:{CAPS.get("tracking", -0.02)}em">{spans.strip()}</div>'
     )
     show(f"#c{i}", c["start"], c["end"], 0.06)
     if not WRITE:

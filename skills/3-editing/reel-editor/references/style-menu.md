@@ -17,7 +17,7 @@ Defaults for every look: sage palette (`#B9C8A5` highlight, a deeper sage `SAGE_
 | H3 | Handwritten overline + bold caps headline | built | `title` card with `overline`: `{"type":"title","text":"SALESFORCE / OFFER","overline":"big news this week","align":"left","y":95,"size":150,"color":"#FFFFFF"}` |
 | H4 | Series title, phone-in-frame | not built | needs a logo and a phone-card layout |
 | H5 | Reaction cold open | cut-choice | no graphic: put a 1-2 s reaction span first in `edl.json` `keep`, then the story |
-| C1 | Small serif, one script word | built | brand.json `captions` `{"size":56,"y":150,"case":"lower","tracking":0}`, `fonts.body` = Lora, `fonts.accent` = Caveat; `"accent": true` on one word per caption. y 150 only works where there is headroom |
+| C1 | Small serif, one script word | built | brand.json `captions` `{"size":56,"y":250,"case":"lower","tracking":0}`, `fonts.body` = Lora, `fonts.accent` = Caveat; `"accent": true` on one word per caption. y 150 only works where there is headroom |
 | C2 | Bold sans + italic serif accent | built | the current default (Inter 600, accent Lora italic in sage): `captions` `{"size":92,"y":1250}`; accent one word per caption. Missing: the thin script CTA line (use a `cta` card) |
 | C3 | One word at a time | built | brand.json `captions` `{"mode":"word","size":120}`, `colors.caption` = `#B9C8A5`; `auto_edit.py` writes one caption per word |
 | C5 | Tiny thin caption under a big label | partial | `captions` `{"size":44,"y":1440,"case":"lower"}` plus a `title` card for the label. Missing: bottom-left alignment, a thin weight |
@@ -57,7 +57,7 @@ Examples are the ones that were rendered. Every card takes `start`, optional `en
 
 **L4 icon-tile grid**: `{"type":"tiles","start":9.5,"end":15.2,"label":"SPM products","tiles":[{"label":"Spiff","icon":"dollar"},{"label":"Territory Enterprise Management","icon":"target"},{"label":"Salesforce Maps","icon":"map"}],"tile_times":[9.75,10.55,13.45]}`. Torn cream label, then 1-8 tiles that pop on in turn (`tile_times` to land each on its word). `icon`: built-in line icon (dollar target map chart people check star chat doc mic heart spark mail), a picture path (her own logo or app icon), or a short glyph. Real app logos are not bundled; supply them as images.
 
-**Top captions vs top titles:** C1 puts captions at y 150, the same place as the H2/H3/L7 title cards. Start the title on a caption boundary (a title card hides captions that start while it shows, but one already on screen stays), or pair those titles with C2/C3 instead.
+**Top captions vs top titles:** C1 puts captions at y 250 (0.50.0, below Instagram's top bar), about the same place as the H2/H3/L7 title cards. Start the title on a caption boundary (a title card hides captions that start while it shows, but one already on screen stays), or pair those titles with C2/C3 instead.
 
 ## Storyboard first
 

@@ -308,3 +308,13 @@ test("the pages and the storyboard handle a look made of several cards", () => {
   for (const k of ["quote", "columns", "chips", "page", "cta", "tag", "sticker"]) assert.match(page, new RegExp(`kind === "${k}"`), `the looks page draws a ${k}`);
   assert.match(sb, /look_cards = r\.get\("cards"\)/); assert.match(sb, /accent == "first"/);
 });
+
+// Added by By Mel Ross (0.50.0): the names people see are plain, and no caption look starts inside the strip Instagram's top bar covers.
+test("style menu: every built caption and opening look has a short plain label, and captions start at y 240 or lower", () => {
+  for (const [id, l] of Object.entries(menu.looks)) {
+    if (l.status !== "built" || !["Captions", "Hooks"].includes(l.group)) continue;
+    assert.ok(typeof l.label === "string" && l.label.length >= 4 && l.label.length <= 44, `${id}: a label of 4 to 44 characters`);
+    assert.doesNotMatch(l.label, /[\[\]_+:/|]/, `${id}: no brackets, blanks or shorthand in "${l.label}"`);
+    const y = l.recipe?.brand?.captions?.y; if (typeof y === "number") assert.ok(y >= 240, `${id}: captions at y ${y}`);
+  }
+});
