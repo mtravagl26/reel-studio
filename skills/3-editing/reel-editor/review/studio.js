@@ -181,8 +181,20 @@
   $("#quickbtn").addEventListener("click", async () => { clearTimeout(timer); if (dirty) saveNow(); await saving; quickStart(true); });
 
   // what's drawn on the rough preview at a cut time: outlines for graphics, and the caption in your caption style
-  const hlNow = () => ({ words: R.style.cap, text: R.style.acc, bg: R.style.accBg || "none", box: R.style.capBox || "none", size: R.style.capSize, ...(S.highlight || {}) });
-  const capMode = () => S.capmode || (R.style && R.style.mode) || "phrase";
+  // 0.46.1: the Captions box starts from the look that is picked (so it shows what the reel will really do), and a choice
+  // made there is kept whatever is picked above it afterwards. A look's color that is 1 of the brand's 3 follows the
+  // colors picked for this reel.
+  let CAPLOOKS = null;
+  const lookCaps = () => {
+    const id = S.theme ?? R.theme ?? "", t = (R.themes || []).find((x) => x.id === id);
+    const base = (id ? (t && t.caps) || (CAPLOOKS && CAPLOOKS.looks && CAPLOOKS.looks[id]) : R.capsBase || (CAPLOOKS && CAPLOOKS.base)) ||
+      { words: R.style.cap, text: R.style.acc, bg: R.style.accBg || "none", box: R.style.capBox || "none", size: R.style.capSize, mode: R.style.mode };
+    const was = R.colors || {}, now = { ...was, ...(S.colors || {}) };
+    const follow = (c) => { for (const k of ["main", "pop", "light"]) if (c && was[k] && String(c).toLowerCase() === String(was[k]).toLowerCase()) return now[k]; return c; };
+    return { ...base, words: follow(base.words), text: follow(base.text), bg: follow(base.bg), box: follow(base.box) };
+  };
+  const hlNow = () => { const { mode: _m, ...look } = lookCaps(); return { ...look, ...(S.highlight || {}) }; };
+  const capMode = () => S.capmode || lookCaps().mode || "phrase";
   function capTop(cap) {
     const z = (R.style && R.style.zones) || { top: 290, middle: 900, bottom: R.style.capY || 1250 };
     if (cap && z[cap.pos] != null) return z[cap.pos];
@@ -362,7 +374,7 @@
     const modes = $("#capmodes"), cur = capMode(); modes.textContent = "";
     for (const [id, name] of CAPMODES) {
       const b = el("button", { type: "button", textContent: name }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(id === cur)); b.dataset.capmode = id;
-      b.addEventListener("click", () => mutate(() => { S.capmode = id === ((R.style && R.style.mode) || "phrase") ? null : id; })); modes.append(b);
+      b.addEventListener("click", () => mutate(() => { S.capmode = id; })); modes.append(b);   // a pick here is kept, whatever look is chosen later
     }
     $("#capmodenote").textContent = (CAPMODES.find((m) => m[0] === cur) || CAPMODES[0])[2];
     const lay = $("#caplay"); lay.textContent = "";
@@ -381,14 +393,14 @@
     if (HEX.test(hl.words || "")) pick("Words", "words", hl.words);
     if (HEX.test(hl.text || "")) pick("Highlighted word", "text", hl.text);
     const boxOn = hl.bg && hl.bg !== "none", allOn = hl.box && hl.box !== "none";
-    const c1 = el("input", { type: "checkbox", checked: !!boxOn, id: "hlon" }); c1.addEventListener("change", () => set(c1.checked ? { bg: (hl.text || "#FFFFFF").toUpperCase(), text: main() } : { bg: "none" }));
+    const c1 = el("input", { type: "checkbox", checked: !!boxOn, id: "hlon" }); c1.addEventListener("change", () => set(c1.checked ? { bg: (hl.text || "#FFFFFF").toUpperCase(), text: main(), textWas: hl.text } : { bg: "none", ...(hl.textWas ? { text: hl.textWas } : {}) }));   // unticking gives the word its color back
     row.append(el("label", {}, c1, el("b", { textContent: "Box behind the highlighted word" })));
     if (boxOn) pick("Its color", "bg", hl.bg);
     const c2 = el("input", { type: "checkbox", checked: !!allOn, id: "cbon" }); c2.addEventListener("change", () => set(c2.checked ? { box: "#FFFFFF", ...(/^#fff/i.test(hl.words || "") ? { words: main() } : {}) } : { box: "none" }));
     row.append(el("label", {}, c2, el("b", { textContent: "Box behind all the words" })));
     if (allOn) pick("Its color", "box", hl.box);
-    if (S.highlight) { const r = el("button", { type: "button", className: "b sm", textContent: "Back to my usual captions" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; })); row.append(r); }
-    $("#capnote").textContent = "For this reel. The preview shows each change on a caption.";
+    if (S.highlight || S.capmode || S.layout) { const r = el("button", { type: "button", className: "b sm", textContent: "Back to this look's captions" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; S.capmode = null; S.layout = null; })); row.append(r); }
+    $("#capnote").textContent = S.highlight || S.capmode || S.layout ? "These are your choices for this reel. They stay as you set them, whatever look or colors you pick above." : "These follow the look you pick above until you change one. After that they stay as you set them.";
   }
   // --- graphics on the line ---
   const KEEP = { k: "Keep", c: "Change", d: "Remove" };
@@ -871,6 +883,7 @@
       recompute(); restoreUndo();
       const want = location.hash.slice(1); tab = ["trim", "style", "audio", "wrap"].includes(want) ? want : "trim";
       renderWords(); renderCaps(); renderStyle(); renderAudio(); renderWrap(); showTab(tab); pollBuild(); quickPoll();
+      if (!R.capsBase) fetch("/api/caption-looks").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok) { CAPLOOKS = j; renderAll(); } }).catch(() => {});
       fetch("/api/sfx-library").then((r) => (r.ok ? r.json() : null)).then((j) => { LIB = j && j.sounds ? j.sounds : null; renderAudio(); }).catch(() => {});
       tuState();
       const L = window.REEL_STUDIO_LINKS || {}; if (L.cover) $("#tocover").href = L.cover; if (L.touchups) $("#tulink").href = L.touchups;

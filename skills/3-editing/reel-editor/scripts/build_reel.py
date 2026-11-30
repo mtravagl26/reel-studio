@@ -161,6 +161,24 @@ _HL = brand.get("caption_highlight") or {}
 CAP_ACC = _HL.get("text", CAP_ACC)
 CAP_ACC_BG = _HL.get("bg") if _HL.get("bg") not in (None, "none") else None
 CAPS = brand.get("captions", {})
+# Added by By Mel Ross (0.46.1): the person's caption choices beat the look's. A look that puts captions on tiles (Bold,
+# "caption_tiles" in its theme) draws them in its own CSS, which used to stay on whatever was picked on the page: no box
+# asked for still gave white tiles, and white words on them could not be read. _HL holds only what the person chose
+# (brand.json or this reel), so a key that is there is a choice.
+CAP_CHOICE_CSS = ""
+if brand.get("caption_tiles"):
+    _sh = "text-shadow:0 0 2px rgba(0,0,0,.25),0 3px 22px rgba(0,0,0,.5) !important"
+    if _HL.get("box") == "none":
+        CAP_CHOICE_CSS += f".cap span:not(.acc) {{ background: transparent !important; padding: 0 !important; margin: 0 !important; {_sh}; }}\n"
+    elif _HL.get("box"):
+        CAP_CHOICE_CSS += f".cap span:not(.acc) {{ background: {_HL['box']} !important; }}\n"
+        CAPS = {k: v for k, v in CAPS.items() if k != "bg"}  # the tiles carry the box color; no second bar behind them
+    if _HL.get("bg") == "none":
+        CAP_CHOICE_CSS += (
+            f".cap .acc {{ background: transparent !important; padding: 0 !important; margin: 0 !important; {_sh}; }}\n"
+        )
+    elif _HL.get("bg"):
+        CAP_CHOICE_CSS += f".cap .acc {{ background: {_HL['bg']} !important; }}\n"
 CASE = CAPS.get("case", "lower")
 # Added by By Mel Ross (0.34.8): how captions highlight. "phrase" = only the words marked as accents, "spoken" = each word
 # lights up as it's said, "word" = one word at a time (auto_edit.py and the review page write one caption per word).
@@ -332,7 +350,9 @@ CLEAN_EDGES = brand.get("paper_edges") == "clean"
 
 def torn_clip(w, h, seed, amp=5, step=18):
     """clip-path polygon: straight sides, a ragged torn top and bottom edge (deterministic for a seed)."""
-    if CLEAN_EDGES:  # 0.46.0: a look with clean shapes (Bold, Editorial, Minimal) gets a straight-edged strip, not torn paper
+    if (
+        CLEAN_EDGES
+    ):  # 0.46.0: a look with clean shapes (Bold, Editorial, Minimal) gets a straight-edged strip, not torn paper
         return f"polygon(0px 0px,{w}px 0px,{w}px {h}px,0px {h}px)"
     rnd = random.Random(seed)
     xs = list(range(0, w, step)) + [w]
@@ -1945,6 +1965,7 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 .cap .acc {{ text-shadow: {brand.get("caption_accent_shadow", "0 0 2px rgba(0,0,0,.25), 0 3px 22px rgba(0,0,0,.5)")}; }}   /* accent color stays readable over white screens, no outline; brand.json "caption_accent_shadow" overrides (Modified by By Mel Ross) */
 {_roundup.CSS}
 {_theme.css_for(brand, {r: FAM[r][0] for r in FAM})}
+{CAP_CHOICE_CSS}
 </style></head>
 <body>
 <div id="stage" data-composition-id="main" data-start="0" data-duration="{DUR}" data-fps="{FPS}" data-width="{W}" data-height="{H}">

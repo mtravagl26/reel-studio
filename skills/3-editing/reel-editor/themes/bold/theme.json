@@ -27,6 +27,10 @@
       }
     },
     "paper_edges": "clean",
+    "caption_tiles": {
+      "box": "#FFFFFF",
+      "bg": "@pop"
+    },
     "colors": {
       "caption": "@main",
       "caption_accent": "@main"

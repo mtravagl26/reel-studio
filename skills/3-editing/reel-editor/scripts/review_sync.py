@@ -45,6 +45,24 @@ captions:C.captions(R,D,P),graphics:C.graphics(R,D,P),hash:C.hash(D)}}));"""
 MOVES_UP_DOWN = ("tag", "title", "cta", "quote", "chips", "columns", "note", "shot", "stat")
 
 
+def _cap_style(b):
+    """How captions look under a themed brand, in the words the page's Captions box uses."""
+    caps, cols, hl, tiles = (
+        b.get("captions") or {},
+        b.get("colors") or {},
+        b.get("caption_highlight") or {},
+        b.get("caption_tiles") or {},
+    )
+    return {
+        "size": caps.get("size", 104),
+        "words": cols.get("caption", "#FFFFFF"),
+        "text": hl.get("text") or cols.get("caption_accent", "#FF7DB8"),
+        "bg": hl.get("bg") or tiles.get("bg") or "none",
+        "box": caps.get("bg") or tiles.get("box") or "none",
+        "mode": caps.get("mode", "phrase"),
+    }
+
+
 def _sfx_library():
     try:
         mf = json.load(open(Path(__file__).resolve().parent.parent / "assets" / "sfx-manifest.json"))
@@ -293,12 +311,17 @@ def export(reel, proposal, out):
         },
         "grade": brand.get("grade"),
         # Added by By Mel Ross (0.9.0): the themes this machine has, for the page's "Look for this reel" picker
+        # 0.46.1: the caption look with no look laid over the brand, for the page's Captions box
+        "capsBase": _cap_style(_theme.load_brand(HOME, None, "none", quiet=True)),
         "themes": [
             {
                 "id": n,
+                # 0.46.1: what captions look like under this look, so the Captions box shows the truth when a look is picked
+                "caps": _cap_style(_theme.load_brand(HOME, None, n, quiet=True)),
                 "name": json.load(open(p / "theme.json")).get("name", n),
                 "summary": json.load(open(p / "theme.json")).get("summary", ""),
-                "quiet": json.load(open(p / "theme.json")).get("sfx_default") == "none",  # 0.40.1: starts with no sound effects
+                "quiet": json.load(open(p / "theme.json")).get("sfx_default")
+                == "none",  # 0.40.1: starts with no sound effects
             }
             for n, p in _theme.available(HOME).items()
         ],
@@ -433,7 +456,9 @@ def do_import(reel, review):
                 + (f". Use their own picture(s), already in the reel folder: {', '.join(mine)}" if mine else "")
             )
         spec = {
-            k: v for k, v in g.items() if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed")
+            k: v
+            for k, v in g.items()
+            if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed")
         }
         spec.update(start=round(g["start"], 3), end=round(g["end"], 3), id=g["id"])
         if g["id"] in (d.get("sfxOff") or {}) and d["sfxOff"][g["id"]]:
@@ -460,11 +485,17 @@ def do_import(reel, review):
                     spec["pos"] = "custom"
             elif _b.get("state") == "c" and _b.get("files") and isinstance(_xy.get("x"), (int, float)):
                 # 0.45.2: it is becoming their own picture or GIF, which you make. Put its centre where they dragged it.
-                places.append(f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: centre the new picture at x={int(_xy['x'])}, y={int(_xy['y'])} on the 1080x1920 frame")
+                places.append(
+                    f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: centre the new picture at x={int(_xy['x'])}, y={int(_xy['y'])} on the 1080x1920 frame"
+                )
             elif g.get("type") in MOVES_UP_DOWN:
                 spec["y"] = int(max(0, min(1800, _xy["y"])))
-                if isinstance(_xy.get("x"), (int, float)) and abs(_xy["x"] - 540) > 24:   # sideways is yours to do: these kinds only take "y"
-                    places.append(f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: also move it sideways so its centre sits at x={int(_xy['x'])} of 1080")
+                if (
+                    isinstance(_xy.get("x"), (int, float)) and abs(_xy["x"] - 540) > 24
+                ):  # sideways is yours to do: these kinds only take "y"
+                    places.append(
+                        f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: also move it sideways so its centre sits at x={int(_xy['x'])} of 1080"
+                    )
         if _layer == "behind":
             spec["layer"] = "behind"
         elif _layer == "front":
@@ -481,6 +512,10 @@ def do_import(reel, review):
                 rows = [re.sub(r"[\r\n\t]+", " ", str(x)).strip()[:40] for x in v if str(x).strip()][:6]
                 if rows:
                     spec[k] = rows
+        # Added by By Mel Ross (0.46.1): colors picked for this reel on the page win over a highlight color written onto one
+        # graphic when the reel was made ("accent_color"), so a highlight nobody chose can't outlast their own colors.
+        if isinstance(d.get("colors"), dict) and d["colors"] and "accent_color" in spec:
+            spec.pop("accent_color")
         # Added by By Mel Ross (0.45.0): "Line up" for a title, set on the new Edit page (left, center or right)
         if spec.get("type") == "title" and _b.get("align") in ("left", "center", "right"):
             spec["align"] = _b["align"]
@@ -615,6 +650,22 @@ if __name__ == "__main__":
         json.dump(r, open(reel / "review_reel.json", "w"))
     elif cmd == "import":
         do_import(reel, sys.argv[3])
+    elif cmd == "caption-looks":
+        # Added by By Mel Ross (0.46.1): what captions look like under each look, for a reel exported before the page knew.
+        # usage: caption-looks <reel>   prints {"base": {...}, "looks": {id: {...}}}
+        import theme as _theme
+
+        print(
+            json.dumps(
+                {
+                    "base": _cap_style(_theme.load_brand(HOME, None, "none", quiet=True)),
+                    "looks": {
+                        n: _cap_style(_theme.load_brand(HOME, None, n, quiet=True))
+                        for n in sorted(_theme.available(HOME))
+                    },
+                }
+            )
+        )
     elif cmd == "wanted-done":
         # Added by By Mel Ross (0.16.0): mark graphics they asked for as added to the plan, so the page stops listing them as
         # "You asked for" and the next import does not ask for them again. usage: wanted-done <reel> <id>|all

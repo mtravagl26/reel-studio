@@ -1098,6 +1098,10 @@ const server = http.createServer(async (req, res) => {
     }
     const buildingNow = () => job.state === "running" || job.state === "queued" || reviewBuild.state === "importing";
     // 0.45.0: the look list for the new Edit page's lookbook (the same catalog the looks gallery reads, without the recipes)
+    if (p === "/api/caption-looks" && req.method === "GET") {   // 0.46.1: each look's caption defaults, for the Captions box
+      const r = await pyRun("review_sync.py", ["caption-looks", REEL]);
+      try { return json(res, 200, { ok: true, ...JSON.parse(r.out.trim().split("\n").pop()) }); } catch { return json(res, 200, { ok: false }); }
+    }
     if (p === "/api/lookbook" && req.method === "GET") return json(res, 200, { ok: true, looks: menuLooks().filter((l) => ["built", "partial"].includes(l.status)).map((l) => ({ id: l.id, name: l.name, group: l.group, does: l.says || l.does || "", needs: l.needs || "",   // "says" is the plain-words line for people; "does" may hold notes for Claude
       thumb: fs.existsSync(path.join(SKILL, "assets", "look-thumbs", l.id + ".jpg")) ? `/look-thumbs/${l.id}.jpg` : null })) });   // 0.45.3: a small picture of the look on a plain sample
     { const m = /^\/look-thumbs\/([A-Z]\d{1,3})\.jpg$/.exec(p); if (m) return sendFile(req, res, path.join(SKILL, "assets", "look-thumbs", m[1] + ".jpg")); }

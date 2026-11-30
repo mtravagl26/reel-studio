@@ -131,3 +131,22 @@ test("every built-in theme sets the font and edges its cards use", { skip: skipR
     assert.equal(t.brand.paper_edges, want[n][1], `${n}: paper edges`);
   }
 });
+
+// Added by By Mel Ross (0.46.1). The person's caption choices beat the look's: Bold puts captions on tiles in its own CSS,
+// and "no box" picked on the page has to take the tiles away (white words on white tiles could not be read).
+test("Bold: caption choices made on the page beat the look's tiles", { skip: skipReason }, () => {
+  const plain = makeReel({ ...BRAND, theme: "bold" });
+  assert.equal(build(plain).status, 0);
+  assert.doesNotMatch(html(plain), /\.cap span:not\(\.acc\)/, "no choice made: the look's tiles stay as they are");
+  const off = makeReel({ ...BRAND, theme: "bold" }, { caption_highlight: { words: "#FFFFFF", text: "#112233", bg: "none", box: "none" } });
+  assert.equal(build(off).status, 0);
+  assert.match(html(off), /\.cap span:not\(\.acc\) \{ background: transparent !important/, "no box behind the words");
+  assert.match(html(off), /\.cap \.acc \{ background: transparent !important/, "no box behind the highlighted word");
+  const tint = makeReel({ ...BRAND, theme: "bold" }, { caption_highlight: { box: "#EEDDCC", bg: "#334455" } });
+  assert.equal(build(tint).status, 0);
+  assert.match(html(tint), /\.cap span:not\(\.acc\) \{ background: #EEDDCC !important/i);
+  assert.match(html(tint), /\.cap \.acc \{ background: #334455 !important/i);
+  const other = makeReel({ ...BRAND, theme: "editorial" }, { caption_highlight: { bg: "none", box: "none" } });
+  assert.equal(build(other).status, 0);
+  assert.doesNotMatch(html(other), /\.cap span:not\(\.acc\)/, "a look without tiles is left alone");
+});
