@@ -53,6 +53,11 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
                                                      build says so. The ring is placed from the cutout: "crown" (default) rings the top of the head and stays above the
                                                      eyes, "chest" rings below the chin. Override with center: [x, y], rx, ry. period = seconds per lap, dir: -1 reverses,
                                                      frame: false drops the white border. See references/look-and-layers.md.
+     (0.48.0, Added by By Mel Ross, Style Menu C17, C18)
+     ^!^ in a title or a caption word = that 1 character in the highlight color. brand.json "title_char": "auto" and captions
+     "char": "auto" color a closing ! or ? by themselves. arrow {from: [x, y], to: [x, y], curve: 0.3} = a white hand-drawn arrow,
+     drawn on over 0.4 s. Captions also take "font": "hand" (a font role), "stack": true (1 word a line) and "reveal": "write"
+     (each word written on left to right). A word with a capital I is set in the body font when the caption font is "hand".
      (0.19.0, Added by By Mel Ross, Style Menu H6-L23)
      title also takes  *word* = highlighted word, font: "serif" | "body" | "accent" | "hand", italic: true, sub: "small line under", labels: ["before", "after"]
      quote   {text: "line one / line two", y?, size?, marks?: false}   a sentence in a white rounded box above the head
@@ -83,7 +88,7 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
   Image paths: relative to the reel folder, or to ~/reels/assets/, or absolute.
 """
 
-import html, json, os, re, shutil, subprocess, sys
+import html, json, math, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 
@@ -252,6 +257,11 @@ from reel_assets import dur_of  # 0.30.0: the asset helpers live in reel_assets.
 DUR = round(dur_of(reel / "master.mp4") - 0.02, 2)
 q = lambda t: round(round(max(t, 0) * FPS) / FPS, 4)
 esc = lambda s: html.escape(s, quote=False)
+# Added by By Mel Ross (0.48.0, Style Menu C17): ^!^ puts the 1 character between the carets in the highlight color, in a
+# title or a caption word ("Alright^!^"). unchar() gives the text without the carets, for sizing and for plain outputs.
+CHAR_RE = re.compile(r"\^([^^\s])\^")
+unchar = lambda t: CHAR_RE.sub(r"\1", t)
+charmark = lambda escaped, css: CHAR_RE.sub(lambda m_: f'<span class="ch1" style="{css}">{m_.group(1)}</span>', escaped)
 case = lambda s: s.lower() if CASE == "lower" else s
 
 # ---- project folder: template files are copied, never installed -------------------------------------------------
@@ -593,8 +603,14 @@ for i, c in enumerate(edit.get("cards", [])):
             if _contrast(hi_col, c.get("color", MAIN)) >= 2.2
             else f"background:{hi_col};color:{MAIN};padding:0 .14em;border-radius:.14em;-webkit-text-stroke:0;text-shadow:none"
         )
-        mark = lambda t: re.sub(r"\*([^*]+)\*", lambda m_: f'<span style="{hi_css}">{m_.group(1)}</span>', esc(t))
-        plain_of = lambda t: t.replace("*", "")
+        # Added by By Mel Ross (0.48.0, Style Menu C17): ^!^ colors 1 character. brand.json "title_char": "auto" (or "char":
+        # "auto" on the card) colors the closing ! or ? of a title that marks nothing itself; "char": false turns it off.
+        if (c.get("char", brand.get("title_char")) == "auto") and lines and not re.search(r"[*^]", c["text"]):
+            lines[-1] = re.sub(r"([!?])$", r"^\1^", lines[-1])
+        mark = lambda t: charmark(
+            re.sub(r"\*([^*]+)\*", lambda m_: f'<span style="{hi_css}">{m_.group(1)}</span>', esc(t)), f"color:{hi_col}"
+        )
+        plain_of = lambda t: unchar(t.replace("*", ""))
         # each line fitted on its own, outline included; "size" overrides (tight-tracked fonts fit bigger)
         _tk = max(0.5, min(2.0, numf(c.get("scale"), 1)))  # 0.46.2: bigger or smaller from the Edit page
         sizes = [int((c.get("size") or fit(plain_of(x), 230, 230 // 16)) * _tk) for x in lines]
@@ -957,6 +973,32 @@ for i, c in enumerate(edit.get("cards", [])):
             f'tl.fromTo("#{cid} .ph",{{y:-260,opacity:0,scale:0.7}},{{y:0,opacity:1,scale:1,duration:0.5,ease:"back.out(1.7)",stagger:0.18}},{q(a)});'
         )
         sfx("swish", a, -13)
+    elif kind == "arrow":
+        # Added by By Mel Ross (0.48.0, Style Menu C17): a hand-drawn arrow, drawn on over 0.4 s, pointing at something in frame.
+        # {"type": "arrow", "from": [x, y], "to": [x, y], "curve": 0.3, "color"?, "width"?}; curve bends the line (0 = straight).
+        (x0, y0), (x1, y1) = [
+            (numf(p_[0], 0), numf(p_[1], 0)) for p_ in (c.get("from") or [300, 500], c.get("to") or [620, 760])
+        ]
+        _k = max(-1.0, min(1.0, numf(c.get("curve"), 0.3)))
+        _mx, _my = (x0 + x1) / 2 - (y1 - y0) * _k, (y0 + y1) / 2 + (x1 - x0) * _k
+        _ang = math.atan2(y1 - _my, x1 - _mx)
+        _hl = max(26, min(64, math.hypot(x1 - x0, y1 - y0) * 0.16))
+        _hd = " ".join(
+            f"M{x1:.0f} {y1:.0f}L{x1 - _hl * math.cos(_ang + d_):.0f} {y1 - _hl * math.sin(_ang + d_):.0f}"
+            for d_ in (0.5, -0.5)
+        )
+        _col, _sw = c.get("color", "#FFFFFF"), max(4, int(numf(c.get("width"), 12)))
+        front.append(
+            f'<svg id="{cid}" class="arrow" viewBox="0 0 {W} {H}" style="position:absolute;left:0;top:0;width:{W}px;height:{H}px;overflow:visible;filter:drop-shadow(0 3px 10px rgba(0,0,0,.35))" '
+            f'fill="none" stroke="{_col}" stroke-width="{_sw}" stroke-linecap="round" stroke-linejoin="round">'
+            f'<path class="shaft" pathLength="1" style="stroke-dasharray:1" d="M{x0:.0f} {y0:.0f}Q{_mx:.0f} {_my:.0f} {x1:.0f} {y1:.0f}"/>'
+            f'<path class="head" pathLength="1" style="stroke-dasharray:1" d="{_hd}"/></svg>'
+        )
+        show(f"#{cid}", a, b)
+        js.append(
+            f'tl.fromTo("#{cid} .shaft",{{strokeDashoffset:1}},{{strokeDashoffset:0,duration:0.4,ease:"power2.out"}},{q(a)});'
+            f'tl.fromTo("#{cid} .head",{{strokeDashoffset:1}},{{strokeDashoffset:0,duration:0.14,ease:"power2.out"}},{q(a + 0.36)});'
+        )
     elif kind == "sticker":
         sz = c.get("size", 260)
         front.append(
@@ -1724,6 +1766,17 @@ for i, c in enumerate(_caps_all):
     if c["y"] is None:
         continue
     ws = c["words"]
+    for w in ws:  # 0.48.0 (C17): keep the marked form for drawing, the plain form for everything else
+        if "^" in w["text"]:
+            w["_marked"], w["text"] = w["text"], unchar(w["text"])
+    # captions "char": "auto" colors the closing ! or ? of a caption that marks nothing itself
+    if (
+        ws
+        and CAPS.get("char") == "auto"
+        and not any(w.get("_marked") for w in ws)
+        and re.search(r"\w[!?]$", ws[-1]["text"])
+    ):
+        ws[-1]["_marked"] = ws[-1]["text"][:-1] + "^" + ws[-1]["text"][-1] + "^"
     # "before" captions: basic white sans, no brand styling
     plain = c.get("plain")
     cap_json.append(
@@ -1752,7 +1805,29 @@ for i, c in enumerate(_caps_all):
         show(f"#c{i}", c["start"], c["end"], 0.04)
         continue
     chars = sum(len(w["text"]) + 1 for w in ws)
-    px = fit(" ".join(w["text"] for w in ws), CAP_PX * (1.35 if len(ws) == 1 else 1))
+    # Added by By Mel Ross (0.48.0, Style Menu C18): brand.json captions "font": "hand" | "body" | ... (a font role), "stack": true
+    # (1 word a line) and "reveal": "write" (each word is written on left to right at its moment; no pop).
+    cap_font = CAPS.get("font") if CAPS.get("font") in FAM else "body"
+    STACK = bool(CAPS.get("stack")) and len(ws) > 1
+    WRITE = CAPS.get("reveal") == "write" and not SPOKEN
+    px = (
+        fit(max((w["text"] for w in ws), key=len), CAP_PX)
+        if STACK
+        else fit(" ".join(w["text"] for w in ws), CAP_PX * (1.35 if len(ws) == 1 else 1))
+    )
+
+    def wtxt(w):  # the word as drawn: its case, and its 1 colored character if it has one
+        return charmark(esc(case(w["_marked"])), f"color:{CAP_ACC}") if w.get("_marked") else esc(case(w["text"]))
+
+    def wstyle(w, k):  # per-word styling the look asks for
+        st_ = "display:block;line-height:1.02;" if STACK else "display:inline-block;" if WRITE else ""
+        # the hand font draws a capital I like a 1: a word with one ("I", "AI") is set in the body font
+        if cap_font == "hand" and "I" in case(w["text"]):
+            st_ += font("body", int(px * 0.8)) + ";"
+        if WRITE:
+            st_ += "clip-path:inset(-20% 100% -20% 0%);"
+        return (f' id="c{i}w{k}"' if WRITE else "") + (f' style="{st_}"' if st_ else "")
+
     # editorial = dramatic size contrast on the emphasis word
     big = 1.7 if CAPS.get("style") == "editorial" else 1.12
     big = min(
@@ -1779,10 +1854,17 @@ for i, c in enumerate(_caps_all):
         (
             f'<span class="acc{" accbox" if CAP_ACC_BG else ""}" style="{blk}{font(acc_role, int(px * big))}{acc_it};color:{CAP_ACC}{acc_box}">{esc(case(w["text"]))}</span> '
             if w.get("accent")
-            else f'<span>{esc(case(w["text"]))}</span> '
+            else f"<span{wstyle(w, k)}>{wtxt(w)}</span> "
         )
-        for w in ws
+        for k, w in enumerate(ws)
     )
+    if WRITE:
+        for k, w in enumerate(ws):
+            if w.get("accent"):  # the highlighted word keeps its own styling and shows with the line
+                continue
+            js.append(
+                f'tl.fromTo("#c{i}w{k}",{{clipPath:"inset(-20% 100% -20% 0%)"}},{{clipPath:"inset(-20% 0% -20% 0%)",duration:0.25,ease:"none"}},{q(max(c["start"], w["t"]) if k else c["start"])});'
+            )
     # Added by By Mel Ross (0.34.8): "caption_mode": "spoken" lights up each word in the highlight color as it's said.
     # The words keep one font and size, so nothing shifts; the box behind the word (if any) comes and goes with it.
     if SPOKEN and len(ws) > 1:
@@ -1791,7 +1873,7 @@ for i, c in enumerate(_caps_all):
             if CAP_ACC_BG
             else ""
         )
-        spans = "".join(f'<span id="c{i}w{k}" style="{_pad}">{esc(case(w["text"]))}</span> ' for k, w in enumerate(ws))
+        spans = "".join(f'<span id="c{i}w{k}" style="{_pad}">{wtxt(w)}</span> ' for k, w in enumerate(ws))
         for k, w in enumerate(ws):
             _on = f"color:'{CAP_ACC}'" + (f",backgroundColor:'{CAP_ACC_BG}',textShadow:'none'" if CAP_ACC_BG else "")
             _off = f"color:'{CAP}'" + (",backgroundColor:'transparent',textShadow:''" if CAP_ACC_BG else "")
@@ -1803,12 +1885,13 @@ for i, c in enumerate(_caps_all):
     if _cbg:
         spans = f'<span class="cb" style="background:{_cbg};line-height:1.5">{spans.strip()}</span>'
     front.append(
-        f'<div id="c{i}" class="cap{" capbg" if _cbg else ""}" style="top:{int(numf(c.get("y"), CAP_Y))}px;{font("body", int(px))};color:{CAP};letter-spacing:{CAPS.get("tracking", -0.02)}em">{spans.strip()}</div>'
+        f'<div id="c{i}" class="cap{" capbg" if _cbg else ""}" style="top:{int(numf(c.get("y"), CAP_Y))}px;{font(cap_font, int(px))};color:{CAP};letter-spacing:{CAPS.get("tracking", -0.02)}em">{spans.strip()}</div>'
     )
     show(f"#c{i}", c["start"], c["end"], 0.06)
-    js.append(
-        f'tl.fromTo("#c{i}",{{scale:0.86,y:14}},{{scale:1,y:0,duration:0.16,ease:"back.out(2)"}},{q(c["start"])});'
-    )
+    if not WRITE:
+        js.append(
+            f'tl.fromTo("#c{i}",{{scale:0.86,y:14}},{{scale:1,y:0,duration:0.16,ease:"back.out(2)"}},{q(c["start"])});'
+        )
 
 # ---- hand trail (added by By Mel Ross, 0.23.0) -------------------------------------------------------------------------
 # edit.json "hand_trail": [{"word": "highly", "seconds": 1.4}] or [{"start": 42.1, "end": 43.6}]; optional "joint": "palm" | "wrist" | "index",

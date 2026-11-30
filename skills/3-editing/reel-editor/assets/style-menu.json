@@ -1232,7 +1232,76 @@
      ]
     }
    }
+  },
+  "C17": {
+   "name": "One coloured character",
+   "group": "Captions",
+   "status": "built",
+   "version": "0.48.0",
+   "build": "now",
+   "does": "Like C11, but 1 character carries the accent color: the closing ! or ? of a title or caption, or any character written as ^x^. An optional \"arrow\" card draws a white hand-drawn arrow at something in frame.",
+   "says": "White words with 1 character in your accent color, like the ! at the end of a short opener. You can add a hand-drawn arrow that points at something in the frame.",
+   "when": "Punchy one-word or short openers.",
+   "build_note": "`^!^` in title or caption text; brand `\"title_char\": \"auto\"` and captions `\"char\": \"auto\"` color a closing ! or ?. Arrow: `{\"type\": \"arrow\", \"from\": [x, y], \"to\": [x, y], \"curve\": 0.3}`.",
+   "recipe": {
+    "slot": "hook",
+    "brand": {
+     "title_char": "auto",
+     "captions": {
+      "size": 72,
+      "y": 1250,
+      "case": "sentence",
+      "mode": "phrase",
+      "char": "auto"
+     }
+    },
+    "cards": [
+     {
+      "type": "title",
+      "text": "Wait?",
+      "font": "body",
+      "quiet": false
+     },
+     {
+      "type": "arrow",
+      "from": [
+       330,
+       560
+      ],
+      "to": [
+       540,
+       700
+      ],
+      "curve": 0.3
+     }
+    ]
+   }
+  },
+  "C18": {
+   "name": "Handwriting captions",
+   "group": "Captions",
+   "status": "built",
+   "version": "0.48.0",
+   "build": "now",
+   "does": "Captions in the theme's \"hand\" font, 2 to 4 words stacked at chest height, each word written on left to right in 250 ms instead of popping. A word with a capital I is set in the body font.",
+   "says": "Handwritten captions stacked in the middle of the frame. Each word writes itself on as you say it.",
+   "when": "Soft, personal, story reels.",
+   "build_note": "brand captions `\"font\": \"hand\", \"stack\": true, \"reveal\": \"write\"`.",
+   "recipe": {
+    "brand": {
+     "captions": {
+      "font": "hand",
+      "mode": "phrase",
+      "stack": true,
+      "reveal": "write",
+      "size": 120,
+      "y": 1040,
+      "case": "sentence",
+      "tracking": 0
+     }
+    }
+   }
   }
  },
- "v1_added": "H6-H19, C6-C16 and L10-L23 were added as ideas and built in 0.19.0 (H18, C14 and L18 stay 'planned': not recommended). They describe common patterns in short-form reels in general terms; no footage, text, code or images from any reel were copied. H20 (arched title with a sparkle wave) was added in 0.26.0."
+ "v1_added": "H6-H19, C6-C16 and L10-L23 were added as ideas and built in 0.19.0 (H18, C14 and L18 stay 'planned': not recommended). They describe common patterns in short-form reels in general terms; no footage, text, code or images from any reel were copied. H20 (arched title with a sparkle wave) was added in 0.26.0. C17 (one coloured character, with an optional hand-drawn arrow) and C18 (handwriting captions) were added in 0.48.0, described in general terms; nothing was copied from any reel."
 }

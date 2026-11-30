@@ -159,3 +159,21 @@ test("a card's scale makes it bigger or smaller in the build", { skip: skipReaso
   for (const c of [plain, big, small]) assert.equal(build(c).status, 0);
   assert.equal(sizeOf(plain), 100); assert.equal(sizeOf(big), 130); assert.equal(sizeOf(small), 70);
 });
+
+// Added by By Mel Ross (0.48.0, Style Menu C17, C18).
+test("C17 and C18: 1 colored character, and handwriting captions that fall back for a capital I", { skip: skipReason }, () => {
+  const caps = [{ start: 1.6, end: 2.6, words: [{ text: "Alright^!^", t: 1.6 }, { text: "then", t: 2.0 }] }];
+  const one = makeReel({ ...BRAND, captions: { case: "sentence" } }, { captions: caps, cards: [{ type: "title", start: 0.2, end: 1.4, text: "no way^!^" }] });
+  assert.equal(build(one).status, 0);
+  assert.match(html(one), /<span>Alright<span class="ch1" style="color:[^"]+">!<\/span><\/span>/, "the caption's ! is colored");
+  assert.match(html(one), /no way<span class="ch1" style="color:[^"]+">!<\/span>/i, "the title's ! is colored");
+  assert.doesNotMatch(html(one), /\^/, "no caret reaches the page");
+  const plain = makeReel({ ...BRAND, captions: { case: "sentence" } }, { captions: [{ start: 1.6, end: 2.6, words: [{ text: "Alright!", t: 1.6 }] }], cards: [{ type: "title", start: 0.2, end: 1.4, text: "no way!" }] });
+  assert.equal(build(plain).status, 0); assert.doesNotMatch(html(plain), /class="ch1"/, "nothing is colored unless it is asked for");
+  const hand = makeReel({ ...BRAND, captions: { case: "sentence", font: "hand", stack: true, reveal: "write" } }, { captions: [{ start: 1.6, end: 2.6, words: [{ text: "AI", t: 1.6 }, { text: "helps", t: 2.0 }] }] });
+  assert.equal(build(hand).status, 0);
+  const cap = /<div id="c0" class="cap"[^>]*>[\s\S]*?<\/div>/.exec(html(hand))[0];
+  assert.match(cap, /^<div id="c0" class="cap" style="[^"]*Caveat/, "the caption is in the hand font");
+  assert.match(cap, /<span id="c0w0" style="display:block;line-height:1\.02;font-family:(?!Caveat)[^;]+;[^"]*">AI<\/span>/, "a word with a capital I is set in the body font");
+  assert.match(cap, /<span id="c0w1" style="display:block;line-height:1\.02;clip-path[^"]*">helps<\/span>/);
+});
