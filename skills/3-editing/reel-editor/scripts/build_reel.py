@@ -53,6 +53,14 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
                                                      build says so. The ring is placed from the cutout: "crown" (default) rings the top of the head and stays above the
                                                      eyes, "chest" rings below the chin. Override with center: [x, y], rx, ry. period = seconds per lap, dir: -1 reverses,
                                                      frame: false drops the white border. See references/look-and-layers.md.
+     (0.49.0, Added by By Mel Ross, Style Menu L26, L27)
+     stickers {items: [{src, x?, y?, size?, tilt?, word?, at?}], stars: true}   3-6 pictures cut out of their backgrounds, tilted, with a soft
+                                                     shadow, placed around the head and shoulders. Each pops in on its "word" (or "at" seconds, or one
+                                                     after another) and stays. x, y = centre in px; left out, they are placed for you. A sticker is kept
+                                                     off the face and off the captions, and the build says when it moved one. Background removal needs a
+                                                     Mac (macOS 14 or later); elsewhere each picture shows as it is inside a white sticker border.
+     strip  {clips: ["a.mp4", "b.jpg"], y: 120, speed: 60}   a row of small rounded thumbnails that slides right to left across the top of the frame
+                                                     over a thin shelf. clips = video clips or pictures; with none, 5 frames are taken from the reel itself.
      (0.48.0, Added by By Mel Ross, Style Menu C17, C18)
      ^!^ in a title or a caption word = that 1 character in the highlight color. brand.json "title_char": "auto" and captions
      "char": "auto" color a closing ! or ? by themselves. arrow {from: [x, y], to: [x, y], curve: 0.3} = a white hand-drawn arrow,
@@ -973,6 +981,205 @@ for i, c in enumerate(edit.get("cards", [])):
             f'tl.fromTo("#{cid} .ph",{{y:-260,opacity:0,scale:0.7}},{{y:0,opacity:1,scale:1,duration:0.5,ease:"back.out(1.7)",stagger:0.18}},{q(a)});'
         )
         sfx("swish", a, -13)
+    elif kind == "stickers":
+        # Added by By Mel Ross (0.49.0, Style Menu L26): cut-out objects around the head and shoulders
+        _items = [x if isinstance(x, dict) else {"src": x} for x in (c.get("items") or c.get("src") or [])][:6]
+        _items = [x for x in _items if x.get("src")]
+        if not _items:
+            print(f"card {i} (stickers) has no pictures - skipped")
+            continue
+        _head = None
+        if (reel / "cutout" / "matte.mkv").exists():
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import cutout as _cut
+
+            _head = _cut.head_box(reel, a, b, W, H)
+        _head = _head or {"cx": W // 2, "top": 560, "w": 420, "h": 540}  # no cutout: where a talking head usually sits
+        fx0, fx1 = _head["cx"] - _head["w"] / 2 - 30, _head["cx"] + _head["w"] / 2 + 30
+        fy0, fy1 = _head["top"] - 30, _head["top"] + _head["h"] + 30
+        _slots = [
+            (fx0 - 150, fy0 + 40),
+            (fx1 + 150, fy0 + 10),
+            (fx0 - 190, fy0 + 0.75 * (fy1 - fy0)),
+            (fx1 + 190, fy0 + 0.7 * (fy1 - fy0)),
+            (fx0 - 120, fy1 + 170),
+            (fx1 + 120, fy1 + 190),
+        ]
+        _cap0, _cap1 = CAP_Y - 30, CAP_Y + 2.4 * CAP_PX  # where the captions sit
+        _norm_w = lambda t_: re.sub(r"[^a-z0-9']", "", t_.lower())
+        _parts, _plain = [], 0
+        for j, it in enumerate(_items):
+            sz = max(90, min(520, int(numf(it.get("size"), 230))))
+            tilt = max(-8.0, min(8.0, numf(it.get("tilt"), (-7, 6, 5, -8, -4, 8)[j])))
+            x_, y_ = numf(it.get("x"), _slots[j][0]), numf(it.get("y"), _slots[j][1])
+            x_ = max(sz / 2 + 24, min(W - sz / 2 - 24, x_))
+            moved = []
+            if y_ + sz / 2 > _cap0 and y_ - sz / 2 < _cap1:  # on the captions: lift it above them
+                y_ = _cap0 - sz / 2 - 10
+                moved.append("off the captions")
+            if (
+                x_ + sz / 2 > fx0 and x_ - sz / 2 < fx1 and y_ + sz / 2 > fy0 and y_ - sz / 2 < fy1
+            ):  # on the face: to the nearer side
+                x_ = fx0 - sz / 2 if x_ < _head["cx"] else fx1 + sz / 2
+                x_ = max(sz / 2 + 24, min(W - sz / 2 - 24, x_))
+                moved.append("off the face")
+            if moved and ("x" in it or "y" in it):
+                print(f"card {i} (stickers): picture {j + 1} was moved {' and '.join(moved)}")
+            # the picture: already see-through, cut out here (a Mac), or as it is in a white sticker border
+            _file = next(
+                (
+                    p_
+                    for p_ in (reel / it["src"], HOME / "assets" / it["src"], Path(it["src"]).expanduser())
+                    if p_.exists()
+                ),
+                None,
+            )
+            if not _file:
+                print(f"warning: sticker picture not found: {it['src']}")
+                continue
+            _alpha = _file.suffix.lower() == ".svg" or "a" in (
+                subprocess.run(
+                    [
+                        "ffprobe",
+                        "-v",
+                        "error",
+                        "-select_streams",
+                        "v:0",
+                        "-show_entries",
+                        "stream=pix_fmt",
+                        "-of",
+                        "csv=p=0",
+                        str(_file),
+                    ],
+                    capture_output=True,
+                    text=True,
+                ).stdout.strip()
+                or ""
+            )
+            _cutfile = None
+            if not _alpha:
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                import cutout as _cut
+
+                _cutfile = _cut.object_cutout(_file, HOME / "cache" / "stickers")
+            if _alpha or _cutfile:
+                _inner = f'<img src="{img(str(_cutfile or _file))}" style="width:{sz}px;display:block;filter:drop-shadow(0 12px 16px rgba(0,0,0,.34))" />'
+            else:
+                _plain += 1
+                _inner = (
+                    f'<div style="background:#fff;padding:10px;border-radius:26px;box-shadow:0 12px 26px rgba(0,0,0,.3)">'
+                    f'<img src="{img(str(_file))}" style="width:{sz - 20}px;display:block;border-radius:17px" /></div>'
+                )
+            _hits = [
+                w_["t"]
+                for c_ in edit.get("captions", [])
+                for w_ in c_["words"]
+                if it.get("word") and _norm_w(w_["text"]) == _norm_w(it["word"])
+            ]
+            t_in = max(a, min(b - 0.3, numf(it.get("at"), _hits[0] if _hits else a + 0.15 + 0.28 * j)))
+            _parts.append(
+                f'<div id="{cid}s{j}" class="stk" style="position:absolute;left:{int(x_ - sz / 2)}px;top:{int(y_ - sz / 2)}px;width:{sz}px;transform:rotate({tilt:g}deg)">{_inner}</div>'
+            )
+            js.append(
+                f'tl.set("#{cid}s{j}",{{autoAlpha:0}},0);tl.fromTo("#{cid}s{j}",{{autoAlpha:0,scale:0.8,rotation:{tilt:g}}},{{autoAlpha:1,scale:1,rotation:{tilt:g},duration:0.18,ease:"back.out(2)"}},{q(t_in)});'
+            )
+            sfx("pop", t_in, -15)
+        if _plain:
+            print(
+                f"card {i} (stickers): {_plain} picture(s) are shown as they are, in a white sticker border. Background removal needs a Mac (macOS 14 or later), and a picture with a clear main object."
+            )
+        _stars = ""
+        if c.get("stars", True):
+            _sp = [
+                (W / 2 - 350, _cap0 - 70, 44),
+                (W / 2 + 320, _cap0 - 40, 36),
+                (W / 2 + 250, _cap0 - 120, 26),
+                (W / 2 - 280, _cap0 - 140, 28),
+            ][: max(2, min(4, int(numf(c.get("star_count"), 3))))]
+            _stars = "".join(
+                f'<svg class="stkstar" viewBox="0 0 24 24" style="position:absolute;left:{int(sx)}px;top:{int(sy)}px;width:{sw}px;height:{sw}px;overflow:visible">'
+                f'<path d="M12 0C12.7 7.4 16.6 11.3 24 12C16.6 12.7 12.7 16.6 12 24C11.3 16.6 7.4 12.7 0 12C7.4 11.3 11.3 7.4 12 0Z" fill="{c.get("accent_color", POP)}"/></svg>'
+                for sx, sy, sw in _sp
+            )
+            for k_ in range(len(_sp)):
+                js.append(
+                    f'tl.fromTo("#{cid} .stkstar:nth-of-type({k_ + 1})",{{scale:0,rotation:-30}},{{scale:1,rotation:0,duration:0.3,ease:"back.out(2.4)"}},{q(a + 0.3 + 0.14 * k_)});'
+                    f'tl.to("#{cid} .stkstar:nth-of-type({k_ + 1})",{{scale:0.55,duration:0.5,ease:"sine.inOut",yoyo:true,repeat:{max(1, int((b - a - 0.8) / 0.5) | 1)}}},{q(a + 0.7 + 0.14 * k_)});'
+                )
+        front.append(f'<div id="{cid}" style="position:absolute;inset:0">{_stars}{"".join(_parts)}</div>')
+        show(f"#{cid}", a, b)
+    elif kind == "strip":
+        # Added by By Mel Ross (0.49.0, Style Menu L27): a row of small thumbnails that slides across the top of the frame
+        _clips = [x for x in (c.get("clips") or c.get("src") or []) if isinstance(x, str)][:6]
+        _tiles = []
+        for j, sj in enumerate(_clips):
+            _file = next((p_ for p_ in (reel / sj, HOME / "assets" / sj, Path(sj).expanduser()) if p_.exists()), None)
+            if not _file:
+                print(f"warning: strip clip not found: {sj}")
+                continue
+            if _file.suffix.lower() in (".mp4", ".mov", ".m4v", ".webm"):
+                _still = proj / "img" / f"{len(list((proj / 'img').iterdir()))}_strip{j}.jpg"
+                _at = min(1.0, max(0.0, dur_of(_file) / 2))
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-y",
+                        "-ss",
+                        f"{_at:.2f}",
+                        "-i",
+                        str(_file),
+                        "-frames:v",
+                        "1",
+                        "-vf",
+                        "scale=420:-2",
+                        str(_still),
+                    ],
+                    check=True,
+                )
+                _tiles.append(f"img/{_still.name}")
+            else:
+                _tiles.append(img(str(_file)))
+        if len(_tiles) < 2:  # nothing to show: 5 frames from the reel itself
+            _tiles = []
+            for j in range(5):
+                _still = proj / "img" / f"{len(list((proj / 'img').iterdir()))}_strip{j}.jpg"
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-y",
+                        "-ss",
+                        f"{DUR * (j + 0.5) / 5:.2f}",
+                        "-i",
+                        str(reel / "master.mp4"),
+                        "-frames:v",
+                        "1",
+                        "-vf",
+                        "scale=420:-2",
+                        str(_still),
+                    ],
+                    check=True,
+                )
+                _tiles.append(f"img/{_still.name}")
+        tw, th, gap = 176, 236, 16
+        top = int(max(40, min(int(H * 0.18) - th + 110, numf(c.get("y"), 120))))
+        speed = max(10.0, min(240.0, numf(c.get("speed"), 60)))
+        _n = int((W + speed * (b - a)) / (tw + gap)) + 2  # enough tiles to keep the row full for the whole card
+        _row = "".join(
+            f'<img src="{_tiles[k_ % len(_tiles)]}" style="flex:0 0 {tw}px;width:{tw}px;height:{th}px;object-fit:cover;border-radius:18px;box-shadow:0 8px 18px rgba(0,0,0,.28)" />'
+            for k_ in range(_n)
+        )
+        front.append(
+            f'<div id="{cid}" class="strip" style="position:absolute;left:0;top:{top - 16}px;width:{W}px;height:{th + 32}px;overflow:hidden;background:rgba(255,255,255,.16);border-top:2px solid rgba(255,255,255,.3);border-bottom:2px solid rgba(255,255,255,.3)">'
+            f'<div class="striprow" style="position:absolute;left:0;top:16px;display:flex;gap:{gap}px">{_row}</div></div>'
+        )
+        show(f"#{cid}", a, b)
+        js.append(
+            f'tl.fromTo("#{cid} .striprow",{{x:0}},{{x:{-speed * (b - a):.0f},duration:{q(b - a)},ease:"none"}},{q(a)});'
+        )
     elif kind == "arrow":
         # Added by By Mel Ross (0.48.0, Style Menu C17): a hand-drawn arrow, drawn on over 0.4 s, pointing at something in frame.
         # {"type": "arrow", "from": [x, y], "to": [x, y], "curve": 0.3, "color"?, "width"?}; curve bends the line (0 = straight).

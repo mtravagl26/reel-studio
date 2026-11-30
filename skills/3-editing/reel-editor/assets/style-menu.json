@@ -1301,7 +1301,48 @@
      }
     }
    }
+  },
+  "L26": {
+   "name": "Cut-out object stickers around the face",
+   "group": "Layouts",
+   "status": "built",
+   "version": "0.49.0",
+   "build": "now",
+   "does": "One \"stickers\" card: 3 to 6 pictures cut out of their backgrounds float around the head and shoulders, each tilted and with a soft shadow. Each pops in on a word and stays. Small sparkle stars in the accent color twinkle near the captions. Stickers are kept off the face and off the captions.",
+   "says": "Your pictures become cut-out stickers that pop in around you as you name them, with a few sparkles. Background removal needs a Mac. On other computers your pictures show with a white sticker border instead.",
+   "when": "A day in your life, the tools you use, product roundups.",
+   "needs": "your own pictures (2 or more). Background removal needs a Mac. On other computers your pictures show with a white sticker border instead.",
+   "build_note": "`{\"type\": \"stickers\", \"items\": [{\"src\", \"x\", \"y\", \"size\", \"tilt\", \"word\"}], \"stars\": true}`. Leave x and y out to have them placed around the head.",
+   "recipe": {
+    "slot": "layout",
+    "needs_photos": 3,
+    "card": {
+     "type": "stickers",
+     "items": [],
+     "stars": true
+    }
+   }
+  },
+  "L27": {
+   "name": "Clip strip across the top",
+   "group": "Layouts",
+   "status": "built",
+   "version": "0.49.0",
+   "build": "now",
+   "does": "One \"strip\" card: a row of 4 to 6 small rounded thumbnails slides slowly right to left across the top of the frame over a thin translucent shelf, for as long as the card is up. Thumbnails come from the clips or pictures given, or from 5 frames of the reel itself.",
+   "says": "A row of small thumbnails slides across the top of your video, made from your other clips or pictures. With none, it uses frames from this reel.",
+   "when": "Showing a body of work: many edits, many projects, many posts.",
+   "build_note": "`{\"type\": \"strip\", \"clips\": [...], \"y\": 120, \"speed\": 60}`.",
+   "recipe": {
+    "slot": "layout",
+    "card": {
+     "type": "strip",
+     "clips": [],
+     "y": 120,
+     "speed": 60
+    }
+   }
   }
  },
- "v1_added": "H6-H19, C6-C16 and L10-L23 were added as ideas and built in 0.19.0 (H18, C14 and L18 stay 'planned': not recommended). They describe common patterns in short-form reels in general terms; no footage, text, code or images from any reel were copied. H20 (arched title with a sparkle wave) was added in 0.26.0. C17 (one coloured character, with an optional hand-drawn arrow) and C18 (handwriting captions) were added in 0.48.0, described in general terms; nothing was copied from any reel."
+ "v1_added": "H6-H19, C6-C16 and L10-L23 were added as ideas and built in 0.19.0 (H18, C14 and L18 stay 'planned': not recommended). They describe common patterns in short-form reels in general terms; no footage, text, code or images from any reel were copied. H20 (arched title with a sparkle wave) was added in 0.26.0. C17 (one coloured character, with an optional hand-drawn arrow) and C18 (handwriting captions) were added in 0.48.0, described in general terms; nothing was copied from any reel. L26 (cut-out stickers around the face) and L27 (a clip strip across the top) were added in 0.49.0, described in general terms; nothing was copied from any reel."
 }
