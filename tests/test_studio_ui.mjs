@@ -113,7 +113,16 @@ try {
   assert.equal(await js(`document.querySelector('.lookcard[data-look="bold"]').getAttribute("aria-checked")`), "true");
   await click('#capmodes [data-capmode="spoken"]'); await waitSaved((d) => d.capmode === "spoken", "how the words light up");
   await click('#caplay [data-lay="captions-high"]'); await waitSaved((d) => d.layout === "captions-high", "where captions sit");
-  await click("#hlon"); await waitSaved((d) => d.highlight && d.highlight.bg !== "none", "the box behind the highlighted word");
+  // 0.46.1: under Bold the Captions box shows the look's tiles as ticked; unticking is a choice, and a look picked after it
+  // doesn't change it
+  assert.deepEqual(await js(`[document.querySelector("#hlon").checked, document.querySelector("#cbon").checked]`), [true, true], "Bold's caption tiles show as ticked boxes");
+  await click("#cbon"); await waitSaved((d) => d.highlight && d.highlight.box === "none", "no box behind the words");
+  await click("#hlon"); await waitSaved((d) => d.highlight.bg === "none", "no box behind the highlighted word");
+  const mine = JSON.stringify(saved().highlight);
+  await click('.lookcard[data-look="editorial"]'); await waitSaved((d) => d.theme === "editorial", "another look");
+  assert.equal(JSON.stringify(saved().highlight), mine, "the caption choices are untouched by the look picked above");
+  assert.equal(saved().capmode, "spoken"); assert.match(await js(`document.querySelector("#capnote").textContent`), /They stay as you set them/);
+  await click('.lookcard[data-look="bold"]'); await waitSaved((d) => d.theme === "bold", "back to Bold");
   assert.equal(await js(`document.querySelectorAll("#tl .tlb").length`), 1, "the fixture's 1 graphic is on the line");
   await click("#tl .tlb"); await until(`!!document.querySelector('#gdetail .gd [data-state="d"]')`, "the graphic's card");
   assert.equal(await js(`document.querySelector("#tl .tlb").getAttribute("aria-pressed")`), "true");
