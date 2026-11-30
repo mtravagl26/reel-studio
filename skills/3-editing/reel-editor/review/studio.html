@@ -192,9 +192,10 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <div class="next"><span>Your changes save as you go.</span><button class="b pri" type="button" data-next="style">Next: Style</button></div>
     </section>
     <section data-p="style" hidden>
-      <h2>Your look</h2>
-      <p class="lede">Pick a look. It sets the fonts, the caption style and the shape of your graphics together.</p>
-      <div class="looks" id="looks" role="radiogroup" aria-label="Look for this reel"></div>
+      <h2>Your style</h2>
+      <p class="lede" id="styleline">Your look, colors and captions come from My style. You set them once, for every reel.</p>
+      <p><a class="b" id="mystylelink" href="/my-style" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Change my style</a> <button class="b" id="styleback" type="button" hidden>Use my style on this reel</button></p>
+      <div class="looks" id="looks" role="radiogroup" aria-label="Look for this reel" hidden></div>
       <h3>Colors</h3>
       <div class="swatches" id="swatches"></div>
       <p class="hint" id="colornote"></p>

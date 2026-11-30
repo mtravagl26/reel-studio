@@ -177,3 +177,19 @@ test("C17 and C18: 1 colored character, and handwriting captions that fall back 
   assert.match(cap, /<span id="c0w0" style="display:block;line-height:1\.02;font-family:(?!Caveat)[^;]+;[^"]*">AI<\/span>/, "a word with a capital I is set in the body font");
   assert.match(cap, /<span id="c0w1" style="display:block;line-height:1\.02;clip-path[^"]*">helps<\/span>/);
 });
+
+// Added by By Mel Ross (0.50.0): the caption look saved on the My style page is laid over the look, and openings stay out of
+// the strip Instagram's top bar covers.
+test("My style: a saved caption look replaces the look's caption styling; titles and labels stay below Instagram's top bar", { skip: skipReason }, () => {
+  const c = makeReel({ ...BRAND, theme: "bold", style: { captions: "C10", opening: "H7" } }, { cards: [{ type: "title", start: 0.2, end: 1.4, text: "five / tools", y: 95 }, { type: "tag", start: 1.6, end: 2.6, text: "step one", y: 130 }] });
+  const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const h = html(c);
+  assert.match(h, /class="cb" style="background:rgba\(0,0,0,\.62\)/, "the dark bar from the caption look");
+  assert.match(h, /class="cap capbg" style="[^"]*color:#FFFFFF/, "white words on it, not the look's dark caption color");
+  assert.match(h, /\.cap span:not\(\.acc\):not\(\.cb\) \{ background: transparent !important/, "the look's own tiles are off");
+  assert.match(r.stdout, /safe area: 2 graphic\(s\) were moved down to y 240/);
+  assert.match(h, /class="title" style="[^"]*top:240px/); assert.match(h, /class="tagw" style="top:240px"/);
+  const keep = makeReel({ ...BRAND, safe_top: 0 }, { cards: [{ type: "title", start: 0.2, end: 1.4, text: "five / tools", y: 95 }] });
+  assert.equal(build(keep).status, 0); assert.match(html(keep), /class="title" style="[^"]*top:95px/, "safe_top 0 leaves a card where it was put");
+  const plain = makeReel({ ...BRAND, theme: "bold" }); assert.equal(build(plain).status, 0); assert.doesNotMatch(html(plain), /:not\(\.cb\)/, "no caption look saved: Bold as it was");
+});

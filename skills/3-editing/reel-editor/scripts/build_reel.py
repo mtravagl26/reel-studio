@@ -59,7 +59,7 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
                                                      after another) and stays. x, y = centre in px; left out, they are placed for you. A sticker is kept
                                                      off the face and off the captions, and the build says when it moved one. Background removal needs a
                                                      Mac (macOS 14 or later); elsewhere each picture shows as it is inside a white sticker border.
-     strip  {clips: ["a.mp4", "b.jpg"], y: 120, speed: 60}   a row of small rounded thumbnails that slides right to left across the top of the frame
+     strip  {clips: ["a.mp4", "b.jpg"], y: 240, speed: 60}   a row of small rounded thumbnails that slides right to left across the top of the frame
                                                      over a thin shelf. clips = video clips or pictures; with none, 5 frames are taken from the reel itself.
      (0.48.0, Added by By Mel Ross, Style Menu C17, C18)
      ^!^ in a title or a caption word = that 1 character in the highlight color. brand.json "title_char": "auto" and captions
@@ -165,6 +165,25 @@ for _c in edit["cards"]:
             else 170 if _c.get("type") == "polaroids" and _c.get("layout") == "cloud" else _SIZE0[_c["type"]]
         )
         _c["size"] = int(_base * max(0.5, min(2.0, _k)))
+# Added by By Mel Ross (0.50.0): openings stay out of the strip Instagram's top bar covers. The top 220 px of a reel sit
+# under Instagram's own header (the same number framing_check.py uses), and titles were being placed at y 90 to 150. Any
+# title, arched title, label, quote or note whose top edge is above "safe_top" (brand.json, default 240) is moved down
+# to it. "safe_top": 0 in brand.json, or "safe": false on a card, leaves a card where it was put.
+SAFE_TOP = int(
+    max(0, min(600, brand.get("safe_top", 240) if isinstance(brand.get("safe_top", 240), (int, float)) else 240))
+)
+_TOP0 = {"title": brand.get("title_y", 360), "arctitle": 150, "tag": 300, "quote": 150, "note": 210}
+_lowered = 0
+for _c in edit["cards"]:
+    if _c.get("type") in _TOP0 and _c.get("safe") is not False and SAFE_TOP:
+        _y = _c.get("y")
+        if not isinstance(_y, (int, float)) or isinstance(_y, bool):
+            _y = _TOP0[_c["type"]]  # no usable "y": the kind's own default
+        if _y < SAFE_TOP:
+            _c["y"] = SAFE_TOP
+            _lowered += 1
+if _lowered:
+    print(f"safe area: {_lowered} graphic(s) were moved down to y {SAFE_TOP}, clear of Instagram's top bar")
 TEXT_DEFAULT = brand.get("text_default") or {}
 TEXT_TYPES = ("title", "tag", "card", "cta", "note")
 for _c in edit["cards"]:
@@ -200,7 +219,18 @@ CAPS = brand.get("captions", {})
 # asked for still gave white tiles, and white words on them could not be read. _HL holds only what the person chose
 # (brand.json or this reel), so a key that is there is a choice.
 CAP_CHOICE_CSS = ""
-if brand.get("caption_tiles"):
+if brand.get("caption_tiles") == "off":
+    # Added by By Mel Ross (0.50.0): a caption look picked on the My style page replaces the look's own caption tiles.
+    # Found on a real reel: a dark-bar caption look over Bold kept Bold's dark words, which could not be read on the bar.
+    _sh = "text-shadow:0 0 2px rgba(0,0,0,.25),0 3px 22px rgba(0,0,0,.5) !important"
+    CAP_CHOICE_CSS += f".cap span:not(.acc):not(.cb) {{ background: transparent !important; padding: 0 !important; margin: 0 !important; {_sh}; }}\n"
+    if not _HL.get("bg") or _HL.get("bg") == "none":
+        CAP_CHOICE_CSS += (
+            f".cap .acc {{ background: transparent !important; padding: 0 !important; margin: 0 !important; {_sh}; }}\n"
+        )
+    else:
+        CAP_CHOICE_CSS += f".cap .acc {{ background: {_HL['bg']} !important; }}\n"
+elif brand.get("caption_tiles"):
     _sh = "text-shadow:0 0 2px rgba(0,0,0,.25),0 3px 22px rgba(0,0,0,.5) !important"
     if _HL.get("box") == "none":
         CAP_CHOICE_CSS += f".cap span:not(.acc) {{ background: transparent !important; padding: 0 !important; margin: 0 !important; {_sh}; }}\n"
@@ -1165,7 +1195,7 @@ for i, c in enumerate(edit.get("cards", [])):
                 )
                 _tiles.append(f"img/{_still.name}")
         tw, th, gap = 176, 236, 16
-        top = int(max(40, min(int(H * 0.18) - th + 110, numf(c.get("y"), 120))))
+        top = int(max(SAFE_TOP or 40, min(520, numf(c.get("y"), 240))))  # 0.50.0: under Instagram's top bar
         speed = max(10.0, min(240.0, numf(c.get("speed"), 60)))
         _n = int((W + speed * (b - a)) / (tw + gap)) + 2  # enough tiles to keep the row full for the whole card
         _row = "".join(

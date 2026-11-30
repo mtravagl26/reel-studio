@@ -30,7 +30,7 @@ Defaults for every look: sage palette (`#B9C8A5` highlight, a deeper sage `SAGE_
 | L24 | Taped note (was L10 before the 58-look menu) | built | card `note`; uses the material kit's paper and tape when one is on (`references/material-kits.md`) |
 | L25 | Roundup: chapters that cut between looks | built (0.31.0) | one `roundup` card: plain chapter cards with each item's name in serif, then talking to camera, a split screen (L11) or a slide with a face inset (L1). See `references/roundup.md` |
 | L26 | Cut-out object stickers around the face | built | card: `{"type": "stickers", "items": [{"src", "x", "y", "size", "tilt", "word"}], "stars": true}`. Needs 2 or more of your own pictures. Background removal needs a Mac (macOS 14 or later); elsewhere the pictures show in a white sticker border (0.49.0) |
-| L27 | Clip strip across the top | built | card: `{"type": "strip", "clips": [...], "y": 120, "speed": 60}`. With no clips, 5 frames of the reel itself (0.49.0) |
+| L27 | Clip strip across the top | built | card: `{"type": "strip", "clips": [...], "y": 240, "speed": 60}`. With no clips, 5 frames of the reel itself (0.49.0) |
 
 ### Not built yet (do not offer)
 
@@ -92,20 +92,20 @@ What the engine gained for these (all in `scripts/build_reel.py`):
 
 | ID | Look | Status | Recipe (stand-in content) |
 |---|---|---|---|
-| H6 | Time-stamped number opener | built | `{"type": "title", "text": "*161* days ago / I started this", "align": "left", "y": 95, "size": 130, "color": "#FFFFFF"}` |
-| H7 | Ranked serif headline + context line | built | `{"type": "title", "text": "my 10 best tools / this year", "font": "serif", "sub": "(as a solo business owner)", "align": "center", "y": 110, "size": 120, "color": "#FFFFFF"}` |
-| H8 | Built-it lockup: I BUILT MY OWN ___ IN [logo] | built | `{"type": "title", "overline": "I BUILT MY OWN", "overline_font": "body", "overline_size": 40, "text": "reel editor", "font": "serif", "italic": true, "align": "center", "y": 95, "size": 130, "color": "#FFFFFF"}` + `{"type": "sticker", "x": 540, "y": 400, "size": 150}` + needs 1 picture(s) from them |
+| H6 | Time-stamped number opener | built | `{"type": "title", "text": "*161* days ago / I started this", "align": "left", "y": 240, "size": 130, "color": "#FFFFFF"}` |
+| H7 | Ranked serif headline + context line | built | `{"type": "title", "text": "my 10 best tools / this year", "font": "serif", "sub": "(as a solo business owner)", "align": "center", "y": 240, "size": 120, "color": "#FFFFFF"}` |
+| H8 | Built-it lockup: I BUILT MY OWN ___ IN [logo] | built | `{"type": "title", "overline": "I BUILT MY OWN", "overline_font": "body", "overline_size": 40, "text": "reel editor", "font": "serif", "italic": true, "align": "center", "y": 240, "size": 130, "color": "#FFFFFF"}` + `{"type": "sticker", "x": 540, "y": 400, "size": 150}` + needs 1 picture(s) from them |
 | H9 | Contrarian count line | cut-choice | The spoken hook is the whole graphic: a line that swaps a big number for a small one, such as "You don't need [big number] [things]. You need [small number]." Plain shot, no title card. |
-| H10 | Two-label contrast title | built | `{"type": "title", "text": "my week", "font": "serif", "labels": ["messy", "mapped"], "align": "center", "y": 110, "size": 130, "color": "#FFFFFF"}` |
-| H11 | Community prompt | built | `{"type": "title", "text": "tell me what / you're building", "font": "serif", "align": "center", "y": 110, "size": 110, "color": "#FFFFFF"}` |
+| H10 | Two-label contrast title | built | `{"type": "title", "text": "my week", "font": "serif", "labels": ["messy", "mapped"], "align": "center", "y": 240, "size": 130, "color": "#FFFFFF"}` |
+| H11 | Community prompt | built | `{"type": "title", "text": "tell me what / you're building", "font": "serif", "align": "center", "y": 240, "size": 110, "color": "#FFFFFF"}` |
 | H12 | Quote-in-a-box hook | built | `{"type": "quote", "text": "I want to post more / but it eats my week"}` |
 | H13 | POV / relatable line + reaction GIF | built | `{"type": "quote", "text": "how I expect clients / to react", "marks": false, "size": 54}` + `{"type": "popup", "pos": "middle-right", "size": 300}` + needs 1 picture(s) from them |
-| H14 | Day-N series label (quiet version) | built | `{"type": "title", "overline": "day 12:", "overline_font": "accent", "text": "building my / reel editor", "align": "left", "y": 95, "size": 130, "color": "#FFFFFF"}` |
-| H15 | Quoted myth on screen | built | `{"type": "title", "text": "“I'll get organised / when things slow down”", "font": "serif", "italic": true, "align": "center", "y": 110, "size": 84, "color": "#FFFFFF"}` |
-| H16 | Time or money handed back | built | `{"type": "title", "text": "I save *10 hours* / a week", "font": "serif", "align": "center", "y": 110, "size": 110, "color": "#FFFFFF"}` |
-| H17 | List promise with the number in colour | built | `{"type": "title", "text": "the *5* tools / I'd give anyone", "align": "center", "y": 95, "size": 130, "color": "#FFFFFF"}` |
+| H14 | Day-N series label (quiet version) | built | `{"type": "title", "overline": "day 12:", "overline_font": "accent", "text": "building my / reel editor", "align": "left", "y": 240, "size": 130, "color": "#FFFFFF"}` |
+| H15 | Quoted myth on screen | built | `{"type": "title", "text": "“I'll get organised / when things slow down”", "font": "serif", "italic": true, "align": "center", "y": 240, "size": 84, "color": "#FFFFFF"}` |
+| H16 | Time or money handed back | built | `{"type": "title", "text": "I save *10 hours* / a week", "font": "serif", "align": "center", "y": 240, "size": 110, "color": "#FFFFFF"}` |
+| H17 | List promise with the number in colour | built | `{"type": "title", "text": "the *5* tools / I'd give anyone", "align": "center", "y": 240, "size": 130, "color": "#FFFFFF"}` |
 | H18 | Hype claim hook | planned | A claim that one thing has ended another, in a white box. Common, and it draws comments by overstating. |
-| H19 | Question label above the head | built | `{"type": "tag", "text": "what most people do", "y": 130}` |
+| H19 | Question label above the head | built | `{"type": "tag", "text": "what most people do", "y": 240}` |
 | H20 | Arched title with a sparkle wave (0.26.0) | built | `{"type": "arctitle", "text": "Series name", "sub": "part one", "trail": true}`. The sparkles need a Mac; see `references/hand-trail.md`. |
 | C6 | White label-box single word | built | brand: `{"colors": {"caption": "#000000"}, "captions": {"size": 96, "y": 1250, "case": "sentence", "mode": "word", "bg": "#FFFFFF"}}` |
 | C7 | Quiet mid-lower white phrase | built | brand: `{"captions": {"size": 54, "y": 1130, "case": "sentence", "mode": "phrase"}}` |

@@ -260,5 +260,5 @@ test("a video clip or note with a missing, empty or impossible number still buil
   fs.writeFileSync(path.join(c.reel, "edit.json"), JSON.stringify(edit));
   const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /is 2\.0s long, so it can't start 99\.0s in: starting it at 0/); assert.match(r.stdout, /soundonly\.mp4 is not a picture or video this machine can read/);
-  const h = html(c); assert.equal((h.match(/class="pop vclip"/g) || []).length, 3, "three clips built, the sound-only file left out"); assert.equal((h.match(/class="notew" style="top:210px"/g) || []).length, 2);
+  const h = html(c); assert.equal((h.match(/class="pop vclip"/g) || []).length, 3, "three clips built, the sound-only file left out"); assert.equal((h.match(/class="notew" style="top:240px"/g) || []).length, 2, "0.50.0: notes sit at 240, clear of Instagram's top bar");
 });

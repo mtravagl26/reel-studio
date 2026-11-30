@@ -23,7 +23,7 @@
      "text": "80,000",
      "color": "#FFFFFF",
      "size": 240,
-     "y": 90,
+     "y": 240,
      "align": "left"
     }
    }
@@ -41,7 +41,7 @@
      "text": "BIG / NEWS",
      "overline": "this week",
      "align": "left",
-     "y": 95,
+     "y": 240,
      "size": 150,
      "color": "#FFFFFF"
     }
@@ -267,7 +267,7 @@
      "overline": "step #2:",
      "overline_font": "accent",
      "align": "center",
-     "y": 95,
+     "y": 240,
      "size": 150,
      "color": "#FFFFFF"
     }
@@ -330,7 +330,7 @@
      "type": "title",
      "text": "*161* days ago / I started this",
      "align": "left",
-     "y": 95,
+     "y": 240,
      "size": 130,
      "color": "#FFFFFF"
     }
@@ -353,7 +353,7 @@
      "font": "serif",
      "sub": "(as a solo business owner)",
      "align": "center",
-     "y": 110,
+     "y": 240,
      "size": 120,
      "color": "#FFFFFF"
     }
@@ -382,7 +382,7 @@
       "font": "serif",
       "italic": true,
       "align": "center",
-      "y": 95,
+      "y": 240,
       "size": 130,
       "color": "#FFFFFF"
      },
@@ -426,7 +426,7 @@
       "mapped"
      ],
      "align": "center",
-     "y": 110,
+     "y": 240,
      "size": 130,
      "color": "#FFFFFF"
     }
@@ -448,7 +448,7 @@
      "text": "tell me what / you're building",
      "font": "serif",
      "align": "center",
-     "y": 110,
+     "y": 240,
      "size": 110,
      "color": "#FFFFFF"
     }
@@ -516,7 +516,7 @@
      "overline_font": "accent",
      "text": "building my / planner",
      "align": "left",
-     "y": 95,
+     "y": 240,
      "size": 130,
      "color": "#FFFFFF"
     }
@@ -539,7 +539,7 @@
      "font": "serif",
      "italic": true,
      "align": "center",
-     "y": 110,
+     "y": 240,
      "size": 84,
      "color": "#FFFFFF"
     }
@@ -561,7 +561,7 @@
      "text": "I save *10 hours* / a week",
      "font": "serif",
      "align": "center",
-     "y": 110,
+     "y": 240,
      "size": 110,
      "color": "#FFFFFF"
     }
@@ -582,7 +582,7 @@
      "type": "title",
      "text": "the *5* tools / I'd give anyone",
      "align": "center",
-     "y": 95,
+     "y": 240,
      "size": 130,
      "color": "#FFFFFF"
     }
@@ -613,7 +613,7 @@
     "card": {
      "type": "tag",
      "text": "what most people do",
-     "y": 130
+     "y": 240
     }
    }
   },
@@ -800,7 +800,7 @@
     "card": {
      "type": "tag",
      "text": "the topic",
-     "y": 120,
+     "y": 240,
      "glass": true
     }
    }
@@ -1140,7 +1140,7 @@
      "text": "one idea / that stays up / the whole reel",
      "font": "body",
      "align": "left",
-     "y": 100,
+     "y": 240,
      "size": 54,
      "color": "#FFFFFF",
      "quiet": false
@@ -1162,7 +1162,7 @@
      "type": "title",
      "text": "before you grow / *fix the basics*",
      "align": "center",
-     "y": 95,
+     "y": 240,
      "size": 120,
      "color": "#FFFFFF"
     }
@@ -1332,13 +1332,13 @@
    "does": "One \"strip\" card: a row of 4 to 6 small rounded thumbnails slides slowly right to left across the top of the frame over a thin translucent shelf, for as long as the card is up. Thumbnails come from the clips or pictures given, or from 5 frames of the reel itself.",
    "says": "A row of small thumbnails slides across the top of your video, made from your other clips or pictures. With none, it uses frames from this reel.",
    "when": "Showing a body of work: many edits, many projects, many posts.",
-   "build_note": "`{\"type\": \"strip\", \"clips\": [...], \"y\": 120, \"speed\": 60}`.",
+   "build_note": "`{\"type\": \"strip\", \"clips\": [...], \"y\": 240, \"speed\": 60}`.",
    "recipe": {
     "slot": "layout",
     "card": {
      "type": "strip",
      "clips": [],
-     "y": 120,
+     "y": 240,
      "speed": 60
     }
    }

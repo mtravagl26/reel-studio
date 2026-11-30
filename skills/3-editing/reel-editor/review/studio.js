@@ -354,7 +354,18 @@
   // wanted, amount), so the import and the build need nothing new. The live preview redraws after each one.
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
   const HEX = /^#[0-9a-f]{6}$/i;
+  // 0.50.0: the look is picked once, on the My style page. This tab only says which style the reel is in. A reel that had
+  // its own look picked before keeps it, with 1 button to go back to My style.
+  let MYSTYLE = null;
+  function renderStyleLine() {
+    const own = S.theme != null && S.theme !== "" ? (R.themes || []).find((t) => t.id === S.theme) : null, mine = MYSTYLE ? (MYSTYLE.themes || []).find((t) => t.id === MYSTYLE.theme) : null;
+    $("#styleline").textContent = own ? `This reel has its own look, ${own.name}, picked before My style existed.` : MYSTYLE ? `This reel is in your style: ${mine ? mine.name : "your brand as it is"}. You set it once, for every reel.` : "Your look, colors and captions come from My style. You set them once, for every reel.";
+    $("#styleback").hidden = !own;
+  }
+  $("#styleback").addEventListener("click", () => mutate(() => { S.theme = null; }));
+  fetch("/api/my-style").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok) { MYSTYLE = j; if (R) renderStyleLine(); } }).catch(() => {});
   function renderLooks() {
+    renderStyleLine();
     const box = $("#looks"), cur = S.theme ?? R.theme ?? ""; box.textContent = "";
     for (const t of [{ id: "", name: "My brand", summary: "Your brand's own fonts and shapes, with no look laid over them." }, ...(Array.isArray(R.themes) ? R.themes : [])]) {
       const b = el("button", { type: "button", className: "lookcard" }, el("b", { textContent: t.name }), el("span", { textContent: t.summary || "" }));

@@ -356,3 +356,12 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   dragged and ignored "Where on screen". review/core.js now gives it a likely box from its own fields. A picture can be
   placed in the lower third. The lookbook that swaps or adds a graphic no longer lists caption looks
   (review/core.js, review/studio.js, scripts/review_sync.py; tests/reel-review.test.mjs, tests/test_studio_ui.mjs).
+- My style, set once (0.50.0): a new page, /my-style, where the overall look, the 3 colors, a caption look, an opening
+  look and the sound setting are picked by picture and saved to brand.json ("theme", "colors", "style": {"captions",
+  "opening"}, "sfx"). The look grid is gone from the reel's Style tab, which now says which style the reel is in. A
+  saved caption look is laid over the look by theme.load_brand and replaces the look's own caption tiles and colors.
+  Titles, arched titles, labels, quotes and notes are kept below the 220 px Instagram's top bar covers ("safe_top",
+  default 240); the opening recipes and their pictures moved with them. assets/theme-thumbs holds 1 picture per shipped
+  look, drawn on the stand-in figure by make_look_thumbs.py --themes (review/my-style.html, review/editor-server.mjs,
+  review/studio.html, review/studio.js, scripts/theme.py, scripts/build_reel.py, scripts/make_look_thumbs.py,
+  assets/style-menu.json, assets/theme-thumbs, assets/look-thumbs; tests).
