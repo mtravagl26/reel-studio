@@ -635,7 +635,8 @@
     renderLookbook(); $("#lookbook").scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   function renderLookbook() {
-    const groups = [...new Set((LOOKS || []).map((l) => l.group))], gb = $("#lbgroups"), grid = $("#lbgrid"); gb.textContent = ""; grid.textContent = "";
+    // 0.49.1: this box swaps or adds a graphic, so caption looks are left out of it. Captions are set in the Captions box.
+    const groups = [...new Set((LOOKS || []).map((l) => l.group))].filter((x) => x !== "Captions"), gb = $("#lbgroups"), grid = $("#lbgrid"); gb.textContent = ""; grid.textContent = "";
     if (!groups.includes(lbGroup)) lbGroup = groups[0] || "";
     for (const name of groups) { const b = el("button", { type: "button", textContent: `${name} (${LOOKS.filter((l) => l.group === name).length})` }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(name === lbGroup)); b.dataset.lbg = name; b.addEventListener("click", () => { lbGroup = name; renderLookbook(); }); gb.append(b); }
     if (!(LOOKS || []).length) { grid.append(el("p", { className: "hint", textContent: "The look list didn't load. Reload the page, or tell Claude: restart the editor." })); return; }
