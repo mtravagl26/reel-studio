@@ -150,3 +150,12 @@ test("Bold: caption choices made on the page beat the look's tiles", { skip: ski
   assert.equal(build(other).status, 0);
   assert.doesNotMatch(html(other), /\.cap span:not\(\.acc\)/, "a look without tiles is left alone");
 });
+
+// Added by By Mel Ross (0.46.2). "scale" on a card (the Size buttons on the Edit page) makes it bigger or smaller.
+test("a card's scale makes it bigger or smaller in the build", { skip: skipReason }, () => {
+  const sizeOf = (c) => Number(/class="tl" style="font-size:(\d+)px/.exec(html(c))[1]);
+  const card = (scale) => ({ cards: [{ type: "title", start: 0.2, end: 1.4, text: "five / tools", size: 100, ...(scale ? { scale } : {}) }, { type: "quote", start: 1.6, end: 2.6, text: "a short line", ...(scale ? { scale } : {}) }] });
+  const plain = makeReel(BRAND, card()), big = makeReel(BRAND, card(1.3)), small = makeReel(BRAND, card(0.7));
+  for (const c of [plain, big, small]) assert.equal(build(c).status, 0);
+  assert.equal(sizeOf(plain), 100); assert.equal(sizeOf(big), 130); assert.equal(sizeOf(small), 70);
+});

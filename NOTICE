@@ -322,3 +322,10 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   earlier) and keeps a choice once made. Colors picked for the reel on the page also replace a highlight color written
   onto one graphic when the reel was made (scripts/build_reel.py, scripts/review_sync.py, themes/bold/theme.json,
   review/studio.js, review/editor-server.mjs; tests/reel-themes.test.mjs, tests/test_studio_ui.mjs).
+- Wrap up in plain words, Size, and the older pages in the new look (0.46.2): the box about changes that need Claude
+  says what they are and gives 2 choices (type build preview in the chat, or build without them); Hide is always there;
+  Versions shows the newest build with the rest folded under "Older builds"; a reel built from the chat counts as
+  built. A graphic's card has Smaller, As planned and Bigger ("scale" on its board entry and its card; build_reel.py
+  sizes 9 kinds, the rest go to Claude). Touch-ups, the storyboard, Cover, Caption and the looks gallery are served
+  with review/look.css, the new Edit page's colors and type (review/studio.js, review/look.css,
+  review/editor-server.mjs, review/editor.html, scripts/review_sync.py, scripts/build_reel.py; tests).

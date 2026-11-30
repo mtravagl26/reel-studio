@@ -50,9 +50,12 @@
     "middle-left": (w, h) => [60, (1920 - h) / 2], "middle-right": (w, h) => [1080 - w - 60, (1920 - h) / 2], lower: (w, h) => [(1080 - w) / 2, 1920 - h - 440] };
   function recompute() {
     const d = decisions(); P = ReelCore.plan(R, d); CAPS = ReelCore.captions(R, d, P);
-    GFX = ReelCore.graphics(R, d, P).map((g) => { const b = (S.board || {})[g.id] || {}; if (!b.where || b.xy || !SPOT[b.where] || !Array.isArray(g.place)) return g; const [, , w, h] = g.place, [x, y] = SPOT[b.where](w, h); return { ...g, place: [Math.round(x), Math.round(y), w, h], spotted: true }; });
+    GFX = ReelCore.graphics(R, d, P).map((g0) => { const b = (S.board || {})[g0.id] || {}; let g = g0;
+      if (b.scale && Array.isArray(g.place)) { const [x, y, w, h] = g.place, k = b.scale; g = { ...g, place: [Math.round(x - (w * (k - 1)) / 2), Math.round(y - (h * (k - 1)) / 2), Math.round(w * k), Math.round(h * k)], sized: true }; }   // the outline grows or shrinks about its centre
+      if (!b.where || b.xy || !SPOT[b.where] || !Array.isArray(g.place)) return g; const [, , w, h] = g.place, [x, y] = SPOT[b.where](w, h); return { ...g, place: [Math.round(x), Math.round(y), w, h], spotted: true }; });
   }
   const capsEditable = () => { if (!S.captions) S.captions = JSON.parse(JSON.stringify(R.captions)); return S.captions; };
+  const hasBuild = () => !!(B && B.url) || !!(TU && TU.built !== false && Array.isArray(TU.renders) && TU.renders.some((x) => !x.baseline));   // 0.46.2: a build made from the chat counts
   const fresh = () => !!(B && B.url && B.hash === ReelCore.hash(decisions()));
 
   // ---------- tabs ----------
@@ -417,6 +420,7 @@
   const capText = (c) => c.words.map((w) => w.text).join(" ");
   const capAt = (t) => { const live = CAPS.filter((c) => !c.gone); return live.find((c) => t >= c.start && t < c.end) || live.filter((c) => c.start <= t).pop() || live[0] || null; };
   // --- the line: blocks you can drag in time, and zoom (0.44.0, moved here from the Touch-ups timeline) ---
+  const SIZABLE = new Set(["title", "arctitle", "note", "quote", "sticker", "popup", "polaroids", "xlist", "stat"]);   // the kinds build_reel.py can size by itself
   const FREE = new Set(["popup", "sticker"]), UPDOWN = new Set(["tag", "title", "cta", "quote", "chips", "columns", "note", "shot", "stat"]);
   const ZOOMS = [["1", "Whole reel"], ["2.5", "Closer"], ["6", "Closest"]];
   let tlZoom = 1, tlDragging = false;
@@ -597,10 +601,17 @@
       const pickSel = (key, name, opts) => { const sel = el("select"); sel.append(...opts.map(([v, t]) => new Option(t, v))); sel.value = boardOf(g.id)[key] || ""; sel.dataset.place = key;
         sel.addEventListener("change", () => mutate(() => { const cur = { ...boardOf(g.id) }; if (sel.value) cur[key] = sel.value; else delete cur[key]; if (key === "where") delete cur.xy; S.board[g.id] = cur; })); return el("label", { textContent: name }, sel); };
       card.append(el("div", { className: "two" }, pickSel("where", "Where on screen", WHERE), pickSel("layer", "In front or behind", LAYER)));
+      { // 0.46.2: bigger or smaller. Kinds the build can size take it at once; for the rest the card says Claude does it.
+        const sc = boardOf(g.id).scale || 1, seg2 = el("div", { className: "seg" }), setScale = (v) => mutate(() => { const cur = { ...boardOf(g.id) }; if (Math.abs(v - 1) < 0.01) delete cur.scale; else cur.scale = +v.toFixed(2); S.board[g.id] = cur; });
+        const mk = (label, v, off) => { const b = el("button", { type: "button", textContent: label, disabled: !!off }); b.dataset.size = label; b.addEventListener("click", () => setScale(v)); return b; };
+        seg2.append(mk("Smaller", Math.max(0.55, sc - 0.15), sc <= 0.56), mk("As planned", 1, sc === 1), mk("Bigger", Math.min(1.75, sc + 0.15), sc >= 1.74));
+        card.append(el("label", { textContent: `Size${sc === 1 ? "" : ": " + Math.round(sc * 100) + "%"}` }), seg2);
+        if (sc !== 1 && !SIZABLE.has(g.type)) card.append(el("p", { className: "hint", textContent: "Claude resizes this kind at your next build from your chat. The dashed outline shows the new size." }));
+      }
       if (g.type === "title") card.append(pickSel("align", "Line up", [["", "As planned"], ["left", "Left"], ["center", "Centred"], ["right", "Right"]]));
       { const sw = el("button", { type: "button", className: "b sm", textContent: boardOf(g.id).look ? "Swap its look again" : "Swap its look" }); sw.dataset.swaplook = "1"; sw.addEventListener("click", () => openLookbook({ g: g.id })); card.append(el("p", { className: "hint" }, sw, boardOf(g.id).look ? ` Asked for: ${boardOf(g.id).look}` : "")); }
-      if (g.dragged || g.placed || g.spotted) { const back = el("button", { type: "button", className: "b sm", textContent: "Back to its planned time and place" }); back.dataset.back = "1";
-        back.addEventListener("click", () => mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.shift; delete cur.len; delete cur.xy; delete cur.where; S.board[g.id] = cur; })); card.append(el("p", { className: "hint" }, back)); }
+      if (g.dragged || g.placed || g.spotted || g.sized) { const back = el("button", { type: "button", className: "b sm", textContent: "Back to its planned time, place and size" }); back.dataset.back = "1";
+        back.addEventListener("click", () => mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.shift; delete cur.len; delete cur.xy; delete cur.where; delete cur.scale; S.board[g.id] = cur; })); card.append(el("p", { className: "hint" }, back)); }
             const bx = boardOf(g.id), sideways = bx.xy && typeof bx.xy.x === "number" && Math.abs(bx.xy.x - 540) > 24 && UPDOWN.has(g.type) && !picked;
       if (picked) card.append(el("p", { className: "hint", textContent: "Your picture replaces this graphic. Drag the dashed outline on the video to where you want it, and Claude puts it there at your next build from your chat." }));
       else if (bx.where && g.type !== "popup") card.append(el("p", { className: "hint", textContent: "The dashed outline shows the spot. Claude moves it there at your next build from your chat." }));
@@ -674,7 +685,7 @@
   const sfxOnNow = () => (S.sfxAll ? S.sfxAll === "on" : sfxStart());
   const sfxUrl = (name) => (R.assets && R.assets.sfx && R.assets.sfx[name]) || `/sfx/${encodeURIComponent(name)}.wav`;
   function playSfx(name, db, btn) { const a = new Audio(sfxUrl(name)); a.volume = Math.min(1, Math.pow(10, ((db ?? -12) + 8) / 20)); const fail = () => { btn.textContent = "Can't play"; }; a.addEventListener("error", fail); a.play().catch(fail); }
-  async function tuState() { try { const r = await fetch("/api/state"); TU = r.ok ? await r.json() : null; } catch { TU = null; } tuAsked = true; if (R) { renderAudio(); renderRecord(); } }
+  async function tuState() { try { const r = await fetch("/api/state"); TU = r.ok ? await r.json() : null; } catch { TU = null; } tuAsked = true; if (R) { renderAudio(); renderWrap(); } }
   async function tuPost(path, body) {
     try { const j = await (await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save"); TU = j.state || TU; soundChanged = true; pill("Saved"); }
     catch (e) { pill(e.message, true); }
@@ -774,12 +785,14 @@
   function renderRecord() {
     const vs = $("#versions"), list = (TU && TU.built !== false && Array.isArray(TU.renders)) ? TU.renders : []; vs.textContent = "";
     if (!list.length) vs.append(el("p", { className: "hint", textContent: "Each build is kept. They show here after your first build." }));
+    const older = el("div");
     list.slice().reverse().forEach((x, k) => {
       const name = x.baseline ? "Before editing" : "Build " + x.v, when = x.at ? new Date(x.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
       const open = el("a", { className: "b sm", href: "/files/" + (x.full || ""), target: "_blank", rel: "noopener", textContent: "Watch" }); open.style.textDecoration = "none"; open.style.display = "inline-flex"; open.style.alignItems = "center";
-      const row = el("div", { className: "cue" }, el("span", { className: "ct", textContent: x.len ? fmt(x.len) : "" }), el("span", { className: "cname" }, name + (k === 0 ? " (newest)" : ""), el("small", { textContent: [when, ...(x.notes || []).slice(0, 2)].filter(Boolean).join(" · ") })), el("span", { className: "cctl" }, x.full ? open : null));
-      row.dataset.v = x.v; vs.append(row);
+      const row = el("div", { className: "cue" }, el("span", { className: "ct", textContent: x.len ? fmt(x.len) : "" }), el("span", { className: "cname" }, name + (k === 0 && list.length > 1 ? " (newest)" : ""), el("small", { textContent: [when, ...(x.notes || []).slice(0, 2)].filter(Boolean).join(" · ") })), el("span", { className: "cctl" }, x.full ? open : null));
+      row.dataset.v = x.v; (k === 0 ? vs : older).append(row);
     });
+    if (list.length > 1) { const d = el("details", { id: "olderbuilds" }, el("summary", { textContent: `Older builds (${list.length - 1})` }), older); d.style.marginTop = "8px"; vs.append(d); }   // 0.46.2: only the newest shows
     const rc = $("#receipt"), lines = (TU && Array.isArray(TU.receipt)) ? TU.receipt : []; rc.textContent = "";
     if (!lines.length) rc.append(el("li", { textContent: "This fills in after your first build: seconds cut, speed, captions, graphics and sounds.", style: "list-style:none;margin-left:-18px" }));
     for (const l of lines) rc.append(el("li", { textContent: l.text }));
@@ -787,16 +800,25 @@
   function renderWrap() {
     renderRevs(); renderRecord(); const br = $("#brandreq"); if (document.activeElement !== br) br.value = S.brandRequest || "";
     const need = needsClaude(), box = $("#needs"); box.hidden = !need.length; box.textContent = "";
-    if (need.length) { const ul = el("ul"); for (const x of need) ul.append(el("li", { textContent: x }));
-      box.append(el("b", { textContent: "Build my reel can't make these:" }), ul, el("p", { textContent: "They need something new written, and only Claude does that. The button builds everything else: your cuts, captions, sounds, look and the graphics you kept." }),
-        el("p", { innerHTML: "To get all of it, go to your Claude chat and type <b>build preview</b>." })); }
-    const built = !!(B && B.url); $("#sblink").style.opacity = built ? "" : ".45"; $("#tulink").style.opacity = built ? "" : ".45";
+    // 0.46.2: this box read as a riddle ("Build my reel can't make these"). It now says how many changes are waiting on
+    // Claude, why, and the 2 things the person can do, each with its own result.
+    if (need.length) {
+      const ul = el("ul"); for (const x of need) ul.append(el("li", { textContent: x }));
+      const copy = el("button", { type: "button", className: "b sm", textContent: "Copy \"build preview\"" });
+      copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText("build preview"); copy.textContent = "Copied. Paste it in your Claude chat."; } catch { copy.textContent = "Type it in your Claude chat: build preview"; } });
+      box.append(el("b", { textContent: "Some of your changes are waiting for Claude" }),
+        el("p", { textContent: "Each of these asks for something new to be made, like a new graphic or a rewrite. This page can't make new things. Claude can." }), ul,
+        el("p", { innerHTML: "<b>To get everything:</b> go to your Claude chat and type <b>build preview</b>. Claude makes these changes, then builds your reel." }), el("p", {}, copy),
+        el("p", { innerHTML: "<b>To skip them for now:</b> press the button below. You get your reel with everything else: your cuts, captions, sounds, look and the graphics you kept. These changes stay saved for later." }));
+    }
+    $("#build").dataset.need = need.length ? "1" : "";
+    const built = hasBuild(); $("#sblink").style.opacity = built ? "" : ".45"; $("#tulink").style.opacity = built ? "" : ".45";
     $("#checknote").textContent = built ? (fresh() ? "" : "These show your last build. Build again to see your newest changes there.") : "Both open after your first build.";
     const wn = $("#wrapnote"); if (document.activeElement !== wn) wn.value = (S.notes || {}).preview || "";
   }
   $("#wrapnote").addEventListener("input", (e) => { S.notes = { ...(S.notes || {}), preview: e.target.value }; if (!e.target.value.trim()) delete S.notes.preview; queueSave(); renderWrapNeeds(); });
   const renderWrapNeeds = () => { const keep = $("#wrapnote").value; renderWrap(); $("#wrapnote").value = keep; };
-  for (const id of ["sblink", "tulink"]) $("#" + id).addEventListener("click", (e) => { if (!(B && B.url)) { e.preventDefault(); pill("That opens after your first build."); } });
+  for (const id of ["sblink", "tulink"]) $("#" + id).addEventListener("click", (e) => { if (!hasBuild()) { e.preventDefault(); pill("That opens after your first build."); } });
 
   // ---------- Wrap up: build ----------
   const STEP_TEXT = { queued: "Waiting to start.", cut: "Cutting the video.", render: "Building the video. This is the long part.", sound: "Mixing the sound.", checks: "Checking it.", copies: "Saving this version." };
@@ -809,8 +831,8 @@
     const done = fresh() && !build.busy && !build.error;
     if (done !== wrapWasFresh) { wrapWasFresh = done; wrapOpen = null; }   // a new build, or a new change: back to automatic
     const open = wrapOpen ?? !done, t = $("#wraptoggle");
-    $("#wrapbody").hidden = !open; t.hidden = !done; t.textContent = open ? "Hide" : "Show"; t.setAttribute("aria-expanded", String(open));
-    const sum = $("#wrapsum"); sum.hidden = open || !done;
+    $("#wrapbody").hidden = !open; t.hidden = false; t.textContent = open ? "Hide" : "Show"; t.setAttribute("aria-expanded", String(open));   // 0.46.2: Hide is always there, not only after a matching build
+    const sum = $("#wrapsum"); sum.hidden = open; if (!done) sum.textContent = "The build box is hidden. Tap Show to build your reel.";
     if (done) sum.textContent = `Built ${new Date(B.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. It matches your choices.` + (build.told.length ? ` ${build.told.length} thing${build.told.length > 1 ? "s" : ""} still need${build.told.length > 1 ? "" : "s"} Claude. Tap Show to see.` : "");
   }
   function renderBuild() {
@@ -822,7 +844,7 @@
     else if (fresh()) { m.textContent = `Built ${new Date(B.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. It matches your choices. Press play on the preview.`; m.className = "ok"; }
     else if (B && B.url) m.textContent = "You've changed things since the last build. Build again to see them.";
     else m.textContent = "Not built yet.";
-    $("#build").disabled = build.busy; $("#build").textContent = build.busy ? "Building…" : B && B.url ? "Build again" : "Build my reel";
+    $("#build").disabled = build.busy; $("#build").textContent = build.busy ? "Building…" : $("#build").dataset.need ? (B && B.url ? "Build again without those" : "Build my reel without those") : B && B.url ? "Build again" : "Build my reel";
     const ul = $("#told"); ul.textContent = "";
     if (build.told.length && !build.busy) for (const t of build.told) { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }
   }

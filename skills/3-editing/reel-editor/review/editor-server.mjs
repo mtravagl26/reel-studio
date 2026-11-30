@@ -54,7 +54,7 @@ const hasReview = () => fs.existsSync(path.join(REVIEW_DB, "reel", "current.json
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml",
-  ".wav": "audio/wav", ".otf": "font/otf", ".ttf": "font/ttf", ".woff2": "font/woff2" };
+  ".wav": "audio/wav", ".otf": "font/otf", ".ttf": "font/ttf", ".woff2": "font/woff2", ".css": "text/css; charset=utf-8" };
 
 // ---- small file helpers ---------------------------------------------------------------------------------------------------------------
 const readJSON = (f, dflt) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return dflt; } };
@@ -969,6 +969,12 @@ function prepareBaseline() {
 // ---- http -----------------------------------------------------------------------------------------------------------------------------
 function sendFile(req, res, file) {
   let st; try { st = fs.statSync(file); if (!st.isFile()) throw 0; } catch { res.writeHead(404).end(); return; }
+  // 0.46.2: the pages built before the new Edit page wear its look (review/look.css), so Touch-ups and the rest don't read
+  // as a different app. The new Edit page and the reel's own built pages are left alone.
+  if (path.dirname(file) === HERE && /\.html$/.test(file) && path.basename(file) !== "studio.html") {
+    const html = fs.readFileSync(file, "utf8").replace("</head>", '<link rel="stylesheet" href="/look.css"></head>');
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }); res.end(html); return;
+  }
   const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
   if (type === "image/svg+xml") {   // an SVG opened on its own gets no scripts and no outside requests
     res.writeHead(200, { "Content-Type": type, "Content-Length": st.size, "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox", "X-Content-Type-Options": "nosniff" });
@@ -1098,6 +1104,7 @@ const server = http.createServer(async (req, res) => {
     }
     const buildingNow = () => job.state === "running" || job.state === "queued" || reviewBuild.state === "importing";
     // 0.45.0: the look list for the new Edit page's lookbook (the same catalog the looks gallery reads, without the recipes)
+    if (p === "/look.css") return sendFile(req, res, path.join(HERE, "look.css"));
     if (p === "/api/caption-looks" && req.method === "GET") {   // 0.46.1: each look's caption defaults, for the Captions box
       const r = await pyRun("review_sync.py", ["caption-looks", REEL]);
       try { return json(res, 200, { ok: true, ...JSON.parse(r.out.trim().split("\n").pop()) }); } catch { return json(res, 200, { ok: false }); }

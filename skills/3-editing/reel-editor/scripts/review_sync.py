@@ -41,6 +41,17 @@ captions:C.captions(R,D,P),graphics:C.graphics(R,D,P),hash:C.hash(D)}}));"""
     )
 
 
+SIZABLE = (
+    "title",
+    "arctitle",
+    "note",
+    "quote",
+    "sticker",
+    "popup",
+    "polaroids",
+    "xlist",
+    "stat",
+)  # build_reel.py reads "scale" on these
 # the kinds whose "y" (top edge) can be set, same list as FIELDS in review/editor-core.mjs
 MOVES_UP_DOWN = ("tag", "title", "cta", "quote", "chips", "columns", "note", "shot", "stat")
 
@@ -512,6 +523,17 @@ def do_import(reel, review):
                 rows = [re.sub(r"[\r\n\t]+", " ", str(x)).strip()[:40] for x in v if str(x).strip()][:6]
                 if rows:
                     spec[k] = rows
+        # Added by By Mel Ross (0.46.2): bigger or smaller, set on the graphic's card ("scale", 0.55 to 1.75). build_reel.py
+        # sizes the kinds in SIZABLE by itself; any other kind is yours to resize.
+        _sc = _b.get("scale")
+        if isinstance(_sc, (int, float)) and abs(_sc - 1) > 0.01:
+            _sc = max(0.55, min(1.75, float(_sc)))
+            if spec.get("type") in SIZABLE:
+                spec["scale"] = round(_sc, 2)
+            else:
+                places.append(
+                    f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: make it {round(_sc * 100)}% of its size"
+                )
         # Added by By Mel Ross (0.46.1): colors picked for this reel on the page win over a highlight color written onto one
         # graphic when the reel was made ("accent_color"), so a highlight nobody chose can't outlast their own colors.
         if isinstance(d.get("colors"), dict) and d["colors"] and "accent_color" in spec:

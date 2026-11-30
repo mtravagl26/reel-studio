@@ -148,6 +148,11 @@ try {
   await drag("#gsel", 0, 60); await waitSaved((d) => typeof d.board?.g1?.xy?.y === "number", "dragged again for the checks below");
   await click('#tlzoom [data-zoom="6"]'); assert.equal(await js(`document.querySelector("#tl").style.width`), "600%"); await click('#tlzoom [data-zoom="1"]');
   assert.equal(await js(`!!document.querySelector("#gdetail [data-back]")`), true, "a way back to its planned time and place");
+  // 0.46.2: bigger or smaller, on the card; the outline follows, and "As planned" puts it back
+  const w0 = await js(`parseFloat(document.querySelector("#gsel").style.width)`);
+  await click('#gdetail [data-size="Bigger"]'); await waitSaved((d) => d.board?.g1?.scale === 1.15, "the bigger size");
+  await until(`parseFloat(document.querySelector("#gsel").style.width) > ${w0} + 0.5`, "the outline grown");
+  await click('#gdetail [data-size="As planned"]'); await waitSaved((d) => d.board?.g1 && !("scale" in d.board.g1), "the planned size again");
   // the lookbook: every built look, by kind, opened from a graphic's card; picking one asks Claude for the swap by id
   await click("#gdetail [data-swaplook]");
   await until(`!document.querySelector("#lookbook").hidden && document.querySelectorAll("#lbgrid .lbcard").length > 5`, "the lookbook with its looks");
@@ -185,11 +190,15 @@ try {
   assert.match(await js(`document.querySelector("#musicbox").textContent`), /Music opens after your first build or live preview/);
   await click('[data-p="audio"] [data-next]');
   // Wrap up: what needs Claude is said before the build, and a typed note is saved
-  assert.match(await js(`document.querySelector("#needs").textContent`), /Build my reel can't make these:.*1 graphic you added.*only Claude does that/s);
+  assert.match(await js(`document.querySelector("#needs").textContent`), /Some of your changes are waiting for Claude.*1 graphic you added.*To get everything:.*build preview.*To skip them for now:/s);
   await js(`(() => { const n = document.querySelector("#wrapnote"); n.value = "take off the last half second"; n.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await waitSaved((d) => d.notes?.preview === "take off the last half second", "the note for Claude");
   await until(`/1 typed note/.test(document.querySelector("#needs").textContent)`, "the note counted in the list");
   assert.match(await js(`document.querySelector("#versions").textContent`), /Each build is kept/);
+  // 0.46.2: Hide is there before any build too
+  assert.equal(await js(`document.querySelector("#wraptoggle").hidden`), false);
+  await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), true); assert.match(await js(`document.querySelector("#wrapsum").textContent`), /Tap Show to build your reel/);
+  await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), false);
   assert.match(await js(`document.querySelector("#receipt").textContent`), /fills in after your first build/);
   await js(`(() => { document.querySelector("#revtext").value = "make this bigger"; document.querySelector("#revadd").click(); })()`);
   await waitSaved((d) => (d.revisions || []).length === 1 && d.revisions[0].text === "make this bigger" && d.revisions[0].rough === true, "a note at a moment");
@@ -197,7 +206,7 @@ try {
   await waitSaved((d) => d.brandRequest === "use my new colors", "the brand note");
   assert.equal(await js(`document.querySelector('.steps [aria-current="step"]').textContent`), "1 Edit");
   await until(`!document.querySelector('[data-p="wrap"]').hidden`, "the Wrap up tab");
-  assert.equal(await js(`document.querySelector("#build").textContent`), "Build my reel");
+  assert.equal(await js(`document.querySelector("#build").textContent`), "Build my reel without those");
   assert.equal(await js(`document.querySelector("#buildmsg").textContent`), "Not built yet.");
 
   // an editor started before this page existed answers 404: the page says to restart it, and hides the button
