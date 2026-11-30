@@ -143,6 +143,8 @@ try {
   await click("#gdetail [data-swaplook]");
   await until(`!document.querySelector("#lookbook").hidden && document.querySelectorAll("#lbgrid .lbcard").length > 5`, "the lookbook with its looks");
   assert.ok((await js(`document.querySelectorAll("#lbgroups button").length`)) >= 2, "looks are grouped by kind");
+  await until(`[...document.querySelectorAll("#lbgrid img.lbthumb")].some((i) => i.complete && i.naturalWidth > 100)`, "a small picture on the look cards");
+  assert.doesNotMatch(await js(`document.querySelector("#lbgrid").textContent`), /card type|brand\.json|her eyes|CALMA/, "look descriptions are in plain, generic words");
   const lookId = await js(`document.querySelector("#lbgrid .lbcard").dataset.look`);
   await click("#lbgrid .lbcard [data-use]");
   await waitSaved((d) => d.board?.g1?.look === lookId && d.board.g1.state === "c" && d.board.g1.note.includes(lookId), "the look asked for on this graphic");
