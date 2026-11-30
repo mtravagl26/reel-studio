@@ -13,7 +13,7 @@ const IDS = Object.keys(menu.looks);   // the menu decides which IDs exist (60 l
 
 // ------------------------------------------------------------------------------------------------------ the menu itself
 test("style menu: every ID is in the JSON and in the Markdown table, with a known status", () => {
-  assert.equal(IDS.length, 61);   // 0.31.0: L25, the Roundup layout
+  assert.equal(IDS.length, 63);   // 0.31.0: L25, the Roundup layout; 0.48.0: C17, C18
   for (const id of IDS) assert.match(id, /^[HCL]\d+$/, `${id} is a hook, caption or layout ID`);
   const md = read("references", "style-menu.md");
   for (const id of IDS) {
@@ -282,6 +282,11 @@ test("every usable look's recipe builds, alone, with its own caption settings an
   assert.match(got.H15, /font-style:italic/); assert.doesNotMatch(got.H15.match(/class="tl" style="[^"]*"/)[0], /text-stroke/, "serif lines carry no outline");
   assert.match(got.C6, /class="cap capbg"[\s\S]*?<span class="cb" style="background:#FFFFFF/); assert.match(got.C10, /class="cb" style="background:rgba\(0,0,0,\.62\)/);
   assert.match(got.C9, /class="acc" style="[^"]*font-style:italic/);
+  // 0.48.0: C17 colors the closing ? of the title and draws the arrow on; C18 stacks handwritten words and writes each one on
+  assert.match(got.C17, /class="tl"[^>]*>Wait<span class="ch1" style="color:#B9C8A5">\?<\/span>/); assert.match(got.C17, /<svg id="k1" class="arrow"[\s\S]*class="shaft" pathLength="1"/);
+  assert.match(got.C17, /tl\.fromTo\("#k1 \.shaft",\{strokeDashoffset:1\},\{strokeDashoffset:0,duration:0\.4/);
+  assert.match(got.C18, /class="cap" style="[^"]*Caveat[^"]*"[^>]*><span class="acc[\s\S]*?<span id="c0w1" style="display:block;line-height:1\.02;clip-path:inset\(-20% 100% -20% 0%\);">line<\/span>/);
+  assert.match(got.C18, /tl\.fromTo\("#c0w1",\{clipPath:"inset\(-20% 100% -20% 0%\)"\},\{clipPath:"inset\(-20% 0% -20% 0%\)",duration:0\.25/); assert.doesNotMatch(got.C18, /tl\.fromTo\("#c0",\{scale:0\.86/, "written on, not popped");
   assert.match(got.L10, /class="page pblur"[\s\S]*class="pbg"/); assert.match(got.L11, /class="split"[\s\S]*class="spb"><video[^>]*src="master.mp4"/);   // 0.31.0: L11 is a true split screen
   assert.equal((got.L12.match(/class="pl"/g) || []).length, 6, "the cloud takes 6 pictures");
   assert.equal((got.L14.match(/class="tile" style="left:50px/g) || []).length, 4, "a column down the left side");

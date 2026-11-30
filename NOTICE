@@ -336,3 +336,10 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   still open at their own links. The lines written for Claude under the Build button are folded behind 1 plain
   sentence. A graphic set to Change with exactly 1 picture, GIF or clip and no note is swapped by the build itself
   (review/studio.html, review/studio.js, scripts/review_sync.py; tests/test_studio_ui.mjs, tests/reel-review.test.mjs).
+- 2 caption looks (0.48.0): C17 "One coloured character" (^!^ in a title or a caption word puts that 1 character in the
+  accent color; "title_char": "auto" and captions "char": "auto" color a closing ! or ?; a new "arrow" card draws a white
+  hand-drawn arrow on) and C18 "Handwriting captions" (captions "font": "hand", "stack": true, "reveal": "write"; a word
+  with a capital I falls back to the body font). Both are in assets/style-menu.json with a lookbook picture drawn by
+  scripts/make_look_thumbs.py on the stand-in figure. Written from a plain description of each look; no footage, text,
+  code or images from any reel were copied (scripts/build_reel.py, assets/style-menu.json, references/style-menu.md,
+  SKILL.md, assets/look-thumbs/C17.jpg, C18.jpg; tests/reel-style-menu.test.mjs, tests/reel-themes.test.mjs).
