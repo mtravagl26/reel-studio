@@ -226,3 +226,22 @@ test("a graphic with no place gets a likely outline, and a picture can go in the
   const card = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "g1");
   assert.deepEqual([card.type, card.pos, card.x, card.y, "guessed" in card], ["popup", "custom", 540, 1300, false]);
 });
+
+// Added by By Mel Ross (0.51.0, the Scenes tab): a picture or words the person added themselves are built without Claude.
+test("a picture or words added on the Scenes tab become graphics in the build, with nothing left for Claude", { skip: skipReason }, () => {
+  const c = makeReel();
+  const out = c.imp({ wanted: [
+    { id: "wa", self: "picture", kind: "gif", files: ["popups/mine.gif"], ci: 0, word: 2, line: "x" },
+    { id: "wb", self: "words", kind: "list", shape: "list", text: "three steps\nplan\nfilm\npost", ci: 1, word: 5, line: "y" },
+    { id: "wc", self: "words", kind: "title", shape: "title", text: "big news", ci: 1, word: 7, line: "z" },
+    { id: "wd", kind: "choose", note: "a chart", ci: 2, word: 8, line: "word8" },
+    { id: "we", self: "picture", files: ["../../etc/passwd"], ci: 0, word: 1, line: "bad" }, { id: "wf", self: "words", shape: "nope", text: "x", ci: 0, word: 1, line: "bad" }],
+    board: { wa: { xy: { x: 300, y: 900 }, scale: 1.3 } } });
+  assert.equal((out.match(/GRAPHIC WANTED/g) || []).length, 3, "only the described one and the 2 that can't be made go to Claude");
+  assert.match(out, /GRAPHIC WANTED: your choice of card at the line "word8": a chart/);
+  const cards = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards, by = Object.fromEntries(cards.map((x) => [x.id, x]));
+  assert.deepEqual((({ type, src, pos, x, y, loop }) => ({ type, src, pos, x, y, loop }))(by.wa), { type: "popup", src: "popups/mine.gif", pos: "custom", x: 300, y: 900, loop: true });
+  assert.ok(by.wa.start > 0 && by.wb.start > by.wa.start && by.wc.start > by.wb.start, "each starts on its own word, in order"); assert.equal("mine" in by.wa, false);
+  assert.deepEqual([by.wb.type, by.wb.title, by.wb.rows], ["card", "three steps", ["plan", "film", "post"]]); assert.deepEqual([by.wc.type, by.wc.text], ["title", "big news"]);
+  assert.equal(by.we, undefined); assert.equal(by.wf, undefined);
+});

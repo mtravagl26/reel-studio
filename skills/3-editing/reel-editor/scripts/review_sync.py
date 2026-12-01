@@ -472,7 +472,7 @@ def do_import(reel, review):
         spec = {
             k: v
             for k, v in g.items()
-            if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed", "guessed")
+            if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed", "guessed", "mine")
         }
         spec.update(start=round(g["start"], 3), end=round(g["end"], 3), id=g["id"])
         gtype = g.get("type")
@@ -653,9 +653,10 @@ def do_import(reel, review):
         "social": "motion comment / chat / notification",
         "orbit": "orbit",
     }
+    _made = {g["id"] for g in P["graphics"] if g.get("mine")}  # 0.51.0: added on the Scenes tab and built without you
     for w in d.get("wanted") if isinstance(d.get("wanted"), list) else []:
         # audit 3: a damaged decisions file must not stop the import; 0.16.0: done = already in the plan
-        if not isinstance(w, dict) or w.get("done"):
+        if not isinstance(w, dict) or w.get("done") or w.get("id") in _made:
             continue
         print(
             f'GRAPHIC WANTED: {KIND.get(w.get("kind"), "your choice of card")} at the line "{w.get("line", "")}"'

@@ -33,8 +33,8 @@
   }
   function restoreUndo() { const k = undoKey(); if (!k) return; try { const h = JSON.parse(localStorage.getItem(k) || "null"); if (h && h.cur === strip(S)) { undo = h.undo || []; redo = h.redo || []; } } catch { /* none kept */ } syncUndo(); }
   function pushUndo() { undo.push(JSON.stringify(S)); if (undo.length > STEPS) undo.shift(); redo = []; }
-  function mutate(fn) { pushUndo(); fn(); recompute(); renderAll(); setPos(pos); queueSave(); syncUndo(); }
-  function step(from, to) { if (!from.length) return; to.push(JSON.stringify(S)); if (to.length > STEPS) to.shift(); S = JSON.parse(from.pop()); recompute(); renderAll(); setPos(pos); queueSave(); syncUndo(); }
+  function mutate(fn) { pushUndo(); fn(); recompute(); renderAll(); setPos(pos); refreshOv(); queueSave(); syncUndo(); }
+  function step(from, to) { if (!from.length) return; to.push(JSON.stringify(S)); if (to.length > STEPS) to.shift(); S = JSON.parse(from.pop()); recompute(); renderAll(); setPos(pos); refreshOv(); queueSave(); syncUndo(); }
   $("#undo").addEventListener("click", () => step(undo, redo));
   $("#redo").addEventListener("click", () => step(redo, undo));
   document.addEventListener("keydown", (e) => {
@@ -52,6 +52,7 @@
     const d = decisions(); P = ReelCore.plan(R, d); CAPS = ReelCore.captions(R, d, P);
     GFX = ReelCore.graphics(R, d, P).map((g0) => { const b = (S.board || {})[g0.id] || {}; let g = g0;
       if (b.scale && Array.isArray(g.place)) { const [x, y, w, h] = g.place, k = b.scale; g = { ...g, place: [Math.round(x - (w * (k - 1)) / 2), Math.round(y - (h * (k - 1)) / 2), Math.round(w * k), Math.round(h * k)], sized: true }; }   // the outline grows or shrinks about its centre
+      { const f = g.mine && g.src ? g.src : b.state === "c" && (b.files || []).length === 1 ? b.files[0] : null; if (f && !/\.(mp4|mov|m4v|webm)$/i.test(f)) g = { ...g, imgUrl: "/files/" + f, pending: true }; }   // 0.51.0: their picture or GIF, shown as it is
       if (!b.where || b.xy || !SPOT[b.where] || !Array.isArray(g.place)) return g; const [, , w, h] = g.place, [x, y] = SPOT[b.where](w, h); return { ...g, place: [Math.round(x), Math.round(y), w, h], spotted: true }; });
   }
   const capsEditable = () => { if (!S.captions) S.captions = JSON.parse(JSON.stringify(R.captions)); return S.captions; };
@@ -91,7 +92,7 @@
     else if (kind !== k) { kind = k; }
     if (k === "live") { const want = "/live/index.html?at=" + encodeURIComponent(Q.at || ""); if (live.getAttribute("src") !== want) live.setAttribute("src", want); }
     live.style.display = k === "live" ? "" : "none";
-    setPos(pos); if (k === "rough") overlay(pos); else { ov.textContent = ""; marks(pos); }
+    setPos(pos); if (k === "rough") overlay(pos); else { ovKey = null; pendingOv(pos); marks(pos); }
     const note = $("#pnote"), btn = $("#quickbtn"); note.className = "";
     btn.hidden = !(k === "rough" && !quickBusy() && !build.busy && !lineHold && !oldEngine);
     btn.textContent = Q.state === "needs-cut" || B || Q.hash ? "Show my cuts with real graphics" : "Show real graphics";
@@ -111,14 +112,14 @@
   const clock = (a, b) => { $("#clock").textContent = `${fmt(a)} / ${fmt(b)}`; };
   function stop() { cancelAnimationFrame(loop); v.pause(); v.playbackRate = 1; mode = "paused"; $("#playbtn").textContent = "▶"; $("#playbtn").setAttribute("aria-label", "Play"); }
   function setPos(c) { if (!P) return; pos = Math.max(0, Math.min(c, P.cutDur - 0.05)); $("#scrub").max = P.cutDur.toFixed(1); $("#scrub").value = pos.toFixed(1); clock(pos, P.cutDur); const ph = $("#tlhead"); if (ph) ph.style.left = (pos / Math.max(1, P.cutDur)) * 100 + "%"; if (typeof drawSel === "function") drawSel(); }
-  function seekCut(c) { if (mode !== "paused") stop(); setPos(c); try { v.currentTime = srcTime(); } catch { seekOnLoad = srcTime(); } if (kind === "rough") overlay(pos); else marks(pos); }
+  function seekCut(c) { if (mode !== "paused") stop(); setPos(c); try { v.currentTime = srcTime(); } catch { seekOnLoad = srcTime(); } if (kind === "rough") overlay(pos); else { pendingOv(pos); marks(pos); } }
   function playing() { $("#playbtn").textContent = "❚❚"; $("#playbtn").setAttribute("aria-label", "Pause"); }
   function playFrom(from = pos) {
     if (from >= P.cutDur - 0.1) from = 0;
     if (kind === "rough") return playRough(from);
     stop(); mode = "final"; setPos(from); v.currentTime = pos; playing();
     v.play().catch(() => { stop(); pill("Playback was blocked. Tap play again.", true); });
-    const tick = () => { if (mode !== "final") return; if (v.ended) { stop(); return; } setPos(v.currentTime); marks(pos); loop = requestAnimationFrame(tick); };
+    const tick = () => { if (mode !== "final") return; if (v.ended) { stop(); return; } setPos(v.currentTime); pendingOv(pos); marks(pos); loop = requestAnimationFrame(tick); };
     loop = requestAnimationFrame(tick);
   }
   function playRough(from = pos) {
@@ -227,15 +228,22 @@
     return el;
   }
   function marks(c) { const cap = CAPS.find((x) => !x.gone && c >= x.start && c < x.end); nowWord(P.toSrc(c)); $$(".caprow").forEach((r) => r.classList.toggle("now", !!cap && +r.dataset.ci === cap.ci)); return cap; }
+  // over a built or live preview, only the pictures the build hasn't drawn yet are laid on; redrawn only when the set changes
+  let ovKey = null;
+  function pendingOv(c) { const key = GFX.filter((g) => g.pending && !g.gone && g.state !== "d" && c >= g.start && c < g.end).map((g) => g.id + ":" + g.place.join(",") + g.imgUrl).join("|"); if (key === ovKey) return; ovKey = key; overlay(c); }
+  function refreshOv() { if (!R || !P) return; if (kind === "rough") { if (mode === "paused") overlay(pos); } else { ovKey = null; pendingOv(pos); } }
   function overlay(c) {
     ov.textContent = "";
-    if (!R || kind !== "rough" || mode === "line" || c == null) return;
-    for (const g of GFX) if (!g.gone && g.state !== "d" && c >= g.start && c < g.end) {
+    if (!R || mode === "line" || c == null) return;
+    // 0.51.0: a picture or GIF the person just picked plays in the preview right away, over a built or live preview too,
+    // since the build hasn't drawn it yet. The dashed boxes for everything else are for the rough preview only.
+    for (const g of GFX) if (!g.gone && g.state !== "d" && c >= g.start && c < g.end && (kind === "rough" || g.pending)) {
       const [x, y, w, h] = g.place || [90, 200, 900, 500], b = document.createElement("div"); b.className = "gbox"; b.textContent = g.kind;
       Object.assign(b.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" });
-      if (g.imgUrl) b.style.backgroundImage = `url(${JSON.stringify(g.imgUrl)})`;
+      if (g.imgUrl) { b.style.backgroundImage = `url(${JSON.stringify(g.imgUrl)})`; b.textContent = ""; b.classList.add("pic"); }
       ov.appendChild(b);
     }
+    if (kind !== "rough") return;
     const cap = marks(c);
     if (cap && cap.pos !== "hide") { const el = capEl(shown(cap, c), capMode() === "spoken"); ov.appendChild(el); let fs = parseFloat(el.style.fontSize); for (let i = 0; i < 25 && el.scrollWidth > el.clientWidth + 1; i++) { fs *= 0.92; el.style.fontSize = fs + "px"; } }
   }
@@ -447,7 +455,7 @@
     for (let t = 0; t < D; t += D / tlZoom > 90 ? 20 : D / tlZoom > 25 ? 10 : D / tlZoom > 8 ? 2 : 1) tl.append(el("span", { className: "tick", textContent: fmt(t), style: `left:${(t / D) * 100}%` }));
     const lanes = [], items = [];
     for (const g of GFX) items.push({ id: g.id, g, start: g.gone ? 0 : g.start, end: g.gone ? 0.1 : g.end, label: g.kind, cls: (boardOf(g.id).state || "k") + (g.gone ? " gone" : "") + (g.dragged ? " dragged" : ""), title: `${g.kind}: ${g.what}` });
-    for (const w of S.wanted || []) if (!w.done) { const c = CAPS.find((x) => x.ci === w.ci); items.push({ id: w.id, start: c ? c.start : 0, end: (c ? c.start : 0) + 2, label: "New: " + (KINDS.find((k) => k[0] === w.kind) || KINDS[0])[1], cls: "w", title: "A graphic you asked for" }); }
+    for (const w of S.wanted || []) if (!w.done && !w.self) { const c = CAPS.find((x) => x.ci === w.ci); items.push({ id: w.id, start: c ? c.start : 0, end: (c ? c.start : 0) + 2, label: "New: " + (KINDS.find((k) => k[0] === w.kind) || KINDS[0])[1], cls: "w", title: "A graphic you asked for" }); }
     items.sort((a, b) => a.start - b.start);
     const minW = (D * 60) / W;   // a block is never thinner than a finger
     for (const it of items) {
@@ -455,7 +463,7 @@
       lanes[lane] = Math.max(it.end, it.start + minW) + D * 0.004;
       const b = el("button", { type: "button", className: "tlb " + it.cls, textContent: it.label, title: it.title, style: `left:${(it.start / D) * 100}%;width:${(Math.max(it.end - it.start, minW) / D) * 100}%;top:${20 + lane * 36}px` });
       b.dataset.g = it.id; b.setAttribute("aria-pressed", String(it.id === selG));
-      const pick = () => { selG = it.id; seekCut(Math.min(D - 0.1, it.start + 0.4)); renderLine(); renderDetail(); drawSel(); $("#addform").hidden = true; };
+      const pick = () => { selG = it.id; selYou = null; seekCut(Math.min(D - 0.1, it.start + 0.4)); renderScenes(); renderLine(); renderDetail(); drawSel(); };
       b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.moved) { delete b.dataset.moved; return; } pick(); });
       if (it.g && !it.g.gone && boardOf(it.id).state !== "d") {
         const grip = el("i", { className: "grip", title: "Drag to change how long it stays" }); b.append(grip);
@@ -574,17 +582,18 @@
   }
   function renderDetail() {
     const box = $("#gdetail"); box.textContent = "";
-    const w = (S.wanted || []).find((x) => x.id === selG && !x.done);
+    if (selYou != null && P) { const sc = scenesNow().find((x) => x.id === selYou); if (sc) return renderAdd(box, sc); }
+    const w = (S.wanted || []).find((x) => x.id === selG && !x.done && !x.self);
     if (w) {
       const rm = el("button", { type: "button", className: "b sm", textContent: "Take it back" }); rm.addEventListener("click", () => { selG = null; mutate(() => { S.wanted = S.wanted.filter((x) => x.id !== w.id); }); });
       box.append(el("div", { className: "gd" }, el("h3", { textContent: "You asked for: " + (KINDS.find((k) => k[0] === w.kind) || KINDS[0])[1] }), el("p", { className: "what", textContent: (w.note || "No details given. Claude picks.") + ` At "${w.line}".` }),
-        uploadBtn(w.files || [], (files) => mutate(() => { S.wanted = S.wanted.map((x) => (x.id === w.id ? { ...x, files } : x)); })), el("p", { className: "hint", textContent: "Claude makes it at your next build from your chat." }), rm));
+        uploadBtn(w.files || [], (files) => mutate(() => { S.wanted = S.wanted.map((x) => (x.id === w.id ? { ...x, files } : x)); })), el("p", { className: "hint" }, el("span", { className: "who c", textContent: "Needs Claude" }), " Claude makes it at your next build from your chat."), rm));
       return;
     }
     const g = GFX.find((x) => x.id === selG); if (!g) return;
     const st = boardOf(g.id).state || "k", card = el("div", { className: "gd" });
     card.dataset.g = g.id;
-    card.append(el("h3", { textContent: `${g.kind} at ${fmt(g.start)}` }), el("p", { className: "what", textContent: g.what }));
+    card.append(el("h3", { textContent: `${plainName(g)} at ${fmt(g.start)}` }), el("p", { className: "what", textContent: /^popups\//.test(g.what || "") ? "" : g.what }));
     if (g.gone) card.append(el("p", { className: "warn", textContent: "Its line is cut, so this graphic won't appear." }));
     else if (g.moved) card.append(el("p", { className: "warn", textContent: "Its first word is cut, so it moved to the next kept word." }));
     const seg = el("div", { className: "seg" }); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "What to do with this graphic");
@@ -595,7 +604,7 @@
       const inp = el("input", { type: "text", placeholder: "For example: make it a list of 3", value: boardOf(g.id).note || "" }); inp.id = "gnote";
       inp.addEventListener("input", () => { S.board[g.id] = { ...boardOf(g.id), state: "c", note: inp.value }; queueSave(); });
       card.append(el("label", { textContent: "What should change?" }, inp), uploadBtn(boardOf(g.id).files || [], (files) => mutate(() => { S.board[g.id] = { ...boardOf(g.id), state: "c", files }; })),
-        el("p", { className: "hint", textContent: selfSwap(boardOf(g.id)) ? "Your picture takes this graphic's place at your next build. No Claude needed. Add a note or a 2nd picture and Claude makes it." : "Claude makes this change at your next build from your chat. Fixing the words below needs no Claude." }));
+        el("p", { className: "hint" }, el("span", { className: "who" + (selfSwap(boardOf(g.id)) ? "" : " c"), textContent: selfSwap(boardOf(g.id)) ? "Builds from the button" : "Needs Claude" }), selfSwap(boardOf(g.id)) ? " Your picture takes this graphic's place. Add a note or a 2nd picture and Claude makes it instead." : " Pick 1 picture and it builds from the button. A note, or 2 pictures, goes to Claude."));
     }
     if (st !== "d" && !g.gone) {
       const set = boardOf(g.id).set || {};
@@ -621,7 +630,6 @@
         if (sc !== 1 && !SIZABLE.has(g.type)) card.append(el("p", { className: "hint", textContent: "Claude resizes this kind at your next build from your chat. The dashed outline shows the new size." }));
       }
       if (g.type === "title") card.append(pickSel("align", "Line up", [["", "As planned"], ["left", "Left"], ["center", "Centred"], ["right", "Right"]]));
-      { const sw = el("button", { type: "button", className: "b sm", textContent: boardOf(g.id).look ? "Swap its look again" : "Swap its look" }); sw.dataset.swaplook = "1"; sw.addEventListener("click", () => openLookbook({ g: g.id })); card.append(el("p", { className: "hint" }, sw, boardOf(g.id).look ? ` Asked for: ${boardOf(g.id).look}` : "")); }
       if (g.dragged || g.placed || g.spotted || g.sized) { const back = el("button", { type: "button", className: "b sm", textContent: "Back to its planned time, place and size" }); back.dataset.back = "1";
         back.addEventListener("click", () => mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.shift; delete cur.len; delete cur.xy; delete cur.where; delete cur.scale; S.board[g.id] = cur; })); card.append(el("p", { className: "hint" }, back)); }
             const bx = boardOf(g.id), sideways = bx.xy && typeof bx.xy.x === "number" && Math.abs(bx.xy.x - 540) > 24 && UPDOWN.has(g.type) && !picked;
@@ -629,65 +637,93 @@
       else if (bx.where && g.type !== "popup") card.append(el("p", { className: "hint", textContent: "The dashed outline shows the spot. Claude moves it there at your next build from your chat." }));
       else if (sideways) card.append(el("p", { className: "hint", textContent: "Up and down shows in the live preview right away. Claude moves it sideways at your next build from your chat." }));
     }
+    if (g.mine) { const rm = el("button", { type: "button", className: "b sm", textContent: "Take it out of my reel" }); rm.dataset.takeout = "1"; rm.addEventListener("click", () => { selG = null; mutate(() => { S.wanted = (S.wanted || []).filter((x) => x.id !== g.id); delete S.board[g.id]; }); }); card.append(el("p", { className: "hint" }, rm)); }
+    { const cs = capSeg(g); if (cs && !g.gone) card.append(cs); }
     box.append(card);
   }
-  // --- the lookbook (0.45.0): every look in 1 place, opened on a graphic ("Swap its look") or on a new one ("Pick a look").
-  // Picking writes a request Claude carries out at the next build (the look's id travels in the note), since a look has to
-  // be filled with the person's own words. "See it on my clip" makes a still of the look on their footage first.
-  let LOOKS = null, RECS = null, lbFor = null, lbGroup = "", lbPick = null, lbPollT = null;
-  async function openLookbook(target) {
-    lbFor = target; lbPick = null; $("#lookbook").hidden = false; $("#lbstill").textContent = "";
-    const g = target.g ? GFX.find((x) => x.id === target.g) : null;
-    $("#lbtitle").textContent = g ? `Swap the look of: ${g.kind} at ${fmt(g.start)}` : "Pick a look for the new graphic";
-    $("#lbnote").textContent = "Claude puts your words into the look at your next build from your chat.";
-    if (!LOOKS) { $("#lbgrid").textContent = "Loading…"; try { LOOKS = (await (await fetch("/api/lookbook")).json()).looks || []; } catch { LOOKS = []; } }
-    if (RECS === null) { RECS = []; fetch("/api/recommend").then((r) => r.json()).then((j) => { RECS = (j.picks || []).filter((p) => p.kind !== "theme"); if (!$("#lookbook").hidden) renderLookbook(); }).catch(() => {}); }
-    if (!lbGroup) lbGroup = g && g.type === "title" ? "Hooks" : "Layouts";
-    renderLookbook(); $("#lookbook").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // ---------- The Scenes tab (0.51.0) ----------
+  // The reel as a row of scenes: each graphic is a scene, and each stretch of only talking between them is a "Just you"
+  // scene. A scene's picture is a frame of the clip with the graphic's box (or its picture) laid on it. Tapping a graphic
+  // opens its card; tapping a "Just you" scene offers 3 ways to add something. The 61-look catalog is not here: looks are
+  // picked once, on the My style page.
+  let selYou = null, addMode = "", thumbQ = [], thumbBusy = false; const THUMBS = new Map();
+  const thumbV = document.createElement("video"); thumbV.muted = true; thumbV.playsInline = true; thumbV.preload = "auto"; thumbV.crossOrigin = "anonymous";
+  function thumbNext() {
+    if (thumbBusy || !thumbQ.length || !R || !R.srcUrl) return; const job = thumbQ.shift();
+    if (THUMBS.has(job.key)) return thumbNext();
+    thumbBusy = true; if (!thumbV.src) thumbV.src = R.srcUrl;
+    let over = false;
+    const done = (ok) => { if (over) return; over = true; thumbV.removeEventListener("seeked", onSeek); clearTimeout(t);
+      if (ok) { try { const c = document.createElement("canvas"); c.width = 176; c.height = 312; c.getContext("2d").drawImage(thumbV, 0, 0, 176, 312); THUMBS.set(job.key, c); for (const cv of $$(`#scenes canvas[data-key="${job.key}"]`)) paint(cv, c); } catch { /* no frame: the tile keeps its plain backdrop */ } }
+      thumbBusy = false; thumbNext(); };
+    const onSeek = () => done(true), t = setTimeout(() => done(false), 9000);   // a big clip can take seconds to seek; a miss leaves a plain tile
+    thumbV.addEventListener("seeked", onSeek);
+    const go = () => { try { thumbV.currentTime = job.src; } catch { done(false); } }; if (thumbV.readyState >= 1) go(); else thumbV.addEventListener("loadedmetadata", go, { once: true });
   }
-  function renderLookbook() {
-    // 0.49.1: this box swaps or adds a graphic, so caption looks are left out of it. Captions are set in the Captions box.
-    const groups = [...new Set((LOOKS || []).map((l) => l.group))].filter((x) => x !== "Captions"), gb = $("#lbgroups"), grid = $("#lbgrid"); gb.textContent = ""; grid.textContent = "";
-    if (!groups.includes(lbGroup)) lbGroup = groups[0] || "";
-    for (const name of groups) { const b = el("button", { type: "button", textContent: `${name} (${LOOKS.filter((l) => l.group === name).length})` }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(name === lbGroup)); b.dataset.lbg = name; b.addEventListener("click", () => { lbGroup = name; renderLookbook(); }); gb.append(b); }
-    if (!(LOOKS || []).length) { grid.append(el("p", { className: "hint", textContent: "The look list didn't load. Reload the page, or tell Claude: restart the editor." })); return; }
-    const rec = new Map((RECS || []).map((p) => [p.id, p.why]));   // recommended for this reel come first, with the reason
-    for (const l of LOOKS.filter((x) => x.group === lbGroup).sort((a, b) => rec.has(b.id) - rec.has(a.id))) {
-      const see = el("button", { type: "button", className: "b sm", textContent: "See it on my clip" }), use = el("button", { type: "button", className: "b sm pri", textContent: "Use this look" }); use.dataset.use = l.id;
-      see.addEventListener("click", () => lookStill(l));
-      use.addEventListener("click", () => { const note = `Use the look "${l.name}" (${l.id}).`;
-        if (lbFor.g) { const id = lbFor.g; mutate(() => { S.board[id] = { ...boardOf(id), state: "c", look: l.id, note }; }); pill("Saved. Claude swaps it at your next build."); $("#lookbook").hidden = true; }
-        else { lbPick = l; $("#addlookname").textContent = `Picked: ${l.name}`; $("#lookbook").hidden = true; $("#addform").hidden = false; $("#addnote").focus(); } });
-      // 0.45.3: a small picture of the look on a plain sample, so the name isn't all there is to go on
-      const pic = l.thumb ? el("img", { className: "lbthumb", src: l.thumb, alt: `What ${l.name} looks like, on a sample`, loading: "lazy", width: 135, height: 240 }) : el("div", { className: "lbthumb none", textContent: l.needs ? "Shows with your own pictures" : "No sample picture yet" });
-      const card = el("div", { className: "lbcard" + ((lbFor.g && boardOf(lbFor.g).look === l.id) ? " on" : "") }, pic, el("b", { textContent: l.name }), el("small", { textContent: rec.has(l.id) ? `${l.id} · Recommended for this reel: ${rec.get(l.id)}` : l.id }), el("span", { textContent: l.does + (l.needs ? " Needs: " + l.needs + "." : "") }), el("div", { className: "row" }, see, use));
-      card.dataset.look = l.id; grid.append(card);
+  const paint = (cv, from) => { try { cv.getContext("2d").drawImage(from, 0, 0, cv.width, cv.height); } catch { /* ignore */ } };
+  // plain names for what a scene shows, by what the graphic is (a reel's own "kind" words are often shorthand)
+  const NAME = { title: "Title", arctitle: "Arched title", tag: "Label", note: "Note", card: "List", xlist: "Checklist", cta: "Button", sticker: "Sticker", stat: "Number", quote: "Quote box", polaroids: "Pictures", orbit: "Circling pictures", stickers: "Stickers", strip: "Clip strip", shot: "Screenshot", image: "Picture", columns: "Columns", chips: "Numbered row", tiles: "Tiles", page: "Slide", follow: "Animation", motion: "Animation", arrow: "Arrow" };
+  const plainName = (g) => (g.type === "popup" ? (/\.gif$/i.test(g.src || "") ? "GIF" : /\.(mp4|mov|m4v|webm)$/i.test(g.src || "") ? "Clip" : "Picture") : NAME[g.type] || g.kind || "Graphic");
+  function scenesNow() {
+    const D = P.cutDur, out = [], gs = GFX.filter((g) => !g.gone).slice().sort((a, b) => a.start - b.start); let t = 0;
+    for (const g of gs) { if (g.start - t > 1.2) out.push({ id: "you@" + t.toFixed(2), you: true, start: t, end: g.start }); out.push({ id: g.id, g, start: g.start, end: g.end }); t = Math.max(t, g.end); }
+    if (D - t > 1.2 || !out.length) out.push({ id: "you@" + t.toFixed(2), you: true, start: t, end: D });
+    for (const w of S.wanted || []) if (!w.done && !w.self) { const c = CAPS.find((x) => x.ci === w.ci); out.push({ id: w.id, w, start: c ? c.start : 0, end: (c ? c.start : 0) + 2 }); }
+    return out.sort((a, b) => a.start - b.start);
+  }
+  function renderScenes() {
+    const box = $("#scenes"); if (!box || !P) return; const keep = box.scrollLeft; box.textContent = ""; thumbQ = [];
+    const list = scenesNow(); if (selYou != null && !list.some((x) => x.id === selYou)) selYou = null;
+    for (const sc of list) {
+      const cv = el("canvas"); cv.width = 176; cv.height = 312; const fr = el("span", { className: "fr" }, cv), mid = Math.min(P.cutDur - 0.05, sc.start + Math.min(0.6, (sc.end - sc.start) / 2));
+      { const key = P.toSrc(mid).toFixed(1); cv.dataset.key = key; if (THUMBS.has(key)) paint(cv, THUMBS.get(key)); else thumbQ.push({ src: +key, key }); }
+      let name = "Just you";
+      if (sc.g) { const [x, y, w, h] = sc.g.place, b = el("span", { className: "gbox", textContent: sc.g.imgUrl ? "" : plainName(sc.g) }); Object.assign(b.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" }); if (sc.g.imgUrl) b.style.backgroundImage = `url(${JSON.stringify(sc.g.imgUrl)})`; fr.append(b); name = plainName(sc.g); }
+      else if (sc.w) { fr.append(el("span", { className: "gbox", textContent: "Asked Claude", style: "left:8%;top:10%;width:84%;height:22%" })); name = "Asked Claude"; }
+      else fr.append(el("span", { className: "plus", textContent: "+" }));
+      const b = el("button", { type: "button", className: "scn" + (sc.g && boardOf(sc.g.id).state === "d" ? " off" : "") }, fr, el("em", { textContent: sc.g && boardOf(sc.g.id).state === "d" ? "Removed" : name }), fmt(sc.start));
+      b.dataset.scene = sc.id; b.setAttribute("role", "listitem"); b.setAttribute("aria-pressed", String(sc.you ? selYou === sc.id : selG === sc.id)); b.title = sc.you ? "Just you talking. Tap to add something here." : "Tap to change this scene";
+      b.addEventListener("click", () => { if (sc.you) { selYou = sc.id; selG = null; addMode = ""; } else { selG = sc.id; selYou = null; } seekCut(Math.min(P.cutDur - 0.1, sc.start + 0.4)); renderScenes(); renderLine(); renderDetail(); drawSel(); });
+      box.append(b);
     }
+    box.scrollLeft = keep; thumbNext();
   }
-  async function lookStill(l) {
-    const box = $("#lbstill"); box.textContent = ""; const msg = el("p", { className: "hint", textContent: `Making a still of "${l.name}" on your clip. About half a minute.` }); box.append(msg);
-    try { const j = await (await fetch("/api/look-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [l.id] }) })).json(); if (!j.ok) throw new Error(j.error || "that didn't start"); }
-    catch (e) { msg.textContent = "The still couldn't be made: " + e.message; return; }
-    clearInterval(lbPollT); lbPollT = setInterval(async () => {
-      try { const j = await (await fetch("/api/look-preview")).json(); if (j.state === "running") return; clearInterval(lbPollT);
-        if (j.state === "done") { msg.textContent = `"${l.name}" on your clip, with sample words.` + ((j.notes || []).length ? " " + j.notes.join(" ") : ""); box.append(el("img", { src: "/look-preview.jpg?at=" + Date.now(), alt: `A still of your clip with the look ${l.name}` })); }
-        else msg.textContent = "The still couldn't be made: " + (j.error || "unknown reason");
-      } catch { /* try again */ } }, 1500);
+  // "Captions in this scene": top, middle, hidden, or back to the usual spot, for the caption lines that start in it
+  function capSeg(sc) {
+    const mine = CAPS.filter((c) => !c.gone && c.start >= sc.start - 0.05 && c.start < sc.end); if (!mine.length) return null;
+    const vals = new Set(mine.map((c) => c.pos || "")), cur = vals.size === 1 ? [...vals][0] : "mixed", seg = el("div", { className: "seg" });
+    for (const [v, name] of [["", "Where my style puts them"], ["top", "Top"], ["middle", "Middle"], ["hide", "Hidden"]]) { const b = el("button", { type: "button", textContent: name }); b.dataset.cappos = v; b.setAttribute("aria-pressed", String(cur === v));
+      b.addEventListener("click", () => mutate(() => { const E = capsEditable(); for (const c of mine) { const e = E[c.ci]; if (!e) continue; if (v) e.pos = v; else delete e.pos; } })); seg.append(b); }
+    return el("div", {}, el("h3", { textContent: "Captions in this scene", style: "margin-top:16px" }), seg, el("p", { className: "hint" }, el("span", { className: "who", textContent: "Builds from the button" })));
   }
-  $("#lbclose").addEventListener("click", () => { $("#lookbook").hidden = true; });
-  $("#addlook").addEventListener("click", () => openLookbook({}));
-
-  $("#addkind").append(...KINDS.map(([v, t]) => new Option(t, v)));
-  $("#addkind").addEventListener("change", () => { $("#addhint").textContent = (KINDS.find((k) => k[0] === $("#addkind").value) || [])[2] || ""; });
-  $("#addg").addEventListener("click", () => { if (!P) return; const c = capAt(pos); $("#addtitle").textContent = c ? `Add a graphic at ${fmt(c.start)}, "${capText(c).slice(0, 40)}"` : "Add a graphic at the start"; $("#addkind").value = "choose"; $("#addnote").value = ""; lbPick = null; $("#addlookname").textContent = ""; $("#addhint").textContent = ""; $("#addform").hidden = false; selG = null; renderLine(); renderDetail(); $("#addkind").focus(); });
-  $("#addcancel").addEventListener("click", () => { $("#addform").hidden = true; });
-  $("#addform").addEventListener("submit", (e) => {
-    e.preventDefault(); const c = capAt(pos);
-    const w = { id: "w" + Date.now().toString(36), kind: $("#addkind").value, ci: c ? c.ci : null, word: c ? c.words[0].i ?? null : null, line: c ? capText(c).slice(0, 80) : "the start of the reel", note: ((lbPick ? `Use the look "${lbPick.name}" (${lbPick.id}). ` : "") + $("#addnote").value.trim()).slice(0, 300), ...(lbPick ? { look: lbPick.id } : {}) };
-    lbPick = null; $("#addlookname").textContent = "";
-    $("#addform").hidden = true; selG = w.id; mutate(() => { S.wanted = [...(S.wanted || []), w]; });
-  });
-  function renderStyle() { renderLooks(); renderCapStyle(); renderLine(); renderDetail(); drawSel(); }
+  // A "Just you" scene: 3 ways to add something at its first line
+  function renderAdd(box, sc) {
+    const c = capAt(sc.start + 0.05), srcCap = c ? (S.captions || R.captions)[c.ci] : null, w0 = c ? c.words[0].i ?? ((srcCap && srcCap.w) || []).find((i) => !P.removed(i)) ?? null : null,   // a reworded caption carries no word numbers: take its first kept word
+      at = c ? { ci: c.ci, word: w0, line: capText(c).slice(0, 80) } : { ci: null, word: null, line: "the start of the reel" };
+    const add = (w) => { const id = "w" + Date.now().toString(36); selG = w.self ? id : id; selYou = null; mutate(() => { S.wanted = [...(S.wanted || []), { id, ...at, ...w }]; }); };
+    const card = el("div", { className: "gd" }, el("h3", { textContent: `Just you at ${fmt(sc.start)}` }), el("p", { className: "what", textContent: c ? `"${capText(c)}"` : "" }), el("p", { className: "hint", textContent: "Nothing is on screen here but you and your captions. Add something:" }));
+    const three = el("div", { className: "three" });
+    for (const [id, name, what, who] of [["picture", "A picture, GIF or clip", "Upload yours or search online.", ""], ["words", "Words on screen", "Type them and pick a shape.", ""], ["claude", "Describe it to Claude", "For anything else.", "c"]]) {
+      const b = el("button", { type: "button" }, el("b", { textContent: name }), what, el("br"), el("span", { className: "who " + who, textContent: who ? "Needs Claude" : "Builds from the button" })); b.dataset.add = id; b.setAttribute("aria-pressed", String(addMode === id));
+      b.addEventListener("click", () => { addMode = id; renderDetail(); }); three.append(b); }
+    card.append(three);
+    if (addMode === "picture") card.append(uploadBtn([], (files) => { if (files.length) add({ self: "picture", kind: /\.gif$/i.test(files[0]) ? "gif" : /\.(mp4|mov|m4v|webm)$/i.test(files[0]) ? "clip" : "photo", files: [files[0]], note: "" }); }), el("p", { className: "hint", textContent: "It goes at the top of the frame. Drag it after to move it." }));
+    if (addMode === "words") {
+      const ta = el("textarea", { id: "addtext", maxLength: 300, placeholder: "Your words. For a list: the title on line 1, then 1 row per line." }), seg = el("div", { className: "seg" }); let shape = "title";
+      for (const [v, name] of [["title", "Headline"], ["tag", "Small label"], ["note", "Note on paper"], ["quote", "Quote box"], ["list", "List"]]) { const b = el("button", { type: "button", textContent: name }); b.dataset.shape = v; b.setAttribute("aria-pressed", String(v === shape)); b.addEventListener("click", () => { shape = v; for (const x of seg.children) x.setAttribute("aria-pressed", String(x === b)); }); seg.append(b); }
+      const go = el("button", { type: "button", className: "b pri", textContent: "Add it" }); go.dataset.addgo = "1"; go.addEventListener("click", () => { const text = ta.value.trim(); if (!text) return ta.focus(); add({ self: "words", kind: shape === "list" ? "list" : shape === "tag" ? "label" : shape, shape, text, note: "" }); });
+      card.append(ta, seg, el("p", { style: "margin-top:10px" }, go));
+    }
+    if (addMode === "claude") {
+      const inp = el("input", { type: "text", maxLength: 300, placeholder: "For example: a chart of the 3 numbers I say" }); inp.id = "addask"; const go = el("button", { type: "button", className: "b pri", textContent: "Ask Claude" }); go.dataset.addgo = "1";
+      go.addEventListener("click", () => { const note = inp.value.trim(); if (!note) return inp.focus(); add({ kind: "choose", note }); });
+      card.append(el("label", { textContent: "What should it be?" }, inp), el("p", { className: "hint", textContent: "Claude makes it at your next build from your chat." }), el("p", {}, go));
+    }
+    const cs = capSeg(sc); if (cs) card.append(cs);
+    box.append(card);
+  }
+  function renderStyle() { renderLooks(); renderCapStyle(); renderScenes(); renderLine(); renderDetail(); drawSel(); }
+  $("#finetime").addEventListener("toggle", () => { if (P) renderLine(); });
 
   // ---------- Audio: sound effects, music, your voice (Added by By Mel Ross, 0.42.0) ----------
   // Sound effects are choices like the rest (sfxAll, sfxOff, and sfxPick for a swapped sound). Music and loudness are the
@@ -773,7 +809,7 @@
   function needsClaude() {
     const out = [], b = S.board || {};
     const ch = GFX.filter((g) => !g.gone && (b[g.id] || {}).state === "c" && !selfSwap(b[g.id])).length; if (ch) out.push(`${ch} graphic${ch > 1 ? "s" : ""} set to Change`);
-    const w = (S.wanted || []).filter((x) => !x.done).length; if (w) out.push(`${w} graphic${w > 1 ? "s" : ""} you added`);
+    const w = (S.wanted || []).filter((x) => !x.done && !x.self).length; if (w) out.push(`${w} graphic${w > 1 ? "s" : ""} you added`);
     if (S.amount) out.push("a new answer to \"How many graphics\"");
     const mv = GFX.filter((g) => !g.gone && (b[g.id] || {}).state !== "d" && g.type !== "popup" && (b[g.id] || {}).where).length; if (mv) out.push(`${mv} graphic${mv > 1 ? "s" : ""} moved to a new place`);
     const n = Object.values(S.notes || {}).filter((x) => String(x || "").trim()).length; if (n) out.push(`${n} typed note${n > 1 ? "s" : ""}`);
