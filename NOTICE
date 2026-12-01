@@ -389,3 +389,10 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   over newer choices when a 2-second check and a save overlap. A save that fails is tried again every 4 seconds, and
   Build my reel stops with a message while one is failing (review/core.js, review/studio.js, review/editor-core.mjs,
   scripts/build_reel.py, scripts/review_sync.py; tests).
+- 6 more fixes from the same read-through (0.52.2). Opening a reworded caption's edit box and clicking away changes
+  nothing (it cleared the highlighted words and added an Undo step). My style saves only the settings changed on the
+  page: a brand with no colors no longer gets the page's stand-in colors, and 1 saved value this computer no longer has
+  (a look, or a color written as #FFF) no longer stops every save. An asked-for graphic on a line that was cut later
+  sits at the next line still in the reel, not at 0:00. A picture's outline on the Edit page takes the picture's own
+  shape, as the build draws it; it was always square. A graphic whose end word is past the last word no longer stops
+  the page loading or the import (review/studio.js, review/core.js, review/my-style.html; tests).

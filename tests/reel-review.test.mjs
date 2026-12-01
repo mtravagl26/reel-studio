@@ -270,3 +270,11 @@ test("caption mode changes the fingerprint, the person's own graphics outlast wa
   const build = fs.readFileSync(path.join(skill, "scripts", "build_reel.py"), "utf8");
   assert.match(build, /if SAFE_TOP and c\.get\("safe"\) is not False:\s+top0 = max\(top0, SAFE_TOP\)/);
 });
+
+// Added by By Mel Ross (0.52.2): a graphic whose end word is past the last word used to stop the page loading and the import.
+test("a word number past the end counts as cut instead of stopping everything", { skip: skipReason }, () => {
+  const C = createRequire(import.meta.url)(path.join(skill, "review", "core.js"));
+  const R = { words: [{ text: "a", s: 0, e: 0.3 }, { text: "b", s: 0.4, e: 0.7 }, { text: "c.", s: 0.8, e: 1.1 }], srcDur: 2, speed: 1, captions: [{ w: [0, 1, 2] }], board: [{ id: "g1", type: "title", w0: 0, w1: 9 }] };
+  const P = C.plan(R, { cut: [] }), g = C.graphics(R, { cut: [] }, P)[0];
+  assert.equal(P.removed(9), true); assert.ok(!g.gone); assert.ok(g.end > g.start && g.end <= P.cutDur + 0.01, "it ends on the last word that is there");
+});

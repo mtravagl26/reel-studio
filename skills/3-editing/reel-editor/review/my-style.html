@@ -63,20 +63,27 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     grid("#themes", D.themes.map((t) => ({ id: t.id, name: t.name, says: t.summary, thumb: t.thumb })), "theme", null, { id: "", name: "My brand as it is", says: "Your own fonts and shapes, with no look laid over them." });
     grid("#captions", D.captionLooks, "captions", "#capmore", { id: "", name: "As my look has them", says: "The captions your overall look comes with." });
     grid("#opening", D.openingLooks, "opening", "#openmore", { id: "", name: "As my look has it", says: "The opening your overall look comes with." });
-    const c = $("#colors"); if (!c.childElementCount) for (const [k, name, what] of COLORS) { const i = el("input", { type: "color", value: pick.colors[k] }); i.setAttribute("aria-label", name + " color"); i.dataset.color = k; i.addEventListener("input", () => { pick.colors[k] = i.value.toUpperCase(); changed(); });
+    const c = $("#colors"); if (!c.childElementCount) for (const [k, name, what] of COLORS) { const i = el("input", { type: "color", value: hex6(pick.colors[k]) }); i.setAttribute("aria-label", name + " color"); i.dataset.color = k; i.addEventListener("input", () => { pick.colors[k] = i.value.toUpperCase(); changed(); });
       c.append(el("label", { className: "col" }, i, el("span", {}, el("b", { textContent: name }), el("small", { textContent: what })))); }
     for (const b of document.querySelectorAll("[data-sfx]")) b.setAttribute("aria-pressed", String(b.dataset.sfx === pick.sfx));
   }
   for (const b of document.querySelectorAll("[data-sfx]")) b.addEventListener("click", () => { pick.sfx = b.dataset.sfx; changed(); draw(); });
+  // 0.52.2: Save sends only what was changed on this page. It used to send everything, so a brand with no colors got this
+  // page's stand-in colors written into it, and 1 saved value this computer no longer has (a look, or a color written
+  // as #FFF) stopped every save.
+  let was = {};
+  const diff = () => { const out = {}; for (const k of ["theme", "captions", "opening", "sfx"]) if (pick[k] !== was[k]) out[k] = pick[k];
+    const col = {}; for (const k of ["main", "pop", "light"]) if (pick.colors[k] !== (was.colors || {})[k]) col[k] = pick.colors[k]; if (Object.keys(col).length) out.colors = col; return out; };
+  const hex6 = (v) => { const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(String(v || "")); return (m ? "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : String(v || "")).toLowerCase(); };
   $("#save").addEventListener("click", async () => {
     $("#save").disabled = true; $("#msg").textContent = "Saving…";
-    try { const j = await (await fetch("/api/my-style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pick) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save");
-      D = j; dirty = false; $("#msg").textContent = "Saved. Your next build uses it, and so does every new reel."; }
+    try { const j = await (await fetch("/api/my-style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(diff()) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save");
+      D = j; was = JSON.parse(JSON.stringify(pick)); dirty = false; $("#msg").textContent = "Saved. Your next build uses it, and so does every new reel."; }
     catch (e) { $("#msg").textContent = "Not saved: " + e.message; }
     $("#save").disabled = false;
   });
   window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
-  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx }; draw(); })
+  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx }; was = JSON.parse(JSON.stringify(pick)); draw(); })
     .catch((e) => { $("#msg").textContent = "This page couldn't load your style: " + e.message; });
 })();
 </script></body></html>
