@@ -74,10 +74,26 @@
     return out;
   }
 
+  // Added by By Mel Ross (0.49.1): a graphic with no "place" (a reel whose page data was written without one) had no
+  // outline to drag and ignored "Where on screen". It now gets a likely box from its own fields: a popup or sticker from
+  // its pos, x, y and size, the text kinds from their usual top edge. The build is not told about a guessed box.
+  function guessPlace(g) {
+    const num = (v, dflt) => (typeof v === "number" && isFinite(v) ? v : dflt), r = (a) => a.map(Math.round);
+    if (g.type === "popup" || g.type === "sticker") {
+      const w = Math.max(80, Math.min(900, num(g.size, g.type === "sticker" ? 260 : 360))), h = w;
+      if (typeof g.x === "number" && typeof g.y === "number") return r([g.x - w / 2, g.y - h / 2, w, h]);
+      const POS = { "top-left": [60, 150], "top-center": [(1080 - w) / 2, 150], "top-right": [1020 - w, 150], "middle-left": [60, (1920 - h) / 2 - 260], "middle-right": [1020 - w, (1920 - h) / 2 - 260], center: [(1080 - w) / 2, (1920 - h) / 2] };
+      return r([...(POS[g.pos] || POS.center), w, h]);
+    }
+    const TOP = { title: 200, arctitle: 160, tag: 130, quote: 180, note: 210, cta: 1360, card: 1000, xlist: 1050, stat: 1080, tiles: 1050, columns: 1000, chips: 1000 };
+    const TALL = { tag: 110, cta: 130, quote: 300, note: 360, arctitle: 520 };
+    return r([90, num(g.y, TOP[g.type] ?? 200), 900, TALL[g.type] ?? 420]);
+  }
   // graphics anchored to source words -> cut-time windows; a card ends with its phrase unless endWord is set
   function graphics(reel, d, P) {
     const W = reel.words, firstKeptFrom = i => { for (let k = i; k < W.length; k++) if (!P.removed(k)) return k; return null; };
-    return reel.board.map(g => {
+    return reel.board.map(g0 => {
+      const g = Array.isArray(g0.place) && g0.place.length === 4 ? g0 : { ...g0, place: guessPlace(g0), guessed: true };
       const state = ((d.board || {})[g.id] || {}).state || "k";
       const a = firstKeptFrom(g.w0);
       if (a === null) return { ...g, state, gone: true };

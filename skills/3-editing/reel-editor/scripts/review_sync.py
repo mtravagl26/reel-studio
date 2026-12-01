@@ -472,7 +472,7 @@ def do_import(reel, review):
         spec = {
             k: v
             for k, v in g.items()
-            if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed")
+            if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed", "guessed")
         }
         spec.update(start=round(g["start"], 3), end=round(g["end"], 3), id=g["id"])
         gtype = g.get("type")
@@ -483,6 +483,8 @@ def do_import(reel, review):
             elif isinstance(g.get("place"), (list, tuple)) and len(g["place"]) == 4:
                 _px, _py, _pw, _ph = g["place"]
                 _keep.update(pos="custom", x=int(_px + _pw / 2), y=int(_py + _ph / 2))
+            else:  # 0.49.1: no outline was recorded for it: top of the frame, clear of the face
+                _keep.update(pos="top-center")
             spec = {"type": "popup", "src": mine[0], **_keep}
             if mine[0].lower().endswith((".gif", ".mp4", ".mov", ".m4v", ".webm")):
                 spec["loop"] = True
@@ -558,7 +560,10 @@ def do_import(reel, review):
         # Added by By Mel Ross (0.45.0): "Line up" for a title, set on the new Edit page (left, center or right)
         if spec.get("type") == "title" and _b.get("align") in ("left", "center", "right"):
             spec["align"] = _b["align"]
-        if _where and spec.get("type") == "popup" and _where != "lower":
+        if _where == "lower" and spec.get("type") == "popup":
+            # Added by By Mel Ross (0.49.1): a picture can sit in the lower third too (its centre, above the captions' floor)
+            spec.update(pos="custom", x=540, y=1300)
+        elif _where and spec.get("type") == "popup" and _where != "lower":
             spec["pos"] = _where
             spec.pop("x", None)
             spec.pop("y", None)

@@ -209,3 +209,20 @@ test("words changed on the review page go into the card (0.28.0); bad values are
   const rv = pageText(path.join(skill, "review", "reel-review.html"));
   for (const t of ["WORD_FIELDS", "function wordsBox", "New words saved"]) assert.ok(rv.includes(t), t);
 });
+
+// Added by By Mel Ross (0.49.1): a graphic whose page data has no "place" still gets an outline, so it can be dragged and
+// "Where on screen" has something to move. The guessed box is for the page only.
+test("a graphic with no place gets a likely outline, and a picture can go in the lower third", { skip: skipReason }, () => {
+  const core = createRequire(import.meta.url)(path.join(skill, "review", "core.js"));
+  const reel = { words: [{ text: "a", s: 0, e: 0.4 }, { text: "b", s: 0.5, e: 0.9 }], board: [
+    { id: "g1", type: "popup", kind: "GIF", w0: 0, pos: "top-right", size: 300 }, { id: "g2", type: "title", kind: "Title", w0: 1 }, { id: "g3", type: "tag", kind: "Pill", w0: 1, place: [240, 130, 600, 110] }] };
+  const P = core.plan(reel, { cut: [[0, 1]] }), G = core.graphics(reel, { cut: [[0, 1]] }, P);
+  assert.deepEqual(G[0].place, [720, 150, 300, 300]); assert.equal(G[0].guessed, true);
+  assert.deepEqual(G[1].place, [90, 200, 900, 420]); assert.deepEqual(G[2].place, [240, 130, 600, 110]); assert.equal(G[2].guessed, undefined);
+  const moved = core.graphics(reel, { cut: [[0, 1]], board: { g1: { xy: { x: 300, y: 900 } } } }, P);
+  assert.deepEqual(moved[0].place, [150, 750, 300, 300], "a drag lands where it was dropped");
+  const c = makeReel();
+  c.imp({ board: { g1: { state: "c", files: ["popups/mine.gif"], where: "lower" } } });
+  const card = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "g1");
+  assert.deepEqual([card.type, card.pos, card.x, card.y, "guessed" in card], ["popup", "custom", 540, 1300, false]);
+});
