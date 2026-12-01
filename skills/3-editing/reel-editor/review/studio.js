@@ -664,7 +664,7 @@
     thumbBusy = true; if (!thumbV.src) thumbV.src = R.srcUrl;
     let over = false;
     const done = (ok) => { if (over) return; over = true; thumbV.removeEventListener("seeked", onSeek); clearTimeout(t);
-      if (ok) { try { const c = document.createElement("canvas"); c.width = 176; c.height = 312; c.getContext("2d").drawImage(thumbV, 0, 0, 176, 312); THUMBS.set(job.key, c); for (const cv of $$(`#scenes canvas[data-key="${job.key}"]`)) paint(cv, c); } catch { /* no frame: the tile keeps its plain backdrop */ } }
+      if (ok) { try { const c = document.createElement("canvas"); c.width = 176; c.height = 312; c.getContext("2d").drawImage(thumbV, 0, 0, 176, 312); THUMBS.set(job.key, c); for (const cv of $$(`canvas[data-key="${job.key}"]`)) paint(cv, c); } catch { /* no frame: the tile keeps its plain backdrop */ } }
       thumbBusy = false; thumbNext(); };
     const onSeek = () => done(true), t = setTimeout(() => done(false), 9000);   // a big clip can take seconds to seek; a miss leaves a plain tile
     thumbV.addEventListener("seeked", onSeek);
