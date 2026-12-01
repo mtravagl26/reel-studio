@@ -13,7 +13,7 @@ const IDS = Object.keys(menu.looks);   // the menu decides which IDs exist (60 l
 
 // ------------------------------------------------------------------------------------------------------ the menu itself
 test("style menu: every ID is in the JSON and in the Markdown table, with a known status", () => {
-  assert.equal(IDS.length, 65);   // 0.31.0: L25, the Roundup layout; 0.48.0: C17, C18; 0.49.0: L26, L27
+  assert.equal(IDS.length, 66);   // 0.31.0: L25, the Roundup layout; 0.48.0: C17, C18; 0.49.0: L26, L27; 0.52.0: L28
   for (const id of IDS) assert.match(id, /^[HCL]\d+$/, `${id} is a hook, caption or layout ID`);
   const md = read("references", "style-menu.md");
   for (const id of IDS) {
@@ -266,7 +266,7 @@ test("every usable look's recipe builds, alone, with its own caption settings an
       const c = { ...c0, start: 0.3, end: 3.4 };
       if (c.type === "polaroids") c.src = Array.from({ length: r.needs_photos || 3 }, (_, j) => `shots/${"abc"[j % 3]}.png`);
       else if (c.type === "stickers") c.items = [{ src: "shots/a.png", word: "line" }, { src: "shots/b.png", x: 540, y: 800 }, { src: "shots/c.png" }];
-      else if (["popup", "sticker"].includes(c.type)) c.src = `shots/${"abc"[k++ % 3]}.png`;
+      else if (["popup", "sticker", "cutaway"].includes(c.type)) c.src = `shots/${"abc"[k++ % 3]}.png`;
       else if (c.type === "page" && r.needs_photos) c.bg = "shots/a.png";
       return c;
     });

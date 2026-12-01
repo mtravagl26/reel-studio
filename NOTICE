@@ -373,3 +373,11 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   over a built or live preview too. The lookbook and the old add form are gone from this tab; the timeline is under
   "Fine timing", and colors and captions for 1 reel under "Only this reel". The look grid, left on screen in 0.50.0 by
   its own styling, is now hidden (review/studio.html, review/studio.js, review/core.js, scripts/review_sync.py; tests).
+- Full-screen photo cutaway (0.52.0, Style Menu L28): a new "cutaway" card. While the voice keeps going, 1 picture, GIF
+  or clip fills the whole frame with a slow push-in, then cuts back. Captions on screen during it get a dark backing
+  (brand.json "cutaway_captions": false turns it off), and camera zooms that land inside it are skipped. On the Scenes
+  tab a picture added to a "Just you" scene can go "In a corner" or "Full screen"; both build without Claude. Written
+  from a plain description of the look; no footage, text, code or images from any reel were copied
+  (scripts/build_reel.py, scripts/storyboard.py, review/core.js, review/studio.js, review/studio.html,
+  review/style-menu.html, assets/style-menu.json, assets/look-thumbs/L28.jpg, references/style-menu.md,
+  references/look-and-layers.md, SKILL.md; tests).

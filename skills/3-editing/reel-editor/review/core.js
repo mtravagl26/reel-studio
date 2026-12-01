@@ -79,6 +79,7 @@
   // its pos, x, y and size, the text kinds from their usual top edge. The build is not told about a guessed box.
   function guessPlace(g) {
     const num = (v, dflt) => (typeof v === "number" && isFinite(v) ? v : dflt), r = (a) => a.map(Math.round);
+    if (g.type === "cutaway") return [0, 0, 1080, 1920];   // 0.52.0: a cutaway fills the frame
     if (g.type === "popup" || g.type === "sticker") {
       const w = Math.max(80, Math.min(900, num(g.size, g.type === "sticker" ? 260 : 360))), h = w;
       if (typeof g.x === "number" && typeof g.y === "number") return r([g.x - w / 2, g.y - h / 2, w, h]);
@@ -100,7 +101,9 @@
       if (w.self === "picture") {
         const f = (Array.isArray(w.files) ? w.files : []).find((x) => typeof x === "string" && /^popups\/[\w.\- ]+$/.test(x)); if (!f) continue;
         const clip = /\.(mp4|mov|m4v|webm)$/i.test(f), gif = /\.gif$/i.test(f);
-        out.push({ id: w.id, type: "popup", kind: gif ? "GIF" : clip ? "Clip" : "Picture", what: "Your " + (gif ? "GIF" : clip ? "clip" : "picture"), w0: w.word, src: f, pos: "top-center", ...(gif || clip ? { loop: true } : {}), mine: true });
+        // 0.52.0 (Style Menu L28): "full": true makes it a cutaway, the picture filling the whole frame for 2 s
+        if (w.full) out.push({ id: w.id, type: "cutaway", kind: "Full screen", what: "Your " + (gif ? "GIF" : clip ? "clip" : "picture") + ", full screen", w0: w.word, src: f, zoom: 1.08, mine: true });
+        else out.push({ id: w.id, type: "popup", kind: gif ? "GIF" : clip ? "Clip" : "Picture", what: "Your " + (gif ? "GIF" : clip ? "clip" : "picture"), w0: w.word, src: f, pos: "top-center", ...(gif || clip ? { loop: true } : {}), mine: true });
       } else if (w.self === "words" && SELF_SHAPES[w.shape]) {
         const lines = String(w.text || "").split("\n").map((x) => x.replace(/[\r\t]+/g, " ").trim()).filter(Boolean); if (!lines.length) continue;
         const base = { id: w.id, kind: SELF_SHAPES[w.shape], what: lines.join(" / ").slice(0, 80), w0: w.word, mine: true };
@@ -122,6 +125,7 @@
       if (g.w1 != null && !P.removed(g.w1)) endSrc = W[g.w1].e;
       else { let k = a; while (k < W.length - 1 && !/[.,!?;:]$/.test(W[k].text) && W[k + 1].s - W[k].e < 0.35 && P.toCut(W[k].e) - P.toCut(W[a].s) < 4) k++; endSrc = W[k].e; }
       let start = P.toCut(W[a].s), end = Math.min(Math.max(start + 1, P.toCut(endSrc) + 0.15), P.cutDur);
+      if (g.type === "cutaway" && g.w1 == null) end = Math.min(start + 2, P.cutDur);   // 0.52.0: a cutaway holds 2 s unless it has an end word or was dragged longer
       // Added by By Mel Ross (0.44.0): a graphic dragged on the new Edit page. "shift" moves it in time from where its word
       // puts it (so it still follows the word when cuts change), "len" sets how long it stays, and "xy" is where it sits
       // on the 1080x1920 frame: the centre for a popup or sticker, the top edge for the kinds that only move up and down.

@@ -244,4 +244,9 @@ test("a picture or words added on the Scenes tab become graphics in the build, w
   assert.ok(by.wa.start > 0 && by.wb.start > by.wa.start && by.wc.start > by.wb.start, "each starts on its own word, in order"); assert.equal("mine" in by.wa, false);
   assert.deepEqual([by.wb.type, by.wb.title, by.wb.rows], ["card", "three steps", ["plan", "film", "post"]]); assert.deepEqual([by.wc.type, by.wc.text], ["title", "big news"]);
   assert.equal(by.we, undefined); assert.equal(by.wf, undefined);
+  // 0.52.0 (L28): "Full screen" on the Scenes tab writes a cutaway that lasts 2 s, built without Claude
+  const full = c.imp({ wanted: [{ id: "wg", self: "picture", full: true, kind: "photo", files: ["popups/mine.jpg"], ci: 0, word: 2, line: "x" }] });
+  assert.doesNotMatch(full, /GRAPHIC WANTED|PLACE IT/);
+  const cut = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "wg");
+  assert.deepEqual([cut.type, cut.src, cut.zoom, "pos" in cut, "loop" in cut], ["cutaway", "popups/mine.jpg", 1.08, false, false]); assert.ok(Math.abs(cut.end - cut.start - 2) < 0.01, "2 seconds");
 });

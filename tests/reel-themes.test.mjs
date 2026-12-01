@@ -193,3 +193,31 @@ test("My style: a saved caption look replaces the look's caption styling; titles
   assert.equal(build(keep).status, 0); assert.match(html(keep), /class="title" style="[^"]*top:95px/, "safe_top 0 leaves a card where it was put");
   const plain = makeReel({ ...BRAND, theme: "bold" }); assert.equal(build(plain).status, 0); assert.doesNotMatch(html(plain), /:not\(\.cb\)/, "no caption look saved: Bold as it was");
 });
+
+// Added by By Mel Ross (0.52.0, Style Menu L28): the full-screen cutaway.
+test("cutaway: fills the frame, pushes in to its scale, backs the captions, skips zooms inside it, and leaves the reel's length alone", { skip: skipReason }, () => {
+  const caps = [{ start: 0.2, end: 0.9, words: [{ text: "before", t: 0.2 }] }, { start: 1.0, end: 2.4, words: [{ text: "starts", t: 1.0 }, { text: "early", t: 1.8 }] }, { start: 5.2, end: 5.8, words: [{ text: "after", t: 5.2 }] }];   // the 2nd starts before the cutaway and runs into it
+  const edit = { captions: caps, punch: [0.4, 1.6, 2.9], cards: [{ type: "cutaway", src: "shots/a.png", start: 1.2, end: 3.0, zoom: 1.12, focus: [0.25, 0.4] }, { type: "cutaway", src: "shots/b.png", start: 3.1, zoom: "out", in: "fade", out: "fade" }] };
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const withPics = (x) => { fs.mkdirSync(path.join(x.reel, "shots"), { recursive: true }); for (const n of ["a", "b"]) fs.writeFileSync(path.join(x.reel, "shots", n + ".png"), PNG);
+    ff(["-f", "lavfi", "-i", "testsrc2=s=270x480:r=30:d=6", "-f", "lavfi", "-i", "sine=f=220:d=6", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", path.join(x.reel, "master.mp4")]); return x; };   // 6 s, so 2 cutaways fit
+  const c = withPics(makeReel(BRAND, edit)), r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const h = html(c), dur = (x) => Number(/data-duration="([\d.]+)" data-fps/.exec(x)[1]);
+  // 1. the card: in "mid" (over the speaker, under the front graphics and captions), covering the frame, focus applied
+  const mid = /<div id="mid">([\s\S]*?)<\/div>\s*<div id="front">/.exec(h)[1];
+  assert.match(mid, /<div id="k0" class="cutaway" style="position:absolute;inset:0;overflow:hidden;background:#000[^"]*"><img class="cz" src="[^"]+" style="width:100%;height:100%;object-fit:cover;object-position:25% 40%;transform-origin:25% 40%/);
+  assert.match(h, /tl\.set\("#k0",\{autoAlpha:1\},1\.2\);tl\.set\("#k0",\{autoAlpha:0\},3(\.0)?\);/, "a straight cut in and out");
+  // 2. the zoom runs the whole card and ends at the set scale
+  assert.match(h, /tl\.fromTo\("#k0 \.cz",\{scale:1\},\{scale:1\.12,duration:1\.8,ease:"sine\.inOut"\},1\.2\);/);
+  assert.match(h, /tl\.fromTo\("#k1 \.cz",\{scale:1\.08\},\{scale:1,duration:2(\.0)?,ease:"sine\.inOut"\},3\.1\);/, "zoom out, and no end means 2 s");
+  assert.match(h, /tl\.fromTo\("#k1",\{autoAlpha:0\},\{autoAlpha:1,duration:0\.15,ease:"none"\},3\.1\);tl\.to\("#k1",\{autoAlpha:0,duration:0\.15,ease:"none"\},4\.9\d*\);/, "fade is 0.15 s each way");
+  // 3. camera zooms inside a cutaway are skipped; the one before it stays
+  assert.equal((h.match(/tl\.to\("#cam,#trail"/g) || []).length, 1); assert.match(h, /tl\.to\("#cam,#trail",\{[^}]*\},0\.4\)/); assert.match(r.stdout, /2 camera zoom\(s\) that landed inside a cutaway were skipped/);
+  // 4. captions over it get the dark backing; the one before it doesn't
+  assert.match(h, /<div id="c1" class="cap capbg"[^>]*><span class="cb" style="background:rgba\(17,17,17,\.66\)/); assert.doesNotMatch(h, /<div id="c0" class="cap capbg"/); assert.doesNotMatch(h, /<div id="c2" class="cap capbg"/, "a caption after the cutaways is left as it was");
+  const off = withPics(makeReel({ ...BRAND, cutaway_captions: false }, edit)); assert.equal(build(off).status, 0); assert.doesNotMatch(html(off), /class="cap capbg"/, "brand.json can turn the backing off");
+  // 5. the reel's length and its 1 audio track are the same with and without the cutaways
+  const plain = withPics(makeReel(BRAND, { captions: caps, punch: [0.4, 1.6, 2.9], cards: [] })); assert.equal(build(plain).status, 0);
+  assert.equal(dur(h), dur(html(plain))); const aud = (x) => (x.match(/data-has-audio="true"/g) || []).length; assert.equal(aud(h), aud(html(plain)));
+  assert.doesNotMatch(mid, /data-has-audio/, "a cutaway carries no sound of its own");
+});
