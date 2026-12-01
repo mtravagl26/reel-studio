@@ -31,6 +31,23 @@
 #sbok[aria-pressed="true"] { background: var(--sage); }
 #told details { margin-top: 8px; } #told ul { margin: 6px 0 0 18px; padding: 0; font-size: 13px; color: var(--mute); }
 @media (max-width: 560px) { #sbbig { grid-template-columns: minmax(0, 1fr); } #sbbigv { max-width: 220px; } }
+/* 0.51.0: the Scenes tab */
+#scenes { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x proximity; }
+.scn { flex: 0 0 88px; scroll-snap-align: start; background: none; border: 0; padding: 0; font: 12px var(--f-mono); color: var(--mute); text-align: center; cursor: pointer; }
+.scn .fr { position: relative; width: 88px; aspect-ratio: 9 / 16; border: 1.5px solid var(--ink); border-radius: var(--r); overflow: hidden; background: #b9b3a0; display: block; margin-bottom: 3px; }
+.scn .fr canvas { width: 100%; height: 100%; display: block; } .scn[aria-pressed="true"] .fr { outline: 3px solid var(--orange); outline-offset: 1px; }
+.scn .fr .gbox { font-size: 8px; padding: 1px; border-width: 1px; } .scn.off .fr { opacity: .45; }
+.scn em { display: block; font: 600 12px "Libre Franklin", system-ui, sans-serif; font-style: normal; color: var(--ink); }
+.scn .plus { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: rgba(255,254,250,.9); border: 1.5px dashed var(--ink); color: var(--ink); font: 700 18px/24px "Libre Franklin", sans-serif; }
+.who { display: inline-block; font: 600 12px "Libre Franklin", system-ui, sans-serif; padding: 2px 8px; border-radius: var(--r); background: #dfe9cf; border: 1px solid #6E8B3D; color: #3d5220; vertical-align: middle; }
+.who.c { background: #f6e3d6; border-color: #b8582f; color: #7d3413; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; }
+.three button { text-align: left; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); padding: 12px; font: inherit; color: var(--ink); cursor: pointer; min-height: 44px; }
+.three button b { display: block; margin-bottom: 2px; } .three button[aria-pressed="true"] { background: var(--card); box-shadow: 3px 3px 0 var(--orange); }
+.looks[hidden] { display: none !important; }
+#reelonly { margin-top: 10px; border-top: 1.5px solid var(--line); padding-top: 10px; } #reelonly summary { cursor: pointer; font-weight: 600; min-height: 32px; } #reelonly h4 { margin: 12px 0 4px; font-size: 14px; }
+#finetime { margin-top: 16px; border-top: 1.5px solid var(--line); padding-top: 10px; } #finetime summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+#addtext { display: block; width: 100%; min-height: 76px; margin: 6px 0; padding: 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); font: 16px/1.45 "Libre Franklin", -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -57,6 +74,7 @@ button { font: inherit; cursor: pointer; }
 #live { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
 #quickbtn { margin-top: 8px; width: 100%; font-size: 14px; } #pnote.bad { color: var(--bad, #a33a22); }
 #ov { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.gbox.pic { border-color: transparent; background-color: transparent; background-size: contain; background-repeat: no-repeat; background-position: center; }
 .gbox { position: absolute; border: 2px dashed rgba(255,255,255,.9); background: rgba(185,200,165,.38); border-radius: var(--r); display: flex; align-items: flex-start; justify-content: center; font: 700 11px/1.2 inherit; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); padding: 4px; background-size: cover; background-position: top center; }
 .capov { position: absolute; left: 5%; right: 5%; text-align: center; line-height: 1.02; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
 .capov.ed .a { display: block; line-height: .95; }
@@ -175,10 +193,10 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
   <button class="b sm" id="redo" type="button" disabled title="Puts back what Undo took away (Cmd+Shift+Z)">Redo</button>
 </div>
 <div class="tabs" role="tablist" aria-label="Edit your reel">
-  <button class="tab" role="tab" type="button" data-tab="trim" aria-selected="true">Trim<small>what stays, captions</small></button>
-  <button class="tab" role="tab" type="button" data-tab="style" aria-selected="false">Style<small>looks, graphics</small></button>
-  <button class="tab" role="tab" type="button" data-tab="audio" aria-selected="false">Audio<small>effects, music</small></button>
-  <button class="tab" role="tab" type="button" data-tab="wrap" aria-selected="false">Wrap up<small>build, check</small></button>
+  <button class="tab" role="tab" type="button" data-tab="trim" aria-selected="true">1 Cut<small>what stays, fix words</small></button>
+  <button class="tab" role="tab" type="button" data-tab="style" aria-selected="false">2 Scenes<small>what's on screen</small></button>
+  <button class="tab" role="tab" type="button" data-tab="audio" aria-selected="false">3 Sound<small>effects, music</small></button>
+  <button class="tab" role="tab" type="button" data-tab="wrap" aria-selected="false">4 Finish<small>build, watch</small></button>
 </div>
 <div class="wrap">
   <main>
@@ -189,55 +207,40 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <h2 style="margin-top:22px">Captions</h2>
       <p class="lede">Captions follow your cuts. Tap a word to highlight it. <b>edit</b> fixes the wording, ±0.1 moves the start, and <b>merge</b> joins a line to the next one.</p>
       <div id="caps"></div>
-      <div class="next"><span>Your changes save as you go.</span><button class="b pri" type="button" data-next="style">Next: Style</button></div>
+      <div class="next"><span>Your changes save as you go.</span><button class="b pri" type="button" data-next="style">Next: 2 Scenes</button></div>
     </section>
     <section data-p="style" hidden>
-      <h2>Your style</h2>
-      <p class="lede" id="styleline">Your look, colors and captions come from My style. You set them once, for every reel.</p>
-      <p><a class="b" id="mystylelink" href="/my-style" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Change my style</a> <button class="b" id="styleback" type="button" hidden>Use my style on this reel</button></p>
+      <h2>Your scenes</h2>
+      <p class="hint" id="styleline">Your look, colors and captions come from My style. You set them once, for every reel.</p>
+      <p><a class="b sm" id="mystylelink" href="/my-style" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Change my style</a> <button class="b sm" id="styleback" type="button" hidden>Use my style on this reel</button></p>
+      <p class="lede">Your reel from start to end. Each picture is 1 stretch of it, and shows what's on screen there. Tap one to change it.</p>
+      <div id="scenes" role="list" aria-label="Your reel, scene by scene"></div>
+      <div id="gdetail"></div>
+      <details id="finetime">
+        <summary>Fine timing: drag a graphic along the reel</summary>
+        <div class="tlrow" style="justify-content:flex-start"><span class="amt" id="tlzoom" role="radiogroup" aria-label="Zoom the line"></span></div>
+        <div class="tlwrap" id="tlwrap"><div class="tl" id="tl" aria-label="Your reel, start to end, with its graphics"></div></div>
+        <p class="hint">Drag a block to change when it shows. Drag its right edge to change how long it stays.</p>
+        <div class="tlrow"><span class="hint">How many graphics Claude adds when it makes a draft:</span><span class="amt" id="amount" role="radiogroup" aria-label="How many graphics"></span></div>
+      </details>
+      <details id="reelonly">
+        <summary>Only this reel: different colors or captions</summary>
+        <p class="hint">Your style sets these for every reel. Change one here and it changes for this reel only.</p>
       <div class="looks" id="looks" role="radiogroup" aria-label="Look for this reel" hidden></div>
       <h3>Colors</h3>
       <div class="swatches" id="swatches"></div>
       <p class="hint" id="colornote"></p>
-    </section>
-    <section data-p="style" hidden>
-      <h2>Captions</h2>
-      <h3>How the words light up</h3>
+        <h3>Captions</h3>
+      <h4>How the words light up</h4>
       <div class="seg" id="capmodes" role="radiogroup" aria-label="How the words light up"></div>
       <p class="hint" id="capmodenote"></p>
-      <h3>Where they sit</h3>
+      <h4>Where they sit</h4>
       <div class="seg" id="caplay" role="radiogroup" aria-label="Where captions sit"></div>
-      <h3>Size and colors</h3>
+      <h4>Size and colors</h4>
       <div class="swatches" id="capstyle"></div>
       <p class="hint" id="capnote"></p>
-    </section>
-    <section data-p="style" hidden>
-      <h2>Graphics on your reel</h2>
-      <p class="lede">Each block is a graphic, placed where it shows in your reel. Tap one to see it in the preview and change it.</p>
-      <div class="tlrow" style="justify-content:flex-start"><span class="amt" id="tlzoom" role="radiogroup" aria-label="Zoom the line"></span></div>
-      <div class="tlwrap" id="tlwrap"><div class="tl" id="tl" aria-label="Your reel, start to end, with its graphics"></div></div>
-      <p class="hint">Drag a block to change when it shows. Drag its right edge to change how long it stays. On the video, drag the dashed outline to move it.</p>
-      <div class="tlrow"><button class="b" id="addg" type="button">Add a graphic at this moment</button>
-        <span class="amt" id="amount" role="radiogroup" aria-label="How many graphics"></span></div>
-      <form id="addform" class="gd" hidden>
-        <h3 id="addtitle">Add a graphic</h3>
-        <label>What kind<select id="addkind"></select></label>
-        <p class="hint" id="addhint"></p>
-        <p class="hint"><button class="b sm" type="button" id="addlook">Pick a look from the lookbook</button> <span id="addlookname"></span></p>
-        <label>What it should say or show<input type="text" id="addnote" maxlength="300" placeholder="For example: the 3 steps as a list"></label>
-        <p class="hint">Claude makes it at your next build from your chat. It shows on the line above as a dashed block until then.</p>
-        <div class="next"><button class="b" type="button" id="addcancel">Cancel</button><button class="b pri" type="submit">Add it</button></div>
-      </form>
-      <div id="gdetail"></div>
-      <div class="gd" id="lookbook" hidden>
-        <h3 id="lbtitle">Lookbook</h3>
-        <p class="hint" id="lbnote"></p>
-        <div class="seg" id="lbgroups" role="radiogroup" aria-label="Kind of look"></div>
-        <div class="lbgrid" id="lbgrid"></div>
-        <div id="lbstill"></div>
-        <div class="next"><button class="b" type="button" id="lbclose">Close</button><span></span></div>
-      </div>
-      <div class="next"><span></span><button class="b pri" type="button" data-next="audio">Next: Audio</button></div>
+      </details>
+      <div class="next"><span></span><button class="b pri" type="button" data-next="audio">Next: 3 Sound</button></div>
     </section>
     <section data-p="audio" hidden>
       <h2>Sound effects</h2>
@@ -260,7 +263,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <h3>Color</h3>
       <p class="hint">One frame, before and after your brand's color change.</p>
       <div class="pair" id="colorpair"></div>
-      <div class="next"><span></span><button class="b pri" type="button" data-next="wrap">Next: Wrap up</button></div>
+      <div class="next"><span></span><button class="b pri" type="button" data-next="wrap">Next: 4 Finish</button></div>
     </section>
     <section data-p="wrap" hidden>
       <h2>Wrap up</h2>

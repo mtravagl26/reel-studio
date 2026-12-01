@@ -89,10 +89,31 @@
     const TALL = { tag: 110, cta: 130, quote: 300, note: 360, arctitle: 520 };
     return r([90, num(g.y, TOP[g.type] ?? 200), 900, TALL[g.type] ?? 420]);
   }
+  // Added by By Mel Ross (0.51.0, the Scenes tab): graphics the person added themselves that the build can make without
+  // Claude. A "wanted" entry with "self": "picture" (1 picture, GIF or clip of theirs) or "self": "words" (their words in
+  // 1 of 5 shapes) becomes a graphic here, anchored to its word like any other, so the page and the build treat it alike.
+  const SELF_SHAPES = { title: "Headline", tag: "Label", note: "Note", quote: "Quote box", list: "List" };
+  function selfMade(reel, d) {
+    const out = [], n = (reel.words || []).length;
+    for (const w of Array.isArray(d.wanted) ? d.wanted : []) {
+      if (!w || w.done || !w.self || typeof w.id !== "string" || !Number.isInteger(w.word) || w.word < 0 || w.word >= n) continue;
+      if (w.self === "picture") {
+        const f = (Array.isArray(w.files) ? w.files : []).find((x) => typeof x === "string" && /^popups\/[\w.\- ]+$/.test(x)); if (!f) continue;
+        const clip = /\.(mp4|mov|m4v|webm)$/i.test(f), gif = /\.gif$/i.test(f);
+        out.push({ id: w.id, type: "popup", kind: gif ? "GIF" : clip ? "Clip" : "Picture", what: "Your " + (gif ? "GIF" : clip ? "clip" : "picture"), w0: w.word, src: f, pos: "top-center", ...(gif || clip ? { loop: true } : {}), mine: true });
+      } else if (w.self === "words" && SELF_SHAPES[w.shape]) {
+        const lines = String(w.text || "").split("\n").map((x) => x.replace(/[\r\t]+/g, " ").trim()).filter(Boolean); if (!lines.length) continue;
+        const base = { id: w.id, kind: SELF_SHAPES[w.shape], what: lines.join(" / ").slice(0, 80), w0: w.word, mine: true };
+        if (w.shape === "list") out.push({ ...base, type: "card", title: lines[0].slice(0, 80), rows: lines.slice(1, 7).map((x) => x.slice(0, 40)) });
+        else out.push({ ...base, type: w.shape, text: lines.join(w.shape === "title" || w.shape === "quote" ? " / " : " ").slice(0, 80) });
+      }
+    }
+    return out;
+  }
   // graphics anchored to source words -> cut-time windows; a card ends with its phrase unless endWord is set
   function graphics(reel, d, P) {
     const W = reel.words, firstKeptFrom = i => { for (let k = i; k < W.length; k++) if (!P.removed(k)) return k; return null; };
-    return reel.board.map(g0 => {
+    return reel.board.concat(selfMade(reel, d)).map(g0 => {
       const g = Array.isArray(g0.place) && g0.place.length === 4 ? g0 : { ...g0, place: guessPlace(g0), guessed: true };
       const state = ((d.board || {})[g.id] || {}).state || "k";
       const a = firstKeptFrom(g.w0);

@@ -60,7 +60,7 @@ try {
 
   await open("/studio");
   await until(`document.querySelectorAll("#tx .w").length === 6 && document.querySelectorAll("#caps .caprow").length > 0`, "the words and captions");
-  assert.deepEqual(await js(`[...document.querySelectorAll(".tab")].map((b) => b.firstChild.textContent)`), ["Trim", "Style", "Audio", "Wrap up"]);
+  assert.deepEqual(await js(`[...document.querySelectorAll(".tab")].map((b) => b.firstChild.textContent)`), ["1 Cut", "2 Scenes", "3 Sound", "4 Finish"]);
   assert.match(await js(`document.querySelector("#reelname").textContent`), /Studio test reel/);
   assert.match(await js(`getComputedStyle(document.querySelector("h2")).fontFamily`), /Instrument Serif/);
   assert.equal(await js(`document.querySelector("#player").getBoundingClientRect().left < document.querySelector("#tx").getBoundingClientRect().left`), true, "the preview sits left of the words");
@@ -123,6 +123,7 @@ try {
   assert.equal(JSON.stringify(saved().highlight), mine, "the caption choices are untouched by the look picked above");
   assert.equal(saved().capmode, "spoken"); assert.match(await js(`document.querySelector("#capnote").textContent`), /They stay as you set them/);
   await click('.lookcard[data-look="bold"]'); await waitSaved((d) => d.theme === "bold", "back to Bold");
+  await js(`document.querySelector("#finetime").open = true`); await until(`document.querySelectorAll("#tl .tlb").length === 1 && document.querySelector("#tl").getBoundingClientRect().width > 100`, "the fine-timing line, opened");
   assert.equal(await js(`document.querySelectorAll("#tl .tlb").length`), 1, "the fixture's 1 graphic is on the line");
   await click("#tl .tlb"); await until(`!!document.querySelector('#gdetail .gd [data-state="d"]')`, "the graphic's card");
   assert.equal(await js(`document.querySelector("#tl .tlb").getAttribute("aria-pressed")`), "true");
@@ -153,17 +154,6 @@ try {
   await click('#gdetail [data-size="Bigger"]'); await waitSaved((d) => d.board?.g1?.scale === 1.15, "the bigger size");
   await until(`parseFloat(document.querySelector("#gsel").style.width) > ${w0} + 0.5`, "the outline grown");
   await click('#gdetail [data-size="As planned"]'); await waitSaved((d) => d.board?.g1 && !("scale" in d.board.g1), "the planned size again");
-  // the lookbook: every built look, by kind, opened from a graphic's card; picking one asks Claude for the swap by id
-  await click("#gdetail [data-swaplook]");
-  await until(`!document.querySelector("#lookbook").hidden && document.querySelectorAll("#lbgrid .lbcard").length > 5`, "the lookbook with its looks");
-  assert.ok((await js(`document.querySelectorAll("#lbgroups button").length`)) >= 2, "looks are grouped by kind");
-  assert.equal(await js(`[...document.querySelectorAll("#lbgroups button")].some((b) => /^Captions/.test(b.textContent))`), false, "no caption looks in the box that swaps a graphic");
-  await until(`[...document.querySelectorAll("#lbgrid img.lbthumb")].some((i) => i.complete && i.naturalWidth > 100)`, "a small picture on the look cards");
-  assert.doesNotMatch(await js(`document.querySelector("#lbgrid").textContent`), /card type|brand\.json|her eyes|CALMA/, "look descriptions are in plain, generic words");
-  const lookId = await js(`document.querySelector("#lbgrid .lbcard").dataset.look`);
-  await click("#lbgrid .lbcard [data-use]");
-  await waitSaved((d) => d.board?.g1?.look === lookId && d.board.g1.state === "c" && d.board.g1.note.includes(lookId), "the look asked for on this graphic");
-  assert.equal(await js(`document.querySelector("#lookbook").hidden`), true);
   // GIPHY search lives on a graphic's card now: off until a key is saved, with the warning shown first
   await click('#gdetail [data-state="c"]'); await until(`!!document.querySelector("#gdetail [data-giphy]")`, "the GIPHY button on the card");
   assert.equal(await js(`document.querySelector("#gdetail [data-giphy]").textContent`), "Search online");
@@ -171,10 +161,29 @@ try {
   await until(`/Off until you turn it on\..*GIPHY's rules say apps should not store copies/s.test(document.querySelector("#gdetail .giphy")?.textContent || "")`, "the GIPHY warning before any key");
   assert.match(await js(`document.querySelector("#gdetail .giphy-mark").textContent`), /Powered By\s+GIPHY/);
   await click('#gdetail [data-state="k"]');
-  await click("#addg"); await until(`!document.querySelector("#addform").hidden`, "the add form");
-  await js(`(() => { document.querySelector("#addnote").value = "the 3 steps"; document.querySelector("#addform").requestSubmit(); })()`);
-  await waitSaved((d) => (d.wanted || []).length === 1 && d.wanted[0].note === "the 3 steps", "the graphic asked for");
+  assert.equal(await js(`getComputedStyle(document.querySelector("#looks")).display`), "none", "0.51.0: the old look grid is really hidden (in 0.50.0 its own styling kept it on screen)");
+  assert.ok(await js(`document.querySelector("#scenes").getBoundingClientRect().top < document.querySelector("#reelonly").getBoundingClientRect().top`), "scenes come first; this-reel-only colors and captions are folded under them");
+  // 0.51.0: the Scenes strip. A "Just you" scene offers 3 ways to add; words build from the button, a description goes to Claude
+  await until(`document.querySelectorAll("#scenes .scn").length >= 2 && !!document.querySelector('#scenes .scn[data-scene^="you@"]')`, "the scene strip, with a Just you scene");
+  assert.equal(await js(`!!document.querySelector("#lookbook") || !!document.querySelector("#addform") || !!document.querySelector("#addg")`), false, "no catalog and no old add form on this tab");
+  await click('#scenes .scn[data-scene^="you@"]');
+  await until(`document.querySelectorAll("#gdetail .three button").length === 3`, "the 3 ways to add");
+  assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail .three .who")].map((x) => x.textContent)`), ["Builds from the button", "Builds from the button", "Needs Claude"]);
+  await click('#gdetail [data-add="words"]');
+  await js(`(() => { document.querySelector("#addtext").value = "three steps\\nplan\\nfilm\\npost"; document.querySelector('#gdetail [data-shape="list"]').click(); document.querySelector("#gdetail [data-addgo]").click(); })()`);
+  await waitSaved((d) => (d.wanted || []).length === 1 && d.wanted[0].self === "words" && d.wanted[0].shape === "list" && Number.isInteger(d.wanted[0].word), "the list added, anchored to its word");
+  const mineId = await js(`(async () => (await (await window.claude.use("db")).doc("review/current").get()).data().wanted[0].id)()`);
+  await until(`!!document.querySelector('#scenes .scn[data-scene="${mineId}"]') && /List/.test(document.querySelector('#scenes .scn[data-scene="${mineId}"] em').textContent)`, "the new list is a scene of its own");
+  await until(`document.querySelector("#gdetail .gd")?.dataset.g === "${mineId}" && !!document.querySelector("#gdetail [data-takeout]")`, "its card, with a way to take it out");
+  await click('#scenes .scn[data-scene^="you@"]'); await click('#gdetail [data-add="claude"]');
+  await js(`(() => { document.querySelector("#addask").value = "the 3 steps"; document.querySelector("#gdetail [data-addgo]").click(); })()`);
+  await waitSaved((d) => (d.wanted || []).length === 2 && d.wanted.some((w) => !w.self && w.note === "the 3 steps"), "the graphic asked of Claude");
+  await js(`document.querySelector("#finetime").open = true`);
   await until(`document.querySelectorAll("#tl .tlb.w").length === 1`, "the asked-for graphic on the line, dashed");
+  // captions for 1 scene: Top moves that scene's caption lines only
+  await click('#scenes .scn[data-scene="g1"]'); await until(`!!document.querySelector('#gdetail [data-cappos="top"]')`, "the caption choice on a scene");
+  await click('#gdetail [data-cappos="top"]'); await waitSaved((d) => Array.isArray(d.captions) && d.captions.some((c) => c.pos === "top") && !d.captions.every((c) => c.pos === "top"), "captions moved for that scene only");
+  await click('#gdetail [data-cappos=""]'); await waitSaved((d) => !d.captions.some((c) => c.pos), "captions back where the style puts them");
   await click('#amount [data-amt="few"]'); await waitSaved((d) => d.amount === "few", "how many graphics");
   await click("#undo"); await waitSaved((d) => d.amount == null, "Undo on the Style tab");
   await click('[data-p="style"] [data-next]');

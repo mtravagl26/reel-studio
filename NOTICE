@@ -365,3 +365,11 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   look, drawn on the stand-in figure by make_look_thumbs.py --themes (review/my-style.html, review/editor-server.mjs,
   review/studio.html, review/studio.js, scripts/theme.py, scripts/build_reel.py, scripts/make_look_thumbs.py,
   assets/style-menu.json, assets/theme-thumbs, assets/look-thumbs; tests).
+- The Scenes tab (0.51.0): the reel's tabs are 1 Cut, 2 Scenes, 3 Sound, 4 Finish. Scenes shows the reel as a row of
+  scenes, each a frame of the clip with its graphic laid on it; stretches of only talking are "Just you" scenes. A
+  graphic's scene opens its card. A "Just you" scene offers 3 ways to add: a picture, GIF or clip, or words in 1 of 5
+  shapes, both built without Claude (review/core.js selfMade turns them into graphics anchored to a word), or a
+  description for Claude. Captions can be moved for 1 scene. A picture or GIF just picked shows in the preview at once,
+  over a built or live preview too. The lookbook and the old add form are gone from this tab; the timeline is under
+  "Fine timing", and colors and captions for 1 reel under "Only this reel". The look grid, left on screen in 0.50.0 by
+  its own styling, is now hidden (review/studio.html, review/studio.js, review/core.js, scripts/review_sync.py; tests).
