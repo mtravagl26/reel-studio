@@ -13,7 +13,7 @@ const IDS = Object.keys(menu.looks);   // the menu decides which IDs exist (60 l
 
 // ------------------------------------------------------------------------------------------------------ the menu itself
 test("style menu: every ID is in the JSON and in the Markdown table, with a known status", () => {
-  assert.equal(IDS.length, 63);   // 0.31.0: L25, the Roundup layout; 0.48.0: C17, C18
+  assert.equal(IDS.length, 65);   // 0.31.0: L25, the Roundup layout; 0.48.0: C17, C18; 0.49.0: L26, L27
   for (const id of IDS) assert.match(id, /^[HCL]\d+$/, `${id} is a hook, caption or layout ID`);
   const md = read("references", "style-menu.md");
   for (const id of IDS) {
@@ -265,6 +265,7 @@ test("every usable look's recipe builds, alone, with its own caption settings an
     const cards = (r.cards || (r.card ? [r.card] : [])).map((c0) => {
       const c = { ...c0, start: 0.3, end: 3.4 };
       if (c.type === "polaroids") c.src = Array.from({ length: r.needs_photos || 3 }, (_, j) => `shots/${"abc"[j % 3]}.png`);
+      else if (c.type === "stickers") c.items = [{ src: "shots/a.png", word: "line" }, { src: "shots/b.png", x: 540, y: 800 }, { src: "shots/c.png" }];
       else if (["popup", "sticker"].includes(c.type)) c.src = `shots/${"abc"[k++ % 3]}.png`;
       else if (c.type === "page" && r.needs_photos) c.bg = "shots/a.png";
       return c;
@@ -282,6 +283,12 @@ test("every usable look's recipe builds, alone, with its own caption settings an
   assert.match(got.H15, /font-style:italic/); assert.doesNotMatch(got.H15.match(/class="tl" style="[^"]*"/)[0], /text-stroke/, "serif lines carry no outline");
   assert.match(got.C6, /class="cap capbg"[\s\S]*?<span class="cb" style="background:#FFFFFF/); assert.match(got.C10, /class="cb" style="background:rgba\(0,0,0,\.62\)/);
   assert.match(got.C9, /class="acc" style="[^"]*font-style:italic/);
+  // 0.49.0: L26 puts 3 stickers around the face (1 asked for on the face is moved off it) with sparkles; L27 slides a row of stills
+  assert.equal((got.L26.match(/class="stk"/g) || []).length, 3); assert.equal((got.L26.match(/class="stkstar"/g) || []).length, 3);
+  assert.doesNotMatch(got.L26, /id="k0s1" class="stk" style="position:absolute;left:4\d\dpx/, "the sticker asked for at x 540 is not left on the face");
+  assert.match(got.L26, /tl\.fromTo\("#k0s0",\{autoAlpha:0,scale:0\.8,rotation:-7\},\{autoAlpha:1,scale:1,rotation:-7,duration:0\.18,ease:"back\.out\(2\)"\},1(\.0)?\);/, "the first sticker pops in on its word, at 1.0 s");
+  assert.match(got.L27, /class="strip"[\s\S]*class="striprow"/); assert.ok((got.L27.match(/_strip\d\.jpg/g) || []).length >= 5, "5 frames from the reel itself");
+  assert.match(got.L27, /tl\.fromTo\("#k0 \.striprow",\{x:0\},\{x:-\d+,duration:[\d.]+,ease:"none"\}/);
   // 0.48.0: C17 colors the closing ? of the title and draws the arrow on; C18 stacks handwritten words and writes each one on
   assert.match(got.C17, /class="tl"[^>]*>Wait<span class="ch1" style="color:#B9C8A5">\?<\/span>/); assert.match(got.C17, /<svg id="k1" class="arrow"[\s\S]*class="shaft" pathLength="1"/);
   assert.match(got.C17, /tl\.fromTo\("#k1 \.shaft",\{strokeDashoffset:1\},\{strokeDashoffset:0,duration:0\.4/);

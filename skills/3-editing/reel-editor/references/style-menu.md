@@ -29,6 +29,8 @@ Defaults for every look: sage palette (`#B9C8A5` highlight, a deeper sage `SAGE_
 | L9 | Photo sticker beside your face | built | card `popup` with `caption` (below) |
 | L24 | Taped note (was L10 before the 58-look menu) | built | card `note`; uses the material kit's paper and tape when one is on (`references/material-kits.md`) |
 | L25 | Roundup: chapters that cut between looks | built (0.31.0) | one `roundup` card: plain chapter cards with each item's name in serif, then talking to camera, a split screen (L11) or a slide with a face inset (L1). See `references/roundup.md` |
+| L26 | Cut-out object stickers around the face | built | card: `{"type": "stickers", "items": [{"src", "x", "y", "size", "tilt", "word"}], "stars": true}`. Needs 2 or more of your own pictures. Background removal needs a Mac (macOS 14 or later); elsewhere the pictures show in a white sticker border (0.49.0) |
+| L27 | Clip strip across the top | built | card: `{"type": "strip", "clips": [...], "y": 120, "speed": 60}`. With no clips, 5 frames of the reel itself (0.49.0) |
 
 ### Not built yet (do not offer)
 

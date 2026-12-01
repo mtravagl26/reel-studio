@@ -74,3 +74,10 @@ Added by By Mel Ross (0.7.0).
 **Edge check, shot by shot.** Before a card is layered, `cutout.py check` looks at the matte for that stretch: the speaker must fill a plausible share of the frame, the matte must not jump or flicker, and its edges must be clean rather than mushy. If a shot fails, that card is drawn as a plain overlay in front, and the build prints which shot and why (`note: card 1 at 13.0s (tag): not layered behind the speaker (...)`). Tell them when that happens.
 
 Render time: the speaker layer is a transparent WebM (`cutout/person.webm`, VP9 with alpha) that HyperFrames draws above the behind graphics; a 20 s reel renders in about a minute.
+
+## Stickers and the clip strip (0.49.0, Style Menu L26 and L27)
+
+`stickers` puts 3 to 6 of the person's pictures around the head and shoulders. Each picture is cut out of its background by `cutout.object_cutout()` (Apple Vision, `scripts/sticker_cutout.swift`, macOS 14 or later, cached by the picture's hash in `~/reels/cache/stickers`). A picture that is already see-through is used as it is. On any other computer, or when no object is found, the picture shows whole inside a white sticker border and the build log says how many did. Placement uses the head box from the speaker cutout when there is one, and a usual talking-head position when there isn't. A sticker that would sit on the face is moved to the nearer side, and one on the captions is lifted above them; the build log names each picture it moved.
+
+`strip` takes a still from each clip, or 5 frames of the reel itself when it is given fewer than 2, and slides the row at `speed` px a second. It adds no time to the reel.
+

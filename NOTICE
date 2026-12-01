@@ -343,3 +343,12 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   scripts/make_look_thumbs.py on the stand-in figure. Written from a plain description of each look; no footage, text,
   code or images from any reel were copied (scripts/build_reel.py, assets/style-menu.json, references/style-menu.md,
   SKILL.md, assets/look-thumbs/C17.jpg, C18.jpg; tests/reel-style-menu.test.mjs, tests/reel-themes.test.mjs).
+- 2 layout looks (0.49.0): L26 "Cut-out object stickers around the face" (a new "stickers" card; backgrounds are removed
+  on a Mac with Apple Vision through scripts/sticker_cutout.swift and cutout.object_cutout(), cached by the picture's
+  hash; on other computers each picture shows in a white sticker border and the build says so; stickers are kept off
+  the face and the captions) and L27 "Clip strip across the top" (a new "strip" card: stills from the clips given, or 5
+  frames of the reel itself, sliding right to left). Both are in assets/style-menu.json with a lookbook picture drawn
+  on the stand-in figure. Written from a plain description of each look; no footage, text, code or images from any
+  reel were copied. sticker_cutout.swift was written here and has not been compiled on a Mac yet
+  (scripts/build_reel.py, scripts/cutout.py, scripts/sticker_cutout.swift, scripts/storyboard.py,
+  assets/style-menu.json, references/style-menu.md, references/look-and-layers.md, SKILL.md; tests).

@@ -199,6 +199,8 @@ for name, ids in options:
             if srcs:
                 if card["type"] == "polaroids":
                     card["src"] = srcs
+                elif card["type"] == "stickers":  # 0.49.0 (L26): every stand-in picture becomes a sticker
+                    card["items"] = [{"src": x} for x in srcs]
                 elif card["type"] in ("popup", "sticker", "image", "shot"):
                     card["src"] = srcs.pop(0) if len(srcs) > 1 else srcs[0]
                 elif card["type"] == "page" and card.get("bg") != "blur":

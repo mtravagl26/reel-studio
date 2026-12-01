@@ -69,6 +69,43 @@ def matte_tool():
     return out
 
 
+def sticker_tool():
+    """Added by By Mel Ross (0.49.0, Style Menu L26). Compile sticker_cutout.swift once and return the binary, or None (not a
+    Mac, no Swift compiler, or it did not compile)."""
+    if os.environ.get("REEL_NO_CUTOUT") or sys.platform != "darwin" or not shutil.which("swiftc"):
+        return None
+    src = HERE / "sticker_cutout.swift"
+    out = Path.home() / "Library/Caches/reel-editor/sticker-cutout"
+    if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run(["swiftc", "-O", str(src), "-o", str(out)], capture_output=True, text=True)
+        if r.returncode:
+            print("could not compile the sticker tool:\n" + r.stderr[-600:], file=sys.stderr)
+            return None
+    return out
+
+
+def object_cutout(picture, cache):
+    """Added by By Mel Ross (0.49.0, Style Menu L26). The main object of a still picture on a transparent background, as a PNG
+    kept in `cache` under the picture's own hash, so each picture is cut once. Returns the PNG's path, or None when this
+    computer can't do it (background removal needs a Mac with macOS 14 or later) or no object was found."""
+    picture, cache = Path(picture), Path(cache)
+    out = cache / f"{key_of(picture)}.png"
+    if out.exists() and out.stat().st_size > 0:
+        return out
+    tool = sticker_tool()
+    if not tool:
+        return None
+    cache.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".part.png")
+    r = subprocess.run([str(tool), str(picture), str(tmp)], capture_output=True, text=True)
+    if r.returncode or not tmp.exists() or tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        return None
+    tmp.replace(out)
+    return out
+
+
 # the matte clean-up, in ffmpeg: tighten the edge (removes the halo), 1 px feather, steady across 3 frames, optional boxes
 def clean_filter(boxes=None):
     f = [
