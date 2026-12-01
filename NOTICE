@@ -381,3 +381,11 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   (scripts/build_reel.py, scripts/storyboard.py, review/core.js, review/studio.js, review/studio.html,
   review/style-menu.html, assets/style-menu.json, assets/look-thumbs/L28.jpg, references/style-menu.md,
   references/look-and-layers.md, SKILL.md; tests).
+- 5 fixes from a read-through of the code (0.52.1). How captions highlight is now part of the build fingerprint, so
+  changing it marks the build as out of date and redraws the live preview. A picture or words the person added on the
+  Scenes tab stay in the reel when `review_sync.py wanted-done <reel> all` runs (it used to mark them done, and they
+  left the reel; ones already marked come back). A picture set to the top starts at "safe_top" (240) on the build, the
+  Edit page and Touch-ups, clear of Instagram's top bar; it sat at 150. The page no longer loads its own earlier save
+  over newer choices when a 2-second check and a save overlap. A save that fails is tried again every 4 seconds, and
+  Build my reel stops with a message while one is failing (review/core.js, review/studio.js, review/editor-core.mjs,
+  scripts/build_reel.py, scripts/review_sync.py; tests).

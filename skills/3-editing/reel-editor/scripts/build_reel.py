@@ -1327,6 +1327,10 @@ for i, c in enumerate(edit.get("cards", [])):
         framed = c.get("frame", Path(str(c["src"])).suffix.lower() in (".jpg", ".jpeg", ".heic", ".heif"))
         pos = c.get("pos") or "center"
         top0 = 110 if c.get("caption") else 150
+        # 0.52.1: a picture set to the top sat with its top edge at 150, under Instagram's top bar (220 px). It now starts
+        # at "safe_top" like titles do. "safe": false on the card, or "safe_top": 0 in brand.json, keeps the old spot.
+        if SAFE_TOP and c.get("safe") is not False:
+            top0 = max(top0, SAFE_TOP)
         mx = 60
         if pos in ("side-left", "side-right"):
             left, top = (W // 2 - 12 - pw if pos == "side-left" else W // 2 + 12), (H - ph) // 2

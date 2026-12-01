@@ -204,7 +204,7 @@ test("a popup can be a video clip: a silent 30 fps window that starts where aske
   const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr);
   const h = html(c);
   assert.match(h, /class="pop vclip" style="left:320px;top:483px;width:440px;height:953px"><video id="k0v" src="img\/0_screen\.mp4" muted playsinline data-start="0\.5" data-duration="3\.0"/, "0.16.0: in the middle, 440 wide by default");
-  assert.match(h, /class="pop vclip" style="left:720px;top:150px;width:300px/);
+  assert.match(h, /class="pop vclip" style="left:720px;top:240px;width:300px/);
   assert.doesNotMatch(h, /class="pop clip"/, "the name clip belongs to HyperFrames' own timed elements, which are never hidden at the start");
   for (const f of ["0_screen.mp4", "1_screen.mp4"]) {
     const info = run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,r_frame_rate:format=duration", "-of", "csv=p=0", path.join(c.reel, "proj", "img", f)]).stdout.trim().split("\n");
@@ -244,7 +244,7 @@ test("one picture popup sits in the middle, two at the same time sit side by sid
   assert.match(h, /id="k0" class="pop" style="left:360px;top:870px;width:360px;height:180px"/, "alone: the middle of the screen");
   assert.match(h, /id="k1" class="pop" style="left:28px;top:835px;width:500px;height:250px"/, "left of the pair, held to 500 wide");
   assert.match(h, /id="k2" class="pop" style="left:552px;top:870px;width:360px;height:180px"/, "right of the pair");
-  assert.match(h, /id="k3" class="pop" style="left:660px;top:150px;width:360px;height:180px"/, "a chosen place is not moved");
+  assert.match(h, /id="k3" class="pop" style="left:660px;top:240px;width:360px;height:180px"/, "a chosen place is not moved");
 });
 
 // audit 3: values a person or an assistant can leave in edit.json by hand must not crash a build.

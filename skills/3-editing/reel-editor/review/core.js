@@ -83,7 +83,7 @@
     if (g.type === "popup" || g.type === "sticker") {
       const w = Math.max(80, Math.min(900, num(g.size, g.type === "sticker" ? 260 : 360))), h = w;
       if (typeof g.x === "number" && typeof g.y === "number") return r([g.x - w / 2, g.y - h / 2, w, h]);
-      const POS = { "top-left": [60, 150], "top-center": [(1080 - w) / 2, 150], "top-right": [1020 - w, 150], "middle-left": [60, (1920 - h) / 2 - 260], "middle-right": [1020 - w, (1920 - h) / 2 - 260], center: [(1080 - w) / 2, (1920 - h) / 2] };
+      const POS = { "top-left": [60, 240], "top-center": [(1080 - w) / 2, 240], "top-right": [1020 - w, 240], "middle-left": [60, (1920 - h) / 2 - 260], "middle-right": [1020 - w, (1920 - h) / 2 - 260], center: [(1080 - w) / 2, (1920 - h) / 2] };
       return r([...(POS[g.pos] || POS.center), w, h]);
     }
     const TOP = { title: 200, arctitle: 160, tag: 130, quote: 180, note: 210, cta: 1360, card: 1000, xlist: 1050, stat: 1080, tiles: 1050, columns: 1000, chips: 1000 };
@@ -93,11 +93,13 @@
   // Added by By Mel Ross (0.51.0, the Scenes tab): graphics the person added themselves that the build can make without
   // Claude. A "wanted" entry with "self": "picture" (1 picture, GIF or clip of theirs) or "self": "words" (their words in
   // 1 of 5 shapes) becomes a graphic here, anchored to its word like any other, so the page and the build treat it alike.
+  // 0.52.1: "done" is for graphics Claude was asked to make. One the person added themselves stays in the reel whatever
+  // "done" says: `wanted-done all` used to mark these too, and they vanished.
   const SELF_SHAPES = { title: "Headline", tag: "Label", note: "Note", quote: "Quote box", list: "List" };
   function selfMade(reel, d) {
     const out = [], n = (reel.words || []).length;
     for (const w of Array.isArray(d.wanted) ? d.wanted : []) {
-      if (!w || w.done || !w.self || typeof w.id !== "string" || !Number.isInteger(w.word) || w.word < 0 || w.word >= n) continue;
+      if (!w || !w.self || typeof w.id !== "string" || !Number.isInteger(w.word) || w.word < 0 || w.word >= n) continue;
       if (w.self === "picture") {
         const f = (Array.isArray(w.files) ? w.files : []).find((x) => typeof x === "string" && /^popups\/[\w.\- ]+$/.test(x)); if (!f) continue;
         const clip = /\.(mp4|mov|m4v|webm)$/i.test(f), gif = /\.gif$/i.test(f);
@@ -156,6 +158,7 @@
     if (d.sfxAll) parts.push(d.sfxAll);   // 0.19.0: sound effects switched on or off for this reel   // Added by By Mel Ross (0.16.0): this reel's own colors change the render too (only added when set)
     if ((d.wanted && d.wanted.length) || d.amount) parts.push(d.wanted || [], d.amount || null);   // Added by By Mel Ross (0.10.1): graphics asked for on the page; only added when present, so older fingerprints still match   // Added by By Mel Ross (0.9.0): a theme picked on the page changes the render too (only added when one is picked, so older fingerprints still match)
     if (d.sfxPick && Object.keys(d.sfxPick).length) parts.push(d.sfxPick);   // Added by By Mel Ross (0.42.0): a sound swapped for another on the Audio tab
+    if (d.capmode) parts.push({ capmode: d.capmode });   // 0.52.1: how captions highlight changes the render too (only added when set, so older fingerprints still match)
     const s = JSON.stringify(parts);
     let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return (h >>> 0).toString(36);

@@ -127,9 +127,9 @@ test("ids are added once and popup boxes match the build's arithmetic", () => {
   const e = mkEdit(); assert.equal(core.ensureIds(e), true);
   const ids = [...e.cards, ...e.sfx_events].map((x) => x.id); assert.equal(new Set(ids).size, ids.length);
   assert.equal(core.ensureIds(e), false);
-  assert.deepEqual(core.popupBox({ size: 360, pos: "top-right" }, 600, 400), { left: 660, top: 150, w: 360, h: 240 });
-  assert.deepEqual(core.popupBox({ size: 400, pos: "top-left" }, 100, 100), { left: 60, top: 150, w: 400, h: 400 });
-  assert.deepEqual(core.popupBox({ size: 300, pos: "top-center" }, 100, 100), { left: 390, top: 150, w: 300, h: 300 });
+  assert.deepEqual(core.popupBox({ size: 360, pos: "top-right" }, 600, 400), { left: 660, top: 240, w: 360, h: 240 });
+  assert.deepEqual(core.popupBox({ size: 400, pos: "top-left" }, 100, 100), { left: 60, top: 240, w: 400, h: 400 });
+  assert.deepEqual(core.popupBox({ size: 300, pos: "top-center" }, 100, 100), { left: 390, top: 240, w: 300, h: 300 });
   assert.deepEqual(core.popupBox({ size: 300, pos: "custom", x: 500, y: 700 }, 100, 100), { left: 350, top: 550, w: 300, h: 300 });
 });
 
@@ -164,7 +164,7 @@ test("popup card: a picture lands in the middle by default, a GIF becomes a loop
   ]);
   const { html } = buildOf(c);
   assert.match(html, /id="k0" class="pop" style="left:340px;top:860px;width:400px;height:200px"><img src="img\/\d+_pic\.png"/, "0.16.0: 400 px wide in the middle of the screen");
-  assert.match(html, /id="k1" class="pop" style="left:60px;top:150px;width:300px;height:300px"><video id="k1v" src="img\/\d+_anim\.webm"[^>]*data-start="1(\.0)?" data-duration="2(\.0)?"/);
+  assert.match(html, /id="k1" class="pop" style="left:60px;top:240px;width:300px;height:300px"><video id="k1v" src="img\/\d+_anim\.webm"[^>]*data-start="1(\.0)?" data-duration="2(\.0)?"/);
   assert.match(html, /id="k2" class="pop" style="left:440px;top:850px;width:200px;height:100px"/, "custom: centre at 540,900");
   assert.doesNotMatch(html, /hidden pill/); assert.match(html, /shown pill/);
   const webm = path.join(c.reel, "proj", "img", fs.readdirSync(path.join(c.reel, "proj", "img")).find((f) => f.endsWith(".webm")));
