@@ -334,6 +334,27 @@ try {
   assert.equal(await cutNow(3), !was3, "the page's own earlier save, read back late, does not replace the newer choices");
   assert.equal(await js(`document.querySelector("#undo").disabled`), false, "and Undo is still there");
   await js(`(() => { window.fetch = window.__f; return true; })()`);
+  // 0.52.2: opening a reworded caption's edit box and clicking away changes nothing
+  await sleep(2600); const cap0 = () => JSON.stringify(JSON.parse(file()).captions[0]);
+  await click("#caps .caprow .cw"); await sleep(1500); const capWas = cap0(), stampWas = JSON.parse(file()).updatedAt;
+  await click('#caps .caprow [data-tool="edit"]'); await js(`(() => { document.querySelector("#caps .caprow input").blur(); return true; })()`); await sleep(1500);
+  assert.equal(cap0(), capWas, "the caption is as it was"); assert.equal(JSON.parse(file()).updatedAt, stampWas, "and nothing was saved");
+  // 0.52.2: an asked-for graphic on a line that was cut later still gets a real time; a picture's outline has the picture's shape
+  mkdirSync(join(reel, "popups"), { recursive: true }); ff(["-f", "lavfi", "-i", "color=c=red:s=400x200", "-frames:v", "1", join(reel, "popups", "wide.png")]);
+  const doc = JSON.parse(file()), lastCi = doc.captions.length - 1, free = [0, 1, 2, 3, 4, 5].find((i) => !doc.cut.includes(i) && !doc.captions[lastCi].w.includes(i));
+  doc.cut = [...new Set([...doc.cut, ...doc.captions[lastCi].w])]; doc.updatedAt = "2020-01-01T00:00:00.000Z";
+  doc.wanted = [...(doc.wanted || []), { id: "wgone", kind: "choose", note: "a chart", ci: lastCi, word: doc.captions[lastCi].w[0], line: "x" }, { id: "wwide", self: "picture", kind: "photo", files: ["popups/wide.png"], ci: 0, word: free, line: "x" }];
+  writeFileSync(join(reel, "review_db", "review", "current.json"), JSON.stringify(doc));
+  await click('.tab[data-tab="style"]'); await until(`!!document.querySelector('#scenes .scn[data-scene="wwide"] .gbox') && !!document.querySelector('#scenes .scn[data-scene="wgone"]')`, "both new scenes", 9000);
+  assert.doesNotMatch(await js(`document.querySelector('#scenes .scn[data-scene="wgone"]').textContent`), /0:00$/, "it sits at a line still in the reel, not at 0:00");
+  assert.equal(await js(`/NaN/.test([...document.querySelectorAll('section[data-p="style"]')].map((x) => x.innerHTML).join(""))`), false, "no broken time on the Scenes tab");
+  await until(`(() => { const b = document.querySelector('#scenes .scn[data-scene="wwide"] .gbox'); if (!b) return false; const r = (parseFloat(b.style.width) * 10.8) / (parseFloat(b.style.height) * 19.2); return Math.abs(r - 2) < 0.05; })()`, "a 2:1 picture gets a 2:1 outline", 9000);
+  // 0.52.2: My style saves only what was changed
+  await open("/my-style"); await until(`document.querySelectorAll("#colors input").length === 3`, "My style");
+  await js(`(() => { window.__sent = null; const f = window.fetch; window.fetch = (u, o) => { if (o && o.method === "POST") window.__sent = o.body; return f(u, o); }; return true; })()`);
+  await js(`(() => { const b = [...document.querySelectorAll("[data-sfx]")].find((x) => x.getAttribute("aria-pressed") !== "true"); b.click(); document.querySelector("#save").click(); return true; })()`);
+  await until(`/^Saved/.test(document.querySelector("#msg").textContent)`, "My style saved");
+  assert.deepEqual(Object.keys(JSON.parse(await js(`window.__sent`))), ["sfx"], "only the changed setting is sent");
   if (process.env.REEL_SHOT) { await open("/studio"); await until(`document.querySelectorAll("#tx .w").length === 6`, "page"); await sleep(600);
     writeFileSync(process.env.REEL_SHOT, Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64")); }
   console.log("PASS: /studio (4 tabs, your site's look, Trim end to end, saved and shared with the current Edit page)");

@@ -10,7 +10,7 @@
     const PAUSE = (reel.pacing || {}).pause_min ?? 0.25, PAD = (reel.pacing || {}).air ?? 0.06;   // from brand pacing
     const W = reel.words, cut = new Set(d.cut || []);
     const fillerBack = new Set(d.restoredFillers || []), pauseBack = new Set(d.restoredPauses || []);
-    const removed = i => cut.has(i) || (W[i].filler && !fillerBack.has(i));
+    const removed = i => !W[i] || cut.has(i) || (W[i].filler && !fillerBack.has(i));   // 0.52.2: a word number past the end counts as cut (a bad end word on 1 graphic used to stop the page loading)
     const kept = []; for (let i = 0; i < W.length; i++) if (!removed(i)) kept.push(i);
     const spans = [], pauses = [];
     let a = null;

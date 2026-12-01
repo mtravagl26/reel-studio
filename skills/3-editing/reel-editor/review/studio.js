@@ -54,12 +54,21 @@
   // 0.45.2: "Where on screen" moves the outline (and the rough preview's box) to that spot, so the choice can be seen
   const SPOT = { center: (w, h) => [(1080 - w) / 2, (1920 - h) / 2], "top-center": (w) => [(1080 - w) / 2, 240], "top-left": () => [60, 240], "top-right": (w) => [1080 - w - 60, 240],
     "middle-left": (w, h) => [60, (1920 - h) / 2], "middle-right": (w, h) => [1080 - w - 60, (1920 - h) / 2], lower: (w, h) => [(1080 - w) / 2, 1920 - h - 440] };
+  // 0.52.2: the caption an asked-for graphic sits on. When that line has since been cut, the next line still in the reel
+  // (or the last one), so the strip and the timing line get a real time instead of none.
+  function askedCap(w) { const live = CAPS.filter((x) => !x.gone); return live.find((x) => x.ci === w.ci) || live.find((x) => x.ci > w.ci) || live[live.length - 1] || null; }
+  // 0.52.2: a picture's outline takes the picture's own shape, the way the build draws it (the outline was always square).
+  // The shape is read from the file once; a top spot keeps its top edge, every other spot keeps its centre.
+  const RATIO = {};
+  function ratioOf(url) { if (url in RATIO) return RATIO[url]; RATIO[url] = null; const im = new Image(); im.onload = () => { if (!im.naturalWidth) return; RATIO[url] = im.naturalHeight / im.naturalWidth; if (R && P) { recompute(); renderAll(); } }; im.src = url; return null; }
+  function shaped(g, b) { if (g.type !== "popup" || !g.imgUrl || !Array.isArray(g.place)) return g; const k = ratioOf(g.imgUrl); if (!k) return g;
+    const [x, y, w, h] = g.place, nh = Math.round(w * k); if (nh === h) return g; const top = !b.xy && y === 240; return { ...g, place: [x, top ? y : Math.round(y + (h - nh) / 2), w, nh] }; }
   function recompute() {
     const d = decisions(); P = ReelCore.plan(R, d); CAPS = ReelCore.captions(R, d, P);
     GFX = ReelCore.graphics(R, d, P).map((g0) => { const b = (S.board || {})[g0.id] || {}; let g = g0;
       if (b.scale && Array.isArray(g.place)) { const [x, y, w, h] = g.place, k = b.scale; g = { ...g, place: [Math.round(x - (w * (k - 1)) / 2), Math.round(y - (h * (k - 1)) / 2), Math.round(w * k), Math.round(h * k)], sized: true }; }   // the outline grows or shrinks about its centre
       { const f = g.mine && g.src ? g.src : b.state === "c" && (b.files || []).length === 1 ? b.files[0] : null; if (f && !/\.(mp4|mov|m4v|webm)$/i.test(f)) g = { ...g, imgUrl: "/files/" + f, pending: true }; }   // 0.51.0: their picture or GIF, shown as it is
-      if (!b.where || b.xy || !SPOT[b.where] || !Array.isArray(g.place)) return g; const [, , w, h] = g.place, [x, y] = SPOT[b.where](w, h); return { ...g, place: [Math.round(x), Math.round(y), w, h], spotted: true }; });
+      if (!b.where || b.xy || !SPOT[b.where] || !Array.isArray(g.place)) return shaped(g, b); const [, , w, h] = g.place, [x, y] = SPOT[b.where](w, h); return shaped({ ...g, place: [Math.round(x), Math.round(y), w, h], spotted: true }, b); });
   }
   const capsEditable = () => { if (!S.captions) S.captions = JSON.parse(JSON.stringify(R.captions)); return S.captions; };
   const hasBuild = () => !!(B && B.url) || !!(TU && TU.built !== false && Array.isArray(TU.renders) && TU.renders.some((x) => !x.baseline));   // 0.46.2: a build made from the chat counts
@@ -350,6 +359,7 @@
         const inp = document.createElement("input"); inp.type = "text"; inp.value = c.words.map((w) => w.text).join(" "); inp.setAttribute("aria-label", "Caption wording");
         let done = false;
         const finish = (keep) => { if (done) return; done = true; if (!keep) { renderCaps(); return; }
+          if (inp.value.trim() === c.words.map((w) => w.text).join(" ")) { renderCaps(); return; }   // 0.52.2: nothing was retyped, so nothing changes (it used to clear the highlighted words and add an Undo step)
           const val = inp.value.trim(), orig = src.w.filter((i) => !P.removed(i)).map((i) => R.words[i].text).join(" ");
           mutate(() => { const cc = capsEditable()[c.ci]; if (!val || val === orig) { delete cc.text; delete cc.accText; } else { cc.text = val; cc.accText = []; } }); };
         inp.addEventListener("keydown", (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
@@ -466,7 +476,7 @@
     for (let t = 0; t < D; t += D / tlZoom > 90 ? 20 : D / tlZoom > 25 ? 10 : D / tlZoom > 8 ? 2 : 1) tl.append(el("span", { className: "tick", textContent: fmt(t), style: `left:${(t / D) * 100}%` }));
     const lanes = [], items = [];
     for (const g of GFX) items.push({ id: g.id, g, start: g.gone ? 0 : g.start, end: g.gone ? 0.1 : g.end, label: g.kind, cls: (boardOf(g.id).state || "k") + (g.gone ? " gone" : "") + (g.dragged ? " dragged" : ""), title: `${g.kind}: ${g.what}` });
-    for (const w of S.wanted || []) if (!w.done && !w.self) { const c = CAPS.find((x) => x.ci === w.ci); items.push({ id: w.id, start: c ? c.start : 0, end: (c ? c.start : 0) + 2, label: "New: " + (KINDS.find((k) => k[0] === w.kind) || KINDS[0])[1], cls: "w", title: "A graphic you asked for" }); }
+    for (const w of S.wanted || []) if (!w.done && !w.self) { const c = askedCap(w); items.push({ id: w.id, start: c ? c.start : 0, end: (c ? c.start : 0) + 2, label: "New: " + (KINDS.find((k) => k[0] === w.kind) || KINDS[0])[1], cls: "w", title: "A graphic you asked for" }); }
     items.sort((a, b) => a.start - b.start);
     const minW = (D * 60) / W;   // a block is never thinner than a finger
     for (const it of items) {
@@ -684,7 +694,7 @@
     const D = P.cutDur, out = [], gs = GFX.filter((g) => !g.gone).slice().sort((a, b) => a.start - b.start); let t = 0;
     for (const g of gs) { if (g.start - t > 1.2) out.push({ id: "you@" + t.toFixed(2), you: true, start: t, end: g.start }); out.push({ id: g.id, g, start: g.start, end: g.end }); t = Math.max(t, g.end); }
     if (D - t > 1.2 || !out.length) out.push({ id: "you@" + t.toFixed(2), you: true, start: t, end: D });
-    for (const w of S.wanted || []) if (!w.done && !w.self) { const c = CAPS.find((x) => x.ci === w.ci); out.push({ id: w.id, w, start: c ? c.start : 0, end: (c ? c.start : 0) + 2 }); }
+    for (const w of S.wanted || []) if (!w.done && !w.self) { const c = askedCap(w); out.push({ id: w.id, w, start: c ? c.start : 0, end: (c ? c.start : 0) + 2 }); }
     return out.sort((a, b) => a.start - b.start);
   }
   function renderScenes() {
