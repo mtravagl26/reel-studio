@@ -169,6 +169,9 @@ try {
   await click('#scenes .scn[data-scene^="you@"]');
   await until(`document.querySelectorAll("#gdetail .three button").length === 3`, "the 3 ways to add");
   assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail .three .who")].map((x) => x.textContent)`), ["Builds from the button", "Builds from the button", "Needs Claude"]);
+  // 0.52.0 (L28): a picture can go in a corner or fill the frame
+  await click('#gdetail [data-add="picture"]'); assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail [data-fit]")].map((b) => b.textContent + ":" + b.getAttribute("aria-pressed"))`), ["In a corner:true", "Full screen:false"]);
+  await click('#gdetail [data-fit="full"]'); assert.match(await js(`document.querySelector("#gdetail").textContent`), /fills the whole frame for 2 seconds/); await click('#gdetail [data-fit=""]');
   await click('#gdetail [data-add="words"]');
   await js(`(() => { document.querySelector("#addtext").value = "three steps\\nplan\\nfilm\\npost"; document.querySelector('#gdetail [data-shape="list"]').click(); document.querySelector("#gdetail [data-addgo]").click(); })()`);
   await waitSaved((d) => (d.wanted || []).length === 1 && d.wanted[0].self === "words" && d.wanted[0].shape === "list" && Number.isInteger(d.wanted[0].word), "the list added, anchored to its word");

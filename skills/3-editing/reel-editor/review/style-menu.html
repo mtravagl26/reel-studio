@@ -143,6 +143,7 @@ function card(f, c) {
   }
   // 0.49.0 (L26, L27): cut-out stickers around the head, and a row of small thumbnails across the top
   if (kind === "stickers") { [[6, 24, -7], [74, 22, 6], [4, 46, 5]].forEach(([l, t, rot]) => { const p = el("div", "photo"); p.style.cssText = `left:${l}%;top:${t}%;width:20%;height:13%;padding:.8cqw;border-radius:2.4cqw;transform:rotate(${rot}deg)`; p.append(el("i")); f.append(p); }); return f; }
+  if (kind === "cutaway") { const p = el("div", "photo"); p.style.cssText = "left:0;top:0;width:100%;height:100%;padding:0;border-radius:0"; p.append(el("i")); f.append(p); return f; }   // 0.52.0 (L28): the picture is the whole frame
   if (kind === "strip") { for (let k = 0; k < 6; k++) { const p = el("div", "photo"); p.style.cssText = `left:${-6 + k * 18}%;top:6%;width:16%;height:12%;padding:.5cqw;border-radius:1.6cqw`; p.append(el("i")); f.append(p); } return f; }
   if (kind === "polaroids") {
     [[6, 30, -7], [16, 38, 5], [9, 49, -3]].forEach(([l, t, rot]) => { const p = el("div", "photo"); p.style.cssText = `left:${l}%;top:${t}%;width:34%;height:21%;transform:rotate(${rot}deg)`; p.append(el("i")); f.append(p); });

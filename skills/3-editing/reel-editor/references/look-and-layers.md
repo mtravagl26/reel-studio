@@ -81,3 +81,16 @@ Render time: the speaker layer is a transparent WebM (`cutout/person.webm`, VP9 
 
 `strip` takes a still from each clip, or 5 frames of the reel itself when it is given fewer than 2, and slides the row at `speed` px a second. It adds no time to the reel.
 
+## The full-screen cutaway (0.52.0, Style Menu L28)
+
+`{"type": "cutaway", "src": "photos/x.jpg", "start": s, "end": e, "zoom": 1.08, "focus": [0.5, 0.4], "in": "cut", "out": "cut"}` cuts to 1 picture, GIF or clip that fills the 1080x1920 frame while the voice keeps going, then cuts back. It is different from `page`, the inset and the Roundup slide: the speaker is not on screen at all, and nothing frames or blurs the picture.
+
+- **Layer.** It is drawn in `mid`: over the speaker video and anything behind or beside the speaker, under the front graphics, the captions and the hand trail.
+- **Fit.** The picture covers the frame and the overflow is cropped. `focus` (0 to 1 across, 0 to 1 down) is the point that stays in frame and that the zoom pushes toward. A wide picture loses its sides: set `focus` to the part that matters, or use a tall picture.
+- **Zoom.** Runs the whole card with `sine.inOut`. A number is the end scale (1 = none, at most 1.3). `"out"` goes from 1.08 to 1.
+- **In and out.** `"cut"` or `"fade"` (0.15 s).
+- **Length.** No `end` means 2 s. The build log notes a cutaway under 1.2 s or over 4 s.
+- **Captions.** Any caption on screen during a cutaway gets the dark backing a full-screen slide's captions get. `"cutaway_captions": false` in brand.json turns it off.
+- **Camera zooms.** An `edit.json` `punch` time that lands inside a cutaway is skipped, and the log says how many.
+- **Sound.** A clip plays muted. The reel's length and its sound are unchanged.
+

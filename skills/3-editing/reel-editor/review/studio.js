@@ -240,7 +240,7 @@
     for (const g of GFX) if (!g.gone && g.state !== "d" && c >= g.start && c < g.end && (kind === "rough" || g.pending)) {
       const [x, y, w, h] = g.place || [90, 200, 900, 500], b = document.createElement("div"); b.className = "gbox"; b.textContent = g.kind;
       Object.assign(b.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" });
-      if (g.imgUrl) { b.style.backgroundImage = `url(${JSON.stringify(g.imgUrl)})`; b.textContent = ""; b.classList.add("pic"); }
+      if (g.imgUrl) { b.style.backgroundImage = `url(${JSON.stringify(g.imgUrl)})`; b.textContent = ""; b.classList.add("pic"); if (g.type === "cutaway") b.classList.add("full"); }
       ov.appendChild(b);
     }
     if (kind !== "rough") return;
@@ -493,7 +493,7 @@
   // --- on the video: the picked graphic's outline. A popup goes anywhere and snaps to the centre line; text moves up and down.
   function drawSel() {
     const box = $("#gsel"), g = GFX.find((x) => x.id === selG);
-    const show = tab === "style" && g && !g.gone && boardOf(g.id).state !== "d" && Array.isArray(g.place) && pos >= g.start - 0.05 && pos < g.end;
+    const show = tab === "style" && g && !g.gone && boardOf(g.id).state !== "d" && Array.isArray(g.place) && g.type !== "cutaway" && pos >= g.start - 0.05 && pos < g.end;   // a cutaway fills the frame: nothing to drag
     box.hidden = !show; $("#gguide").hidden = true; if (!show) return;
     const pic = boardOf(g.id).state === "c" && (boardOf(g.id).files || []).length > 0;   // becoming their own picture or GIF
     const [x, y, w, h] = g.place, can = FREE.has(g.type) || pic ? "any" : UPDOWN.has(g.type) ? "text" : "";
@@ -621,8 +621,8 @@
       }
       const pickSel = (key, name, opts) => { const sel = el("select"); sel.append(...opts.map(([v, t]) => new Option(t, v))); sel.value = boardOf(g.id)[key] || ""; sel.dataset.place = key;
         sel.addEventListener("change", () => mutate(() => { const cur = { ...boardOf(g.id) }; if (sel.value) cur[key] = sel.value; else delete cur[key]; if (key === "where") delete cur.xy; S.board[g.id] = cur; })); return el("label", { textContent: name }, sel); };
-      card.append(el("div", { className: "two" }, pickSel("where", "Where on screen", WHERE), pickSel("layer", "In front or behind", LAYER)));
-      { // 0.46.2: bigger or smaller. Kinds the build can size take it at once; for the rest the card says Claude does it.
+      if (g.type !== "cutaway") card.append(el("div", { className: "two" }, pickSel("where", "Where on screen", WHERE), pickSel("layer", "In front or behind", LAYER)));
+      if (g.type !== "cutaway") { // 0.46.2: bigger or smaller. Kinds the build can size take it at once; for the rest the card says Claude does it.
         const sc = boardOf(g.id).scale || 1, seg2 = el("div", { className: "seg" }), setScale = (v) => mutate(() => { const cur = { ...boardOf(g.id) }; if (Math.abs(v - 1) < 0.01) delete cur.scale; else cur.scale = +v.toFixed(2); S.board[g.id] = cur; });
         const mk = (label, v, off) => { const b = el("button", { type: "button", textContent: label, disabled: !!off }); b.dataset.size = label; b.addEventListener("click", () => setScale(v)); return b; };
         seg2.append(mk("Smaller", Math.max(0.55, sc - 0.15), sc <= 0.56), mk("As planned", 1, sc === 1), mk("Bigger", Math.min(1.75, sc + 0.15), sc >= 1.74));
@@ -637,6 +637,11 @@
       else if (bx.where && g.type !== "popup") card.append(el("p", { className: "hint", textContent: "The dashed outline shows the spot. Claude moves it there at your next build from your chat." }));
       else if (sideways) card.append(el("p", { className: "hint", textContent: "Up and down shows in the live preview right away. Claude moves it sideways at your next build from your chat." }));
     }
+    if (g.mine && (g.type === "popup" || g.type === "cutaway")) {   // 0.52.0: switch their picture between a corner and the full frame
+      const seg = el("div", { className: "seg" }); for (const [v, name] of [["", "In a corner"], ["full", "Full screen"]]) { const b = el("button", { type: "button", textContent: name }); b.dataset.fit = v; b.setAttribute("aria-pressed", String((g.type === "cutaway" ? "full" : "") === v));
+        b.addEventListener("click", () => mutate(() => { S.wanted = (S.wanted || []).map((x) => (x.id === g.id ? (v ? { ...x, full: true } : (({ full, ...rest }) => rest)(x)) : x)); if (S.board[g.id]) { const cur = { ...S.board[g.id] }; for (const k of ["xy", "where", "scale", "layer"]) delete cur[k]; S.board[g.id] = cur; } })); seg.append(b); }
+      card.append(el("label", { textContent: "How it shows" }), seg, el("p", { className: "hint" }, el("span", { className: "who", textContent: "Builds from the button" })));
+    }
     if (g.mine) { const rm = el("button", { type: "button", className: "b sm", textContent: "Take it out of my reel" }); rm.dataset.takeout = "1"; rm.addEventListener("click", () => { selG = null; mutate(() => { S.wanted = (S.wanted || []).filter((x) => x.id !== g.id); delete S.board[g.id]; }); }); card.append(el("p", { className: "hint" }, rm)); }
     { const cs = capSeg(g); if (cs && !g.gone) card.append(cs); }
     box.append(card);
@@ -646,7 +651,7 @@
   // scene. A scene's picture is a frame of the clip with the graphic's box (or its picture) laid on it. Tapping a graphic
   // opens its card; tapping a "Just you" scene offers 3 ways to add something. The 61-look catalog is not here: looks are
   // picked once, on the My style page.
-  let selYou = null, addMode = "", thumbQ = [], thumbBusy = false; const THUMBS = new Map();
+  let selYou = null, addMode = "", addFull = false, thumbQ = [], thumbBusy = false; const THUMBS = new Map();
   const thumbV = document.createElement("video"); thumbV.muted = true; thumbV.playsInline = true; thumbV.preload = "auto"; thumbV.crossOrigin = "anonymous";
   function thumbNext() {
     if (thumbBusy || !thumbQ.length || !R || !R.srcUrl) return; const job = thumbQ.shift();
@@ -663,7 +668,7 @@
   const paint = (cv, from) => { try { cv.getContext("2d").drawImage(from, 0, 0, cv.width, cv.height); } catch { /* ignore */ } };
   // plain names for what a scene shows, by what the graphic is (a reel's own "kind" words are often shorthand)
   const NAME = { title: "Title", arctitle: "Arched title", tag: "Label", note: "Note", card: "List", xlist: "Checklist", cta: "Button", sticker: "Sticker", stat: "Number", quote: "Quote box", polaroids: "Pictures", orbit: "Circling pictures", stickers: "Stickers", strip: "Clip strip", shot: "Screenshot", image: "Picture", columns: "Columns", chips: "Numbered row", tiles: "Tiles", page: "Slide", follow: "Animation", motion: "Animation", arrow: "Arrow" };
-  const plainName = (g) => (g.type === "popup" ? (/\.gif$/i.test(g.src || "") ? "GIF" : /\.(mp4|mov|m4v|webm)$/i.test(g.src || "") ? "Clip" : "Picture") : NAME[g.type] || g.kind || "Graphic");
+  const plainName = (g) => (g.type === "cutaway" ? "Full screen" : g.type === "popup" ? (/\.gif$/i.test(g.src || "") ? "GIF" : /\.(mp4|mov|m4v|webm)$/i.test(g.src || "") ? "Clip" : "Picture") : NAME[g.type] || g.kind || "Graphic");
   function scenesNow() {
     const D = P.cutDur, out = [], gs = GFX.filter((g) => !g.gone).slice().sort((a, b) => a.start - b.start); let t = 0;
     for (const g of gs) { if (g.start - t > 1.2) out.push({ id: "you@" + t.toFixed(2), you: true, start: t, end: g.start }); out.push({ id: g.id, g, start: g.start, end: g.end }); t = Math.max(t, g.end); }
@@ -678,7 +683,7 @@
       const cv = el("canvas"); cv.width = 176; cv.height = 312; const fr = el("span", { className: "fr" }, cv), mid = Math.min(P.cutDur - 0.05, sc.start + Math.min(0.6, (sc.end - sc.start) / 2));
       { const key = P.toSrc(mid).toFixed(1); cv.dataset.key = key; if (THUMBS.has(key)) paint(cv, THUMBS.get(key)); else thumbQ.push({ src: +key, key }); }
       let name = "Just you";
-      if (sc.g) { const [x, y, w, h] = sc.g.place, b = el("span", { className: "gbox", textContent: sc.g.imgUrl ? "" : plainName(sc.g) }); Object.assign(b.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" }); if (sc.g.imgUrl) b.style.backgroundImage = `url(${JSON.stringify(sc.g.imgUrl)})`; fr.append(b); name = plainName(sc.g); }
+      if (sc.g) { const [x, y, w, h] = sc.g.place, b = el("span", { className: "gbox", textContent: sc.g.imgUrl ? "" : plainName(sc.g) }); Object.assign(b.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" }); if (sc.g.imgUrl) { b.style.backgroundImage = `url(${JSON.stringify(sc.g.imgUrl)})`; b.classList.add("pic"); if (sc.g.type === "cutaway") b.classList.add("full"); } fr.append(b); name = plainName(sc.g); }
       else if (sc.w) { fr.append(el("span", { className: "gbox", textContent: "Asked Claude", style: "left:8%;top:10%;width:84%;height:22%" })); name = "Asked Claude"; }
       else fr.append(el("span", { className: "plus", textContent: "+" }));
       const b = el("button", { type: "button", className: "scn" + (sc.g && boardOf(sc.g.id).state === "d" ? " off" : "") }, fr, el("em", { textContent: sc.g && boardOf(sc.g.id).state === "d" ? "Removed" : name }), fmt(sc.start));
@@ -707,7 +712,12 @@
       const b = el("button", { type: "button" }, el("b", { textContent: name }), what, el("br"), el("span", { className: "who " + who, textContent: who ? "Needs Claude" : "Builds from the button" })); b.dataset.add = id; b.setAttribute("aria-pressed", String(addMode === id));
       b.addEventListener("click", () => { addMode = id; renderDetail(); }); three.append(b); }
     card.append(three);
-    if (addMode === "picture") card.append(uploadBtn([], (files) => { if (files.length) add({ self: "picture", kind: /\.gif$/i.test(files[0]) ? "gif" : /\.(mp4|mov|m4v|webm)$/i.test(files[0]) ? "clip" : "photo", files: [files[0]], note: "" }); }), el("p", { className: "hint", textContent: "It goes at the top of the frame. Drag it after to move it." }));
+    if (addMode === "picture") {
+      // 0.52.0 (Style Menu L28): in a corner, or filling the whole frame for 2 s while the voice keeps going
+      const seg = el("div", { className: "seg" }); for (const [v, name] of [["", "In a corner"], ["full", "Full screen"]]) { const b = el("button", { type: "button", textContent: name }); b.dataset.fit = v; b.setAttribute("aria-pressed", String((addFull ? "full" : "") === v)); b.addEventListener("click", () => { addFull = v === "full"; renderDetail(); }); seg.append(b); }
+      card.append(el("h3", { textContent: "How it shows" }), seg, el("p", { className: "hint", textContent: addFull ? "Your picture fills the whole frame for 2 seconds with a slow push-in, then cuts back to you. Your voice and captions keep going." : "It goes at the top of the frame. Drag it after to move it." }));
+    }
+    if (addMode === "picture") card.append(uploadBtn([], (files) => { if (files.length) add({ self: "picture", ...(addFull ? { full: true } : {}), kind: /\.gif$/i.test(files[0]) ? "gif" : /\.(mp4|mov|m4v|webm)$/i.test(files[0]) ? "clip" : "photo", files: [files[0]], note: "" }); }));
     if (addMode === "words") {
       const ta = el("textarea", { id: "addtext", maxLength: 300, placeholder: "Your words. For a list: the title on line 1, then 1 row per line." }), seg = el("div", { className: "seg" }); let shape = "title";
       for (const [v, name] of [["title", "Headline"], ["tag", "Small label"], ["note", "Note on paper"], ["quote", "Quote box"], ["list", "List"]]) { const b = el("button", { type: "button", textContent: name }); b.dataset.shape = v; b.setAttribute("aria-pressed", String(v === shape)); b.addEventListener("click", () => { shape = v; for (const x of seg.children) x.setAttribute("aria-pressed", String(x === b)); }); seg.append(b); }

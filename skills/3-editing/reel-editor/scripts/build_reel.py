@@ -53,6 +53,12 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
                                                      build says so. The ring is placed from the cutout: "crown" (default) rings the top of the head and stays above the
                                                      eyes, "chest" rings below the chin. Override with center: [x, y], rx, ry. period = seconds per lap, dir: -1 reverses,
                                                      frame: false drops the white border. See references/look-and-layers.md.
+     (0.52.0, Added by By Mel Ross, Style Menu L28)
+     cutaway {src: "photos/x.jpg", zoom: 1.08, focus: [0.5, 0.4], in: "cut", out: "cut"}   1 picture, GIF or clip fills the whole frame while the
+                                                     voice keeps going, with a slow push-in, then cuts back. No speaker on screen, no frame, no blur. zoom: 1 = none,
+                                                     "out" = 1.08 down to 1. focus = the point (0 to 1 across, 0 to 1 down) that stays in frame and is pushed toward.
+                                                     in / out: "cut" or "fade" (0.15 s). No "end" = 2 s. A clip plays muted. Captions over it get a dark backing
+                                                     (brand.json "cutaway_captions": false turns that off) and camera zooms that land inside it are skipped.
      (0.49.0, Added by By Mel Ross, Style Menu L26, L27)
      stickers {items: [{src, x?, y?, size?, tilt?, word?, at?}], stars: true}   3-6 pictures cut out of their backgrounds, tilted, with a soft
                                                      shadow, placed around the head and shoulders. Each pops in on its "word" (or "at" seconds, or one
@@ -554,11 +560,23 @@ def show(sel, a, b, fade=0.18):
 # Modified by By Mel Ross: zooms come from brand.json "zoom". The default is a slow, gentle push (1.04x over 2.5 s,
 # eased in and out). For the original quick punch-in use "zoom": {"scale": 1.07, "seconds": 0.22, "ease": "power3.out"}.
 ZOOM = {"scale": 1.04, "seconds": 2.5, "ease": "sine.inOut", **brand.get("zoom", {})}
+# Added by By Mel Ross (0.52.0, Style Menu L28): a cutaway covers the speaker, so a camera zoom that lands inside one is
+# skipped (the cutaway has its own push-in, and the 2 would stack). A cutaway with no "end" lasts 2 s.
+for _c in edit["cards"]:
+    if _c.get("type") == "cutaway" and not isinstance(_c.get("end"), (int, float)):
+        _c["end"] = round(min(float(_c.get("start", 0)) + 2.0, DUR), 3)
+CUTAWAYS = [(float(_c["start"]), float(_c["end"])) for _c in edit["cards"] if _c.get("type") == "cutaway"]
+_skipped = 0
 for k, t in enumerate(edit.get("punch", [])):  # [t, scale] forces a zoom level (e.g. a spoken "zoom in")
     t, z = t if isinstance(t, list) else (t, 1.0 if k % 2 else ZOOM["scale"])
+    if any(a_ <= t < b_ for a_, b_ in CUTAWAYS):
+        _skipped += 1
+        continue
     js.append(
         f'tl.to("#cam,#trail",{{scale:{z},duration:{ZOOM["seconds"]},ease:"{ZOOM["ease"]}",overwrite:"auto"}},{q(t)});'
     )
+if _skipped:
+    print(f"cutaway: {_skipped} camera zoom(s) that landed inside a cutaway were skipped")
 
 # ---- cards --------------------------------------------------------------------------------------------------------
 # Phrases from the cut's transcript: a phrase ends at punctuation or a gap over 0.35 s. A card with no "end" clears
@@ -613,6 +631,9 @@ for _k, _c in enumerate(_pics):
 quiet = []  # spans where a card carries its own words, so captions step aside
 # 0.31.0: spans where captions sit over a picture or a screen (split, slide), so they get a dark box to stay readable
 boxed = []
+cut_caps = (
+    []
+)  # 0.52.0: cutaway spans whose captions get a dark backing. Any caption on screen during one counts, not only one that starts in it.
 # orbit cards (i, card, start, end), drawn once the speaker's cutout is known
 ORBITS = []
 TRAIL_REQ = []  # 0.23.0: hand trails that cards ask for ("trail": true on an arctitle)
@@ -1011,6 +1032,51 @@ for i, c in enumerate(edit.get("cards", [])):
             f'tl.fromTo("#{cid} .ph",{{y:-260,opacity:0,scale:0.7}},{{y:0,opacity:1,scale:1,duration:0.5,ease:"back.out(1.7)",stagger:0.18}},{q(a)});'
         )
         sfx("swish", a, -13)
+    elif kind == "cutaway":
+        # Added by By Mel Ross (0.52.0, Style Menu L28): the video cuts to 1 picture, GIF or clip that fills the frame while the
+        # voice keeps going, then cuts back. It sits in "mid": over the speaker and anything behind or beside them, under the
+        # front graphics, the captions and the hand trail.
+        asset = popup_asset(c["src"], max(b - a, 0.5), c.get("from", 0), True)
+        if not asset:
+            continue
+        mkind, ppath, _iw, _ih = asset
+        _f = c.get("focus") if isinstance(c.get("focus"), (list, tuple)) and len(c.get("focus")) == 2 else [0.5, 0.5]
+        fx, fy = (max(0.0, min(1.0, numf(v, 0.5))) * 100 for v in _f)
+        _z = c.get("zoom", 1.08)
+        z0, z1 = (1.08, 1.0) if _z == "out" else (1.0, max(1.0, min(1.3, numf(_z, 1.08))))
+        _css = f"width:100%;height:100%;object-fit:cover;object-position:{fx:g}% {fy:g}%;transform-origin:{fx:g}% {fy:g}%;display:block"
+        _media = (
+            f'<img class="cz" src="{ppath}" style="{_css}" />'
+            if mkind == "img"
+            else f'<video class="cz" id="{cid}v" src="{ppath}" muted playsinline data-start="{q(a)}" data-duration="{q(b - a)}" data-track-index="{60 + i}" style="{_css}"></video>'
+        )
+        mid.append(
+            f'<div id="{cid}" class="cutaway" style="position:absolute;inset:0;overflow:hidden;background:#000;opacity:0;visibility:hidden">{_media}</div>'
+        )
+        _fin, _fout = (0.15 if c.get(k_) == "fade" else 0 for k_ in ("in", "out"))
+        js.append(
+            (
+                f'tl.fromTo("#{cid}",{{autoAlpha:0}},{{autoAlpha:1,duration:{_fin},ease:"none"}},{q(a)});'
+                if _fin
+                else f'tl.set("#{cid}",{{autoAlpha:1}},{q(a)});'
+            )
+            + (
+                f'tl.to("#{cid}",{{autoAlpha:0,duration:{_fout},ease:"none"}},{q(b - _fout)});'
+                if _fout
+                else f'tl.set("#{cid}",{{autoAlpha:0}},{q(b)});'
+            )
+            + (
+                f'tl.fromTo("#{cid} .cz",{{scale:{z0:g}}},{{scale:{z1:g},duration:{q(b - a)},ease:"sine.inOut"}},{q(a)});'
+                if z0 != z1
+                else ""
+            )
+        )
+        if brand.get("cutaway_captions", True):
+            cut_caps.append(
+                (a, b)
+            )  # captions over a light or busy picture get the dark backing a full-screen slide gets
+        if b - a < 1.2 or b - a > 4:
+            print(f"note: the cutaway at {a:.1f}s lasts {b - a:.1f}s. Between 1.2 and 4 s reads best.")
     elif kind == "stickers":
         # Added by By Mel Ross (0.49.0, Style Menu L26): cut-out objects around the head and shoulders
         _items = [x if isinstance(x, dict) else {"src": x} for x in (c.get("items") or c.get("src") or [])][:6]
@@ -2118,7 +2184,12 @@ for i, c in enumerate(_caps_all):
             if k + 1 < len(ws):
                 js.append(f'tl.set("#c{i}w{k}",{{{_off}}},{q(ws[k + 1]["t"])});')
     # Added by By Mel Ross (0.19.0, Style Menu C6, C10): the words sit on a box or a bar. brand.json captions "bg": "#FFFFFF" | "rgba(0,0,0,.6)"
-    _cbg = CAPS.get("bg") or ("rgba(17,17,17,.66)" if any(a_ - 0.05 <= c["start"] < b_ for a_, b_ in boxed) else None)
+    _cbg = CAPS.get("bg") or (
+        "rgba(17,17,17,.66)"
+        if any(a_ - 0.05 <= c["start"] < b_ for a_, b_ in boxed)
+        or any(c["start"] < b_ - 0.05 and c["end"] > a_ + 0.05 for a_, b_ in cut_caps)
+        else None
+    )
     if _cbg:
         spans = f'<span class="cb" style="background:{_cbg};line-height:1.5">{spans.strip()}</span>'
     front.append(
