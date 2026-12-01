@@ -170,14 +170,16 @@ try {
   await until(`document.querySelectorAll("#gdetail .three button").length === 3`, "the 3 ways to add");
   assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail .three .who")].map((x) => x.textContent)`), ["Builds from the button", "Builds from the button", "Needs Claude"]);
   // 0.52.0 (L28): a picture can go in a corner or fill the frame
-  await click('#gdetail [data-add="picture"]'); assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail [data-fit]")].map((b) => b.textContent + ":" + b.getAttribute("aria-pressed"))`), ["In a corner:true", "Full screen:false"]);
-  await click('#gdetail [data-fit="full"]'); assert.match(await js(`document.querySelector("#gdetail").textContent`), /fills the whole frame for 2 seconds/); await click('#gdetail [data-fit=""]');
+  await click('#gdetail [data-add="picture"]'); assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail [data-fit]")].map((b) => b.querySelector("b").textContent + ":" + b.getAttribute("aria-pressed"))`), ["Small, with me on screen:true", "Full screen:false"]);
+  assert.equal(await js(`document.querySelectorAll("#gdetail .fit .fr canvas").length`), 2, "each choice is a small picture of the frame");
+  await click('#gdetail [data-fit="full"]'); assert.equal(await js(`document.querySelector('#gdetail [data-fit="full"]').getAttribute("aria-pressed")`), "true"); await click('#gdetail [data-fit=""]');
   await click('#gdetail [data-add="words"]');
   await js(`(() => { document.querySelector("#addtext").value = "three steps\\nplan\\nfilm\\npost"; document.querySelector('#gdetail [data-shape="list"]').click(); document.querySelector("#gdetail [data-addgo]").click(); })()`);
   await waitSaved((d) => (d.wanted || []).length === 1 && d.wanted[0].self === "words" && d.wanted[0].shape === "list" && Number.isInteger(d.wanted[0].word), "the list added, anchored to its word");
   const mineId = await js(`(async () => (await (await window.claude.use("db")).doc("review/current").get()).data().wanted[0].id)()`);
   await until(`!!document.querySelector('#scenes .scn[data-scene="${mineId}"]') && /List/.test(document.querySelector('#scenes .scn[data-scene="${mineId}"] em').textContent)`, "the new list is a scene of its own");
   await until(`document.querySelector("#gdetail .gd")?.dataset.g === "${mineId}" && !!document.querySelector("#gdetail [data-takeout]")`, "its card, with a way to take it out");
+  assert.equal(await js(`document.querySelectorAll("#gdetail [data-state]").length`), 0, "0.52.0: no Keep, Change, Remove on something they added themselves");
   await click('#scenes .scn[data-scene^="you@"]'); await click('#gdetail [data-add="claude"]');
   await js(`(() => { document.querySelector("#addask").value = "the 3 steps"; document.querySelector("#gdetail [data-addgo]").click(); })()`);
   await waitSaved((d) => (d.wanted || []).length === 2 && d.wanted.some((w) => !w.self && w.note === "the 3 steps"), "the graphic asked of Claude");

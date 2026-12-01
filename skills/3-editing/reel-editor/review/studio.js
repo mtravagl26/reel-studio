@@ -182,6 +182,11 @@
     catch (e) { Q = { ...Q, state: "failed", error: /Failed to fetch|NetworkError/.test(String(e.message)) ? "this page can't reach the editor. Check the link is still running." : e.message }; }
     syncSource(); clearTimeout(quickPollT); if (quickBusy()) quickPollT = setTimeout(quickPoll, 700);
   }
+  // 0.52.0: real graphics by default, once this reel has been built or previewed from this page. Opening the page then
+  // draws the real graphics by itself when the cut video on hand matches the cuts (seconds). It does not start on a reel
+  // that has never been previewed here: drawing them reads the page's choices into the reel's plan, and cutting a new
+  // video takes minutes, so the first time stays a button press.
+  function autoReal() { if (!R || !P || !(B || Q.hash) || build.busy || lineHold || oldEngine || fresh() || quickOk() || quickBusy() || ["needs-cut", "failed"].includes(Q.state)) return; quickStart(false); }
   function quickSoon() { if (!(B || Q.hash) || fresh() || quickOk()) return; clearTimeout(quickT); quickT = setTimeout(() => { if (!dirty && !fresh() && !quickOk()) quickStart(false); }, 900); }
   $("#quickbtn").addEventListener("click", async () => { clearTimeout(timer); if (dirty) saveNow(); await saving; quickStart(true); });
 
@@ -593,14 +598,19 @@
     const g = GFX.find((x) => x.id === selG); if (!g) return;
     const st = boardOf(g.id).state || "k", card = el("div", { className: "gd" });
     card.dataset.g = g.id;
-    card.append(el("h3", { textContent: `${plainName(g)} at ${fmt(g.start)}` }), el("p", { className: "what", textContent: /^popups\//.test(g.what || "") ? "" : g.what }));
+    card.append(el("h3", { textContent: `${plainName(g)} at ${fmt(g.start)}` }), el("p", { className: "what", textContent: /^popups\//.test(g.what || "") || (g.mine && g.src) ? "" : g.what }));
     if (g.gone) card.append(el("p", { className: "warn", textContent: "Its line is cut, so this graphic won't appear." }));
     else if (g.moved) card.append(el("p", { className: "warn", textContent: "Its first word is cut, so it moved to the next kept word." }));
     const seg = el("div", { className: "seg" }); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "What to do with this graphic");
     for (const k of ["k", "c", "d"]) { const b = el("button", { type: "button", textContent: KEEP[k] }); b.dataset.state = k; b.setAttribute("aria-pressed", String(st === k));
       b.addEventListener("click", () => mutate(() => { S.board[g.id] = { ...boardOf(g.id), state: k }; })); seg.append(b); }
-    card.append(seg);
-    if (st === "c") {
+    if (g.mine && (g.type === "popup" || g.type === "cutaway")) {   // 0.52.0: switch their picture between a corner and the full frame
+      const setFit = (v) => mutate(() => { S.wanted = (S.wanted || []).map((x) => (x.id === g.id ? (v ? { ...x, full: true } : (({ full, ...rest }) => rest)(x)) : x)); if (S.board[g.id]) { const cur = { ...S.board[g.id] }; for (const k of ["xy", "where", "scale", "layer"]) delete cur[k]; S.board[g.id] = cur; } });
+      const swap = uploadBtn([], (files) => { if (files.length) mutate(() => { S.wanted = (S.wanted || []).map((x) => (x.id === g.id ? { ...x, files: [files[0]] } : x)); }); });
+      card.append(el("label", { textContent: "How it shows" }), fitTiles(g.type === "cutaway" ? "full" : "", g.start, g.imgUrl || null, setFit), el("label", { textContent: "Swap the picture" }), swap, el("p", { className: "hint" }, el("span", { className: "who", textContent: "Builds from the button" })));
+    }
+    if (!g.mine) card.append(seg);   // 0.52.0: on something they added themselves, Keep means nothing and Remove is "Take it out of my reel"
+    if (st === "c" && !g.mine) {
       const inp = el("input", { type: "text", placeholder: "For example: make it a list of 3", value: boardOf(g.id).note || "" }); inp.id = "gnote";
       inp.addEventListener("input", () => { S.board[g.id] = { ...boardOf(g.id), state: "c", note: inp.value }; queueSave(); });
       card.append(el("label", { textContent: "What should change?" }, inp), uploadBtn(boardOf(g.id).files || [], (files) => mutate(() => { S.board[g.id] = { ...boardOf(g.id), state: "c", files }; })),
@@ -636,11 +646,6 @@
       if (picked) card.append(el("p", { className: "hint", textContent: "Your picture replaces this graphic. Drag the dashed outline on the video to where you want it, and Claude puts it there at your next build from your chat." }));
       else if (bx.where && g.type !== "popup") card.append(el("p", { className: "hint", textContent: "The dashed outline shows the spot. Claude moves it there at your next build from your chat." }));
       else if (sideways) card.append(el("p", { className: "hint", textContent: "Up and down shows in the live preview right away. Claude moves it sideways at your next build from your chat." }));
-    }
-    if (g.mine && (g.type === "popup" || g.type === "cutaway")) {   // 0.52.0: switch their picture between a corner and the full frame
-      const seg = el("div", { className: "seg" }); for (const [v, name] of [["", "In a corner"], ["full", "Full screen"]]) { const b = el("button", { type: "button", textContent: name }); b.dataset.fit = v; b.setAttribute("aria-pressed", String((g.type === "cutaway" ? "full" : "") === v));
-        b.addEventListener("click", () => mutate(() => { S.wanted = (S.wanted || []).map((x) => (x.id === g.id ? (v ? { ...x, full: true } : (({ full, ...rest }) => rest)(x)) : x)); if (S.board[g.id]) { const cur = { ...S.board[g.id] }; for (const k of ["xy", "where", "scale", "layer"]) delete cur[k]; S.board[g.id] = cur; } })); seg.append(b); }
-      card.append(el("label", { textContent: "How it shows" }), seg, el("p", { className: "hint" }, el("span", { className: "who", textContent: "Builds from the button" })));
     }
     if (g.mine) { const rm = el("button", { type: "button", className: "b sm", textContent: "Take it out of my reel" }); rm.dataset.takeout = "1"; rm.addEventListener("click", () => { selG = null; mutate(() => { S.wanted = (S.wanted || []).filter((x) => x.id !== g.id); delete S.board[g.id]; }); }); card.append(el("p", { className: "hint" }, rm)); }
     { const cs = capSeg(g); if (cs && !g.gone) card.append(cs); }
@@ -693,6 +698,18 @@
     }
     box.scrollLeft = keep; thumbNext();
   }
+  // 0.52.0: "How it shows" as 2 small pictures of the frame, so the choice is seen before it is made: the picture small
+  // with the speaker still on screen, or filling the whole frame. `img` is the picked picture when there is one.
+  function fitTiles(cur, at, img, onPick) {
+    const row = el("div", { className: "fits" }), key = P.toSrc(Math.min(P.cutDur - 0.05, at + 0.4)).toFixed(1);
+    for (const [v, name, what] of [["", "Small, with me on screen", "You stay on screen. Drag it anywhere after."], ["full", "Full screen", "Fills the frame for 2 seconds, then cuts back to you."]]) {
+      const cv = el("canvas"); cv.width = 176; cv.height = 312; cv.dataset.key = key; if (THUMBS.has(key)) paint(cv, THUMBS.get(key)); else { thumbQ.push({ src: +key, key }); }
+      const pic = el("i", { className: v ? "full" : "" }); if (img) pic.style.backgroundImage = `url(${JSON.stringify(img)})`;
+      const b = el("button", { type: "button", className: "fit" }, el("span", { className: "fr" }, cv, pic), el("b", { textContent: name }), el("small", { textContent: what }));
+      b.dataset.fit = v; b.setAttribute("aria-pressed", String(cur === v)); b.addEventListener("click", () => onPick(v)); row.append(b);
+    }
+    setTimeout(thumbNext, 0); return row;
+  }
   // "Captions in this scene": top, middle, hidden, or back to the usual spot, for the caption lines that start in it
   function capSeg(sc) {
     const mine = CAPS.filter((c) => !c.gone && c.start >= sc.start - 0.05 && c.start < sc.end); if (!mine.length) return null;
@@ -714,8 +731,7 @@
     card.append(three);
     if (addMode === "picture") {
       // 0.52.0 (Style Menu L28): in a corner, or filling the whole frame for 2 s while the voice keeps going
-      const seg = el("div", { className: "seg" }); for (const [v, name] of [["", "In a corner"], ["full", "Full screen"]]) { const b = el("button", { type: "button", textContent: name }); b.dataset.fit = v; b.setAttribute("aria-pressed", String((addFull ? "full" : "") === v)); b.addEventListener("click", () => { addFull = v === "full"; renderDetail(); }); seg.append(b); }
-      card.append(el("h3", { textContent: "How it shows" }), seg, el("p", { className: "hint", textContent: addFull ? "Your picture fills the whole frame for 2 seconds with a slow push-in, then cuts back to you. Your voice and captions keep going." : "It goes at the top of the frame. Drag it after to move it." }));
+      card.append(el("h3", { textContent: "How it shows" }), fitTiles(addFull ? "full" : "", sc.start, null, (v) => { addFull = v === "full"; renderDetail(); }), el("p", { className: "hint", textContent: "Now pick the picture:" }));
     }
     if (addMode === "picture") card.append(uploadBtn([], (files) => { if (files.length) add({ self: "picture", ...(addFull ? { full: true } : {}), kind: /\.gif$/i.test(files[0]) ? "gif" : /\.(mp4|mov|m4v|webm)$/i.test(files[0]) ? "clip" : "photo", files: [files[0]], note: "" }); }));
     if (addMode === "words") {
@@ -1042,7 +1058,7 @@
       db.doc("builds/latest").onSnapshot((s) => { B = s.exists ? s.data() : null; if (R && P) { renderBuild(); syncSource(); } }, () => {});
       recompute(); restoreUndo();
       const want = location.hash.slice(1); tab = ["trim", "style", "audio", "wrap"].includes(want) ? want : "trim";
-      renderWords(); renderCaps(); renderStyle(); renderAudio(); renderWrap(); showTab(tab); pollBuild(); quickPoll();
+      renderWords(); renderCaps(); renderStyle(); renderAudio(); renderWrap(); showTab(tab); pollBuild(); quickPoll().then(autoReal);
       if (!R.capsBase) fetch("/api/caption-looks").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok) { CAPLOOKS = j; renderAll(); } }).catch(() => {});
       fetch("/api/sfx-library").then((r) => (r.ok ? r.json() : null)).then((j) => { LIB = j && j.sounds ? j.sounds : null; renderAudio(); }).catch(() => {});
       tuState();
