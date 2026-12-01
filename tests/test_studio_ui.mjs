@@ -310,6 +310,30 @@ try {
   await click('.tab[data-tab="wrap"]');
   await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), false, "Show opens it");
   await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), true, "Hide folds it");
+  // 0.52.1: a save that fails is tried again, and Build waits for it; the page's own earlier save, read back late, is not
+  // taken for an outside change.
+  await open("/studio"); await until(`document.querySelectorAll("#tx .w").length === 6`, "the page again"); await sleep(2600);
+  const cutNow = (i) => js(`document.querySelector('#tx .w[data-i="${i}"]').classList.contains("cut")`), was4 = await cutNow(4), was5 = await cutNow(5);
+  await js(`(() => { window.__f = window.fetch; window.fetch = (u, o) => (String(u).startsWith("/db/review/current") && o && o.method === "PUT" ? Promise.resolve(new Response("", { status: 500 })) : window.__f(u, o)); return true; })()`);
+  await tap('#tx .w[data-i="4"]'); await until(`/Not saved/.test(document.querySelector("#savedat").textContent)`, "a failed save says so");
+  await click('.tab[data-tab="wrap"]'); if (await js(`document.querySelector("#wrapbody").hidden`)) await click("#wraptoggle");
+  await click("#build"); await until(`/didn't save/.test(document.querySelector("#buildmsg").textContent)`, "Build stops on a failed save");
+  await js(`(() => { window.fetch = window.__f; return true; })()`);
+  await until(`/^Saved/.test(document.querySelector("#savedat").textContent)`, "the save is tried again by itself", 9000);
+  assert.equal(read(reel, "review_db", "review", "current.json").cut.includes(4), !was4, "the retried save reached the file");
+  // the page looks for outside changes every 2 s. Hold those looks on what it has already seen, save twice, then let a
+  // look come back with the 1st of the 2 saves: that is this page's own earlier save, not an outside change.
+  const file = () => readFileSync(join(reel, "review_db", "review", "current.json"), "utf8"), was3 = await cutNow(3);
+  await click('.tab[data-tab="trim"]');
+  await js(`(() => { window.__g = ${JSON.stringify(file())}; window.fetch = (u, o) => (String(u).startsWith("/db/review/current") && !(o && o.method === "PUT") ? Promise.resolve(new Response(window.__g, { status: 200 })) : window.__f(u, o)); return true; })()`);
+  await tap('#tx .w[data-i="5"]'); for (let i = 0; i < 60 && JSON.parse(file()).cut.includes(5) === was5; i++) await sleep(100);
+  const first = file(); assert.equal(JSON.parse(first).cut.includes(5), !was5, "the 1st save landed");
+  await tap('#tx .w[data-i="3"]'); for (let i = 0; i < 60 && JSON.parse(file()).cut.includes(3) === was3; i++) await sleep(100);
+  assert.equal(JSON.parse(file()).cut.includes(3), !was3, "the 2nd save landed");
+  await js(`(() => { window.__g = ${JSON.stringify(first)}; return true; })()`); await sleep(2800);
+  assert.equal(await cutNow(3), !was3, "the page's own earlier save, read back late, does not replace the newer choices");
+  assert.equal(await js(`document.querySelector("#undo").disabled`), false, "and Undo is still there");
+  await js(`(() => { window.fetch = window.__f; return true; })()`);
   if (process.env.REEL_SHOT) { await open("/studio"); await until(`document.querySelectorAll("#tx .w").length === 6`, "page"); await sleep(600);
     writeFileSync(process.env.REEL_SHOT, Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64")); }
   console.log("PASS: /studio (4 tabs, your site's look, Trim end to end, saved and shared with the current Edit page)");

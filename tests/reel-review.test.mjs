@@ -217,7 +217,7 @@ test("a graphic with no place gets a likely outline, and a picture can go in the
   const reel = { words: [{ text: "a", s: 0, e: 0.4 }, { text: "b", s: 0.5, e: 0.9 }], board: [
     { id: "g1", type: "popup", kind: "GIF", w0: 0, pos: "top-right", size: 300 }, { id: "g2", type: "title", kind: "Title", w0: 1 }, { id: "g3", type: "tag", kind: "Pill", w0: 1, place: [240, 130, 600, 110] }] };
   const P = core.plan(reel, { cut: [[0, 1]] }), G = core.graphics(reel, { cut: [[0, 1]] }, P);
-  assert.deepEqual(G[0].place, [720, 150, 300, 300]); assert.equal(G[0].guessed, true);
+  assert.deepEqual(G[0].place, [720, 240, 300, 300]); assert.equal(G[0].guessed, true);
   assert.deepEqual(G[1].place, [90, 200, 900, 420]); assert.deepEqual(G[2].place, [240, 130, 600, 110]); assert.equal(G[2].guessed, undefined);
   const moved = core.graphics(reel, { cut: [[0, 1]], board: { g1: { xy: { x: 300, y: 900 } } } }, P);
   assert.deepEqual(moved[0].place, [150, 750, 300, 300], "a drag lands where it was dropped");
@@ -249,4 +249,24 @@ test("a picture or words added on the Scenes tab become graphics in the build, w
   assert.doesNotMatch(full, /GRAPHIC WANTED|PLACE IT/);
   const cut = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")).cards.find((x) => x.id === "wg");
   assert.deepEqual([cut.type, cut.src, cut.zoom, "pos" in cut, "loop" in cut], ["cutaway", "popups/mine.jpg", 1.08, false, false]); assert.ok(Math.abs(cut.end - cut.start - 2) < 0.01, "2 seconds");
+});
+
+// Added by By Mel Ross (0.52.1): 3 bugs found by reading the code. How captions highlight was left out of the build
+// fingerprint, so the page said "It matches your choices" after it changed. `wanted-done all` marked the person's own
+// pictures and words done, and they left the reel. A picture set to the top sat under Instagram's top bar.
+test("caption mode changes the fingerprint, the person's own graphics outlast wanted-done, and a top picture clears the top bar", { skip: skipReason }, () => {
+  const C = createRequire(import.meta.url)(path.join(skill, "review", "core.js"));
+  assert.notEqual(C.hash({ capmode: "word" }), C.hash({ capmode: "spoken" })); assert.notEqual(C.hash({ capmode: "word" }), C.hash({}));
+  assert.equal(C.hash({ capmode: null }), C.hash({}), "a reel with no pick keeps its older fingerprint");
+  const c = makeReel();
+  c.imp({ wanted: [{ id: "wa", self: "picture", kind: "photo", files: ["popups/mine.jpg"], ci: 0, word: 2, line: "x" }, { id: "wd", kind: "choose", note: "a chart", ci: 2, word: 8, line: "word8" }] });
+  const done = py("review_sync.py", ["wanted-done", c.reel, "all"], c.env); assert.equal(done.status, 0, done.stderr); assert.match(done.stdout, /^1 asked-for/);
+  const saved = read(c.decisions).wanted; assert.equal(saved.find((w) => w.id === "wd").done, true); assert.equal("done" in saved.find((w) => w.id === "wa"), false);
+  // one already marked done by the earlier version comes back
+  const out = c.imp({ wanted: [{ id: "wa", self: "picture", done: true, kind: "photo", files: ["popups/mine.jpg"], ci: 0, word: 2, line: "x" }] });
+  const pic = read(c.reel, "edit.json").cards.find((x) => x.id === "wa"); assert.deepEqual([pic.type, pic.pos], ["popup", "top-center"]); assert.doesNotMatch(out, /GRAPHIC WANTED/);
+  const R = read(c.reel, "review_reel.json"), d = read(c.decisions), P = C.plan(R, { ...d, cut: R.proposedCut, captions: R.captions });
+  assert.equal(C.graphics(R, { ...d, cut: R.proposedCut }, P).find((g) => g.id === "wa").place[1], 240, "the page's outline starts under the top bar");
+  const build = fs.readFileSync(path.join(skill, "scripts", "build_reel.py"), "utf8");
+  assert.match(build, /if SAFE_TOP and c\.get\("safe"\) is not False:\s+top0 = max\(top0, SAFE_TOP\)/);
 });

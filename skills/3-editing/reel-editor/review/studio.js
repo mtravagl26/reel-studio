@@ -15,10 +15,16 @@
   function queueSave() { clearTimeout(timer); dirty = true; timer = setTimeout(saveNow, 600); }
   function saveNow() {
     if (!ref) return; dirty = false;
-    const body = JSON.parse(JSON.stringify({ ...S, updatedAt: new Date().toISOString() })); mine = body.updatedAt;
-    saving = saving.then(() => ref.set(body)).then(() => { $("#savedat").textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); quickSoon(); },
-      (e) => pill("Couldn't save (" + (e?.code || "error") + "). Check the Unmess Reels link is still running.", true));
+    const body = JSON.parse(JSON.stringify({ ...S, updatedAt: new Date().toISOString() })); mine = body.updatedAt; sent.add(mine);
+    // 0.52.1: a save that fails is tried again every 4 s until it goes through (it used to be dropped after 1 message),
+    // and Build waits for it, so a build can't run on older choices without saying so.
+    saving = saving.then(() => ref.set(body)).then(() => { saveFailed = false; $("#savedat").textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); quickSoon(); },
+      (e) => { if (!saveFailed) pill("Couldn't save (" + (e?.code || "error") + "). Check the Unmess Reels link is still running.", true); saveFailed = true; dirty = true; $("#savedat").textContent = "Not saved. Trying again…"; clearTimeout(timer); timer = setTimeout(saveNow, 4000); });
   }
+  // every stamp this page has saved under. The page looks for outside changes every 2 s, and a look that started before a
+  // save landed comes back with this page's own earlier save: that is not an outside change (0.52.1; it used to be loaded
+  // over the newer choices on screen and emptied Undo).
+  const sent = new Set(); let saveFailed = false;
   let undo = [], redo = [];
   const STEPS = 60, strip = (x) => { const { updatedAt, ...rest } = x || {}; return JSON.stringify(rest); };
   const undoKey = () => (R ? `reelstudio-undo:${R.title || ""}:${(R.words || []).length}` : null);
@@ -46,7 +52,7 @@
   // ---------- the cut, worked out from the decisions ----------
   const decisions = () => ({ ...S, cut: S.cut || R.proposedCut, captions: S.captions || R.captions });
   // 0.45.2: "Where on screen" moves the outline (and the rough preview's box) to that spot, so the choice can be seen
-  const SPOT = { center: (w, h) => [(1080 - w) / 2, (1920 - h) / 2], "top-center": (w) => [(1080 - w) / 2, 220], "top-left": () => [60, 220], "top-right": (w) => [1080 - w - 60, 220],
+  const SPOT = { center: (w, h) => [(1080 - w) / 2, (1920 - h) / 2], "top-center": (w) => [(1080 - w) / 2, 240], "top-left": () => [60, 240], "top-right": (w) => [1080 - w - 60, 240],
     "middle-left": (w, h) => [60, (1920 - h) / 2], "middle-right": (w, h) => [1080 - w - 60, (1920 - h) / 2], lower: (w, h) => [(1080 - w) / 2, 1920 - h - 440] };
   function recompute() {
     const d = decisions(); P = ReelCore.plan(R, d); CAPS = ReelCore.captions(R, d, P);
@@ -1015,6 +1021,7 @@
   }
   $("#build").addEventListener("click", async () => {
     clearTimeout(timer); clearTimeout(quickT); if (dirty) saveNow(); await saving;
+    if (saveFailed) { build = { busy: false, text: "", error: "Your last changes didn't save, so a build would leave them out. Check the Unmess Reels link is still running, then press Build again.", told: [] }; renderBuild(); return; }
     build = { busy: true, text: "Reading your choices.", error: "", told: [] }; renderBuild(); syncSource();
     for (let i = 0; i < 200 && quickBusy(); i++) { await new Promise((r) => setTimeout(r, 500)); await quickPoll(); }
     try { const r = await fetch("/api/review-build", { method: "POST" }), j = await r.json(); if (!j.ok) throw new Error(j.error || "the build did not start"); }
@@ -1051,7 +1058,7 @@
       ref = db.doc("review/current");
       const rv = await ref.get(); if (rv.exists) S = { ...blank(), ...JSON.parse(JSON.stringify(rv.data())) };
       ref.onSnapshot((s) => {   // Claude, or the current Edit page in another tab, changed the choices: take theirs
-        if (!s.exists || !R) return; const d = s.data(); if (d.updatedAt === mine || dirty) return;
+        if (!s.exists || !R) return; const d = s.data(); if (d.updatedAt === mine || sent.has(d.updatedAt) || dirty) return;
         if (strip(d) === strip(S)) return;
         S = { ...blank(), ...JSON.parse(JSON.stringify(d)) }; undo = []; redo = []; syncUndo(); recompute(); renderAll(); setPos(pos); pill("Updated from another page");
       }, () => {});

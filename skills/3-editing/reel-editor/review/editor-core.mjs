@@ -356,7 +356,7 @@ export function popupBox(card, iw, ih) {
   const [v, h] = named[pos] || named.center;
   return {
     left: { left: 60, center: Math.floor((W - pw) / 2), right: W - 60 - pw }[h],
-    top: { top: 150, middle: Math.floor((H - ph) / 2) - 260, center: Math.floor((H - ph) / 2) }[v],
+    top: { top: 240, middle: Math.floor((H - ph) / 2) - 260, center: Math.floor((H - ph) / 2) }[v],
     w: pw, h: ph,
   };
 }

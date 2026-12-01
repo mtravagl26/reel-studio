@@ -472,7 +472,22 @@ def do_import(reel, review):
         spec = {
             k: v
             for k, v in g.items()
-            if k not in ("id", "kind", "what", "w0", "w1", "state", "place", "moved", "gone", "dragged", "placed", "guessed", "mine")
+            if k
+            not in (
+                "id",
+                "kind",
+                "what",
+                "w0",
+                "w1",
+                "state",
+                "place",
+                "moved",
+                "gone",
+                "dragged",
+                "placed",
+                "guessed",
+                "mine",
+            )
         }
         spec.update(start=round(g["start"], 3), end=round(g["end"], 3), id=g["id"])
         gtype = g.get("type")
@@ -719,7 +734,8 @@ if __name__ == "__main__":
         which = sys.argv[3] if len(sys.argv) > 3 else "all"
         n = 0
         for w in d.get("wanted") if isinstance(d.get("wanted"), list) else []:
-            if isinstance(w, dict) and not w.get("done") and which in ("all", str(w.get("id"))):
+            # 0.52.1: one the person added themselves ("self") is built without you and is never marked done
+            if isinstance(w, dict) and not w.get("done") and not w.get("self") and which in ("all", str(w.get("id"))):
                 w["done"] = True
                 n += 1
         d["updatedAt"] = f"wanted-done-{n}-{which}"
