@@ -138,7 +138,7 @@ const MENU_FILE = path.join(SKILL, "assets", "style-menu.json"), PICKS_FILE = pa
 const USABLE_LOOK = new Set(["built", "partial", "cut-choice"]);
 function menuLooks() {
   const looks = (readJSON(MENU_FILE, {}).looks) || {};
-  return Object.entries(looks).map(([id, l]) => ({ id, name: l.name, group: l.group, status: l.status, missing: l.missing || null, needs: l.needs || null, does: l.does || null, says: l.says || null, recipe: l.recipe || null }));
+  return Object.entries(looks).map(([id, l]) => ({ id, name: l.name, group: l.group, status: l.status, missing: l.missing || null, needs: l.needs || null, does: l.does || null, says: l.says || null, label: l.label || null, recipe: l.recipe || null }));
 }
 const menuExtras = () => (readJSON(path.join(SKILL, "assets", "style-extras.json"), {}).extras) || [];   // 0.10.1: animations and moving extras
 function stylePicks() { const p = readJSON(PICKS_FILE, {}); return { ids: Array.isArray(p.ids) ? p.ids : [], extras: Array.isArray(p.extras) ? p.extras : [], theme: typeof p.theme === "string" ? p.theme : "", at: p.at && typeof p.at === "object" ? p.at : {} }; }
@@ -193,6 +193,30 @@ function stylePage() {
   const data = { reel: path.basename(REEL), looks: menuLooks(), extras: menuExtras(), themes: listThemes(), picks: stylePicks(), canSave: true,
     preview: true, previewUrl: "/api/look-preview", ...lookLines() };   // 0.27.0: "Show me on my clip" and "Put it here"
   return fs.readFileSync(path.join(HERE, "style-menu.html"), "utf8").replace("/*MENU*/null", () => JSON.stringify(data).replace(/</g, "\\u003c"));
+}
+// Added by By Mel Ross (0.50.0): the My style page. 1 look, 3 colors, a caption look, an opening look and the sound setting,
+// picked once and kept in brand.json, so every reel starts in them and no look is picked inside a reel.
+function myStyle() {
+  const b = brandJSON(), st = b.style && typeof b.style === "object" ? b.style : {};
+  const thumb = (dir, id) => (exists(path.join(SKILL, "assets", dir, id + ".jpg")) ? `/${dir}/${id}.jpg` : null);
+  const looks = menuLooks().filter((l) => l.status === "built");
+  const pick = (group) => looks.filter((l) => l.group === group && thumb("look-thumbs", l.id)).map((l) => ({ id: l.id, name: l.label || l.name, says: l.says || l.does || "", thumb: thumb("look-thumbs", l.id) }));
+  return { name: String(b.name || ""), theme: typeof b.theme === "string" && b.theme !== "none" ? b.theme : "", colors: { main: "#141414", pop: "#B9C8A5", light: "#FFFFFF", ...(b.colors || {}) },
+    captions: typeof st.captions === "string" ? st.captions : "", opening: typeof st.opening === "string" ? st.opening : "", sfx: b.sfx === "none" ? "none" : "subtle",
+    themes: listThemes().map((t) => ({ ...t, thumb: thumb("theme-thumbs", t.id), mine: exists(path.join(HOME, "themes", t.id, "theme.json")) })), captionLooks: pick("Captions"), openingLooks: pick("Hooks") };
+}
+function setMyStyle(body) {
+  requireIdle();
+  const b = brandJSON(), now = myStyle();
+  if ("theme" in body) { const t = String(body.theme || ""); if (t && !now.themes.some((x) => x.id === t)) throw new Error("that look isn't on this computer"); if (t) b.theme = t; else delete b.theme; }
+  if (body.colors && typeof body.colors === "object") { const got = {}; for (const k of ["main", "pop", "light"]) { const v = body.colors[k]; if (v == null || v === "") continue; if (!HEX.test(String(v))) throw new Error("a color must look like #B9C8A5"); got[k] = String(v).toUpperCase(); } b.colors = { ...(b.colors || {}), ...got }; }
+  const st = { ...(b.style && typeof b.style === "object" ? b.style : {}) };
+  for (const [key, list] of [["captions", now.captionLooks], ["opening", now.openingLooks]]) if (key in body) { const v = String(body[key] || ""); if (v && !list.some((l) => l.id === v)) throw new Error("that look isn't in the list"); if (v) st[key] = v; else delete st[key]; }
+  if (Object.keys(st).length) b.style = st; else delete b.style;
+  if ("sfx" in body) { if (body.sfx === "none") b.sfx = "none"; else delete b.sfx; }
+  try { snapshot("my-style", null, true); } catch { /* no reel history yet: the save still goes through */ }
+  writeJSON(P.brand, b);
+  return myStyle();
 }
 // Added by By Mel Ross (0.16.0): the color box. 3 colors (main, pop, light) for this reel only (edit.json "colors") or for every
 // reel (brand.json "colors"). An empty set for this reel goes back to the brand's colors.
@@ -971,7 +995,7 @@ function sendFile(req, res, file) {
   let st; try { st = fs.statSync(file); if (!st.isFile()) throw 0; } catch { res.writeHead(404).end(); return; }
   // 0.46.2: the pages built before the new Edit page wear its look (review/look.css), so Touch-ups and the rest don't read
   // as a different app. The new Edit page and the reel's own built pages are left alone.
-  if (path.dirname(file) === HERE && /\.html$/.test(file) && path.basename(file) !== "studio.html") {
+  if (path.dirname(file) === HERE && /\.html$/.test(file) && !["studio.html", "my-style.html"].includes(path.basename(file))) {
     const html = fs.readFileSync(file, "utf8").replace("</head>", '<link rel="stylesheet" href="/look.css"></head>');
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }); res.end(html); return;
   }
@@ -1049,6 +1073,13 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return json(res, 400, { ok: false, error: String(e.message || e) }); }
     }
     if (p === "/look-preview.jpg") { const f = LOOKP.image(); if (!f) { res.writeHead(404).end(); return; } res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }); fs.createReadStream(f).pipe(res); return; }
+    if (p === "/my-style") return sendFile(req, res, path.join(HERE, "my-style.html"));
+    if (p === "/api/my-style" && req.method === "GET") return json(res, 200, { ok: true, ...myStyle() });
+    if (p === "/api/my-style" && req.method === "POST") {
+      try { return json(res, 200, { ok: true, ...setMyStyle(JSON.parse((await readBody(req, 1e5)).toString() || "{}")) }); }
+      catch (e) { return json(res, 400, { ok: false, error: String(e.message || e) }); }
+    }
+    { const m = /^\/theme-thumbs\/([A-Za-z0-9_-]+)\.jpg$/.exec(p); if (m) return sendFile(req, res, path.join(SKILL, "assets", "theme-thumbs", m[1] + ".jpg")); }
     if (p === "/styles") { res.writeHead(200, { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" }).end(stylePage()); return; }
     if (p === "/api/style-picks") {   // works before the reel is built: looks are picked first
       if (req.method === "GET") return json(res, 200, stylePicks());
@@ -1109,7 +1140,7 @@ const server = http.createServer(async (req, res) => {
       const r = await pyRun("review_sync.py", ["caption-looks", REEL]);
       try { return json(res, 200, { ok: true, ...JSON.parse(r.out.trim().split("\n").pop()) }); } catch { return json(res, 200, { ok: false }); }
     }
-    if (p === "/api/lookbook" && req.method === "GET") return json(res, 200, { ok: true, looks: menuLooks().filter((l) => ["built", "partial"].includes(l.status)).map((l) => ({ id: l.id, name: l.name, group: l.group, does: l.says || l.does || "", needs: l.needs || "",   // "says" is the plain-words line for people; "does" may hold notes for Claude
+    if (p === "/api/lookbook" && req.method === "GET") return json(res, 200, { ok: true, looks: menuLooks().filter((l) => ["built", "partial"].includes(l.status)).map((l) => ({ id: l.id, name: l.label || l.name, group: l.group, does: l.says || l.does || "", needs: l.needs || "",   // "says" is the plain-words line for people; "does" may hold notes for Claude
       thumb: fs.existsSync(path.join(SKILL, "assets", "look-thumbs", l.id + ".jpg")) ? `/look-thumbs/${l.id}.jpg` : null })) });   // 0.45.3: a small picture of the look on a plain sample
     { const m = /^\/look-thumbs\/([A-Z]\d{1,3})\.jpg$/.exec(p); if (m) return sendFile(req, res, path.join(SKILL, "assets", "look-thumbs", m[1] + ".jpg")); }
     if (p === "/api/sfx-library" && req.method === "GET") return json(res, 200, { ok: true, sounds: sfxNames() });   // 0.42.0: for the Audio tab's swap list

@@ -132,6 +132,33 @@ def _with_highlight(brand, hl):
     return brand
 
 
+def _style_look(brand, home):
+    """Added by By Mel Ross (0.50.0, the My style page). brand.json "style": {"captions": "C11", "opening": "H7"} is the
+    caption look and the opening look picked once for every reel. The caption look's own settings (its recipe's "brand"
+    block in assets/style-menu.json: captions, fonts) are returned here, to lay over the look. The opening look is for
+    whoever drafts the reel (see SKILL.md); it changes nothing in this file."""
+    st = brand.get("style") if isinstance(brand.get("style"), dict) else {}
+    cid = st.get("captions")
+    if not isinstance(cid, str) or not re.fullmatch(r"C\d{1,3}", cid):
+        return {}
+    try:
+        look = json.load(open(SKILL / "assets" / "style-menu.json"))["looks"].get(cid) or {}
+    except (OSError, ValueError, KeyError):
+        return {}
+    if look.get("status") not in ("built", "partial") or look.get("group") != "Captions":
+        return {}
+    over = (look.get("recipe") or {}).get("brand") or {}
+
+    def fill(o):
+        if isinstance(o, str):
+            return o.replace("{skill}", str(SKILL)).replace("{reels}", str(home))
+        if isinstance(o, dict):
+            return {k: fill(v) for k, v in o.items()}
+        return [fill(v) for v in o] if isinstance(o, list) else o
+
+    return fill({k: v for k, v in over.items() if k in ("captions", "fonts", "title_char")})
+
+
 def load_brand(home=None, reel=None, name=None, quiet=False):
     """brand.json with the chosen theme laid over it. Adds "_theme": {"name", "css", "cards", "dir"} when a theme applies."""
     home = Path(home or home_dir())
@@ -185,19 +212,33 @@ def load_brand(home=None, reel=None, name=None, quiet=False):
     if name is None and reel is not None:
         name = _edit.get("theme")
     name = name or brand.get("theme")
+    _style = _style_look(brand, home)  # 0.50.0: the caption look picked once on the My style page
     if not name or name == "none":
-        return _with_highlight(brand, hl)
+        return _with_highlight(merge(brand, _style), hl)
     folder = available(home).get(name) if NAME_OK.match(str(name)) else None
     if not folder:
         if not quiet:
             print(
                 f"warning: theme {name!r} not found (have: {', '.join(available(home)) or 'none'}); using brand.json as it is"
             )
-        return _with_highlight(brand, hl)
+        return _with_highlight(merge(brand, _style), hl)
     theme = json.load(open(folder / "theme.json"))
     colors = brand.get("colors", {})
     out = merge(brand, _tokens(theme.get("brand", {}), colors))
     out = merge(out, _tokens(brand.get("theme_overrides", {}), colors))
+    out = merge(out, _style)
+    if _style.get("captions") is not None:
+        # the caption look replaces the theme's own caption styling: its tiles, its caption colors and its accent shadow.
+        # Captions go back to white with the brand's accent color, unless the caption look names its own.
+        if out.get("caption_tiles"):
+            out["caption_tiles"] = "off"
+        _sc = (_style.get("colors") or {}) if isinstance(_style.get("colors"), dict) else {}
+        out["colors"] = {
+            **(out.get("colors") or {}),
+            "caption": _sc.get("caption", "#FFFFFF"),
+            "caption_accent": _sc.get("caption_accent", (brand.get("colors") or {}).get("pop", "#B9C8A5")),
+        }
+        out.pop("caption_accent_shadow", None)
     for role, f in (out.get("fonts") or {}).items():
         if isinstance(f, dict) and f.get("file"):
             f["file"] = _font_file(f["file"], folder, home)

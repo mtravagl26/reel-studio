@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My style</title>
+<!-- Added by By Mel Ross (0.50.0). The My style page: 1 look, 3 colors, a caption look, an opening look and the sound setting,
+     picked once and saved to brand.json (GET and POST /api/my-style). Every reel starts in them. Nothing leaves this computer. -->
+<style>
+:root { --r:4px; --bg:#F4F1E8; --ink:#2C3325; --mute:#5c6353; --line:#d9d4bf; --card:#FFFEFA; --orange:#D98159; --f-head:"Instrument Serif",Georgia,serif; }
+@font-face { font-family: "Instrument Serif"; src: url(/fonts/InstrumentSerif-Regular.ttf); font-display: swap; }
+@font-face { font-family: "Libre Franklin"; src: url(/fonts/LibreFranklin-Variable.woff2); font-weight: 100 900; font-display: swap; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); background-image: linear-gradient(rgba(44,51,37,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(44,51,37,.07) 1px, transparent 1px); background-size: 24px 24px; }
+body { margin: 0 auto; max-width: 1120px; padding: 0 16px 110px; font: 16px/1.45 "Libre Franklin", system-ui, sans-serif; color: var(--ink); }
+h1 { font: 400 34px var(--f-head); margin: 18px 0 0; } .lede { color: var(--mute); margin: 2px 0 14px; }
+.back { display: inline-block; margin-top: 14px; color: var(--ink); font-weight: 600; }
+.card { background: var(--card); border: 1.5px solid var(--ink); border-radius: var(--r); padding: 4px 20px 6px; box-shadow: 3px 3px 0 rgba(44,51,37,.18); }
+.row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1.5px solid var(--line); } .row:first-child { border-top: 0; }
+.row > div:first-child b { display: block; } .row small, .hint { color: var(--mute); font-size: 13px; }
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+.pk { border: 1.5px solid var(--ink); border-radius: var(--r); padding: 6px; background: var(--bg); font: 600 13px/1.25 "Libre Franklin", sans-serif; color: var(--ink); text-align: center; cursor: pointer; min-height: 44px; }
+.pk img, .pk .noimg { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 2px; display: block; margin-bottom: 5px; }
+.pk .noimg { background: #E8E4D3; display: flex; align-items: center; justify-content: center; padding: 8px; font-weight: 400; color: var(--mute); font-size: 12.5px; }
+.pk[aria-checked="true"] { background: var(--ink); color: var(--bg); box-shadow: 3px 3px 0 var(--orange); }
+.pk small { display: block; font-weight: 400; color: inherit; opacity: .8; margin-top: 2px; }
+.more { margin-top: 10px; } button.b { font: 600 14px "Libre Franklin", sans-serif; color: var(--ink); border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); padding: 0 14px; min-height: 44px; cursor: pointer; }
+button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } button.b[aria-pressed="true"] { background: var(--ink); color: var(--bg); } button.b:disabled { opacity: .5; }
+.colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.col { display: flex; gap: 10px; align-items: center; } .col input { width: 46px; height: 46px; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: none; cursor: pointer; flex: 0 0 46px; overflow: hidden; }
+.col input::-webkit-color-swatch-wrapper { padding: 0; } .col input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.col b { display: block; font-size: 15px; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1.5px solid var(--ink); padding: 10px 16px; }
+#bar > div { max-width: 1120px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+@media (max-width: 640px) { .row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+</style></head><body>
+<a class="back" id="back" href="/studio">← Back to my reel</a>
+<h1>My style</h1>
+<p class="lede">Set this once. Every reel starts in it. A reel you already built keeps the style it was built in.</p>
+<div class="card">
+  <div class="row"><div><b>Overall look</b><small>fonts and shapes for everything</small></div><div><div class="picks" id="themes" role="radiogroup" aria-label="Overall look"></div></div></div>
+  <div class="row"><div><b>Colors</b><small>tap a circle to change it</small></div><div class="colors" id="colors"></div></div>
+  <div class="row"><div><b>Captions</b><small>how your words show</small></div><div><div class="picks" id="captions" role="radiogroup" aria-label="Captions"></div><p class="more"><button class="b" id="capmore" type="button" hidden></button></p></div></div>
+  <div class="row"><div><b>Opening</b><small>your first 3 seconds</small></div><div><div class="picks" id="opening" role="radiogroup" aria-label="Opening"></div><p class="more"><button class="b" id="openmore" type="button" hidden></button></p></div></div>
+  <div class="row"><div><b>Sound effects</b><small>on every reel unless you turn them off</small></div><div><button class="b" type="button" data-sfx="subtle">Soft sound effects</button> <button class="b" type="button" data-sfx="none">None</button></div></div>
+</div>
+<p class="hint">The pictures show each choice on a plain stand-in figure, with sample words.</p>
+<div id="bar"><div><span class="hint" id="msg" role="status" aria-live="polite"></span><button class="b pri" id="save" type="button">Save my style</button></div></div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k.filter((x) => x != null)); return e; };
+  const COLORS = [["main", "Main", "titles, and the text on cards"], ["pop", "Accent", "the highlighted word, check marks, buttons"], ["light", "Light", "paper and card backgrounds, text on dark"]];
+  const SHOW = 5; let D = null, pick = {}, open = { captions: false, opening: false }, dirty = false;
+  const changed = () => { dirty = true; $("#msg").textContent = "Not saved yet."; };
+  function tile(o, on, onPick) {
+    const b = el("button", { type: "button", className: "pk" }, o.thumb ? el("img", { src: o.thumb, alt: "", loading: "lazy" }) : el("span", { className: "noimg", textContent: o.says || "No picture yet." }), o.name);
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on)); b.dataset.id = o.id; if (o.thumb && o.says) b.title = o.says; b.addEventListener("click", onPick); return b;
+  }
+  function grid(box, list, key, moreBtn, plain) {
+    const g = $(box); g.textContent = ""; const all = [plain, ...list], cur = pick[key] || "";
+    let shown = moreBtn && !open[key] ? all.slice(0, SHOW) : all; if (!shown.some((o) => o.id === cur)) shown = [...shown.slice(0, SHOW - 1), all.find((o) => o.id === cur)].filter(Boolean);
+    for (const o of shown) g.append(tile(o, o.id === cur, () => { pick[key] = o.id; changed(); draw(); }));
+    if (moreBtn) { const m = $(moreBtn); m.hidden = all.length <= SHOW; m.textContent = open[key] ? "Show fewer" : `Show all ${all.length}`; m.onclick = () => { open[key] = !open[key]; draw(); }; }
+  }
+  function draw() {
+    grid("#themes", D.themes.map((t) => ({ id: t.id, name: t.name, says: t.summary, thumb: t.thumb })), "theme", null, { id: "", name: "My brand as it is", says: "Your own fonts and shapes, with no look laid over them." });
+    grid("#captions", D.captionLooks, "captions", "#capmore", { id: "", name: "As my look has them", says: "The captions your overall look comes with." });
+    grid("#opening", D.openingLooks, "opening", "#openmore", { id: "", name: "As my look has it", says: "The opening your overall look comes with." });
+    const c = $("#colors"); if (!c.childElementCount) for (const [k, name, what] of COLORS) { const i = el("input", { type: "color", value: pick.colors[k] }); i.setAttribute("aria-label", name + " color"); i.dataset.color = k; i.addEventListener("input", () => { pick.colors[k] = i.value.toUpperCase(); changed(); });
+      c.append(el("label", { className: "col" }, i, el("span", {}, el("b", { textContent: name }), el("small", { textContent: what })))); }
+    for (const b of document.querySelectorAll("[data-sfx]")) b.setAttribute("aria-pressed", String(b.dataset.sfx === pick.sfx));
+  }
+  for (const b of document.querySelectorAll("[data-sfx]")) b.addEventListener("click", () => { pick.sfx = b.dataset.sfx; changed(); draw(); });
+  $("#save").addEventListener("click", async () => {
+    $("#save").disabled = true; $("#msg").textContent = "Saving…";
+    try { const j = await (await fetch("/api/my-style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pick) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save");
+      D = j; dirty = false; $("#msg").textContent = "Saved. Your next build uses it, and so does every new reel."; }
+    catch (e) { $("#msg").textContent = "Not saved: " + e.message; }
+    $("#save").disabled = false;
+  });
+  window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx }; draw(); })
+    .catch((e) => { $("#msg").textContent = "This page couldn't load your style: " + e.message; });
+})();
+</script></body></html>

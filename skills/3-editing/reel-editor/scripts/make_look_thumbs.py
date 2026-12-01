@@ -23,6 +23,7 @@ W, H = 1080, 1920
 ap = argparse.ArgumentParser()
 ap.add_argument("--only", default="")
 ap.add_argument("--jobs", type=int, default=3)
+ap.add_argument("--themes", action="store_true", help="also draw each shipped look (themes/) for the My style page")
 a = ap.parse_args()
 
 work = Path(tempfile.mkdtemp(prefix="look-thumbs-"))
@@ -144,6 +145,45 @@ def one(i):
     return i, f"ok ({score:.1f})"
 
 
+def theme_one(name):
+    """Added by By Mel Ross (0.50.0): 1 picture of a shipped look for the My style page, to assets/theme-thumbs/<name>.jpg.
+    A title and a caption on the same stand-in figure, so the 5 can be compared."""
+    out = work / ("theme-" + name)
+    r = subprocess.run(
+        [
+            sys.executable,
+            str(HERE / "look_preview.py"),
+            str(work / "sample.mp4"),
+            "--out",
+            str(out),
+            "--ids",
+            "H7",
+            "--theme",
+            name,
+        ],
+        env={**os.environ, "REELS_HOME": str(home)},
+        capture_output=True,
+        text=True,
+    )
+    best, score = None, -1
+    for f in sorted(out.glob("board/stills_A/frame-*.png")):
+        s = Image.open(f).convert("RGB").resize((270, 480))
+        v = sum(ImageStat.Stat(ImageChops.difference(s, base)).mean)
+        if v > score:
+            best, score = s, v
+    if best is None:
+        return name, "failed: " + ((r.stdout + r.stderr).strip().split("\n") or ["?"])[-1][:160]
+    (SKILL / "assets" / "theme-thumbs").mkdir(parents=True, exist_ok=True)
+    best.save(SKILL / "assets" / "theme-thumbs" / f"{name}.jpg", quality=78, optimize=True)
+    shutil.rmtree(out, ignore_errors=True)
+    return name, f"ok ({score:.1f})"
+
+
+if a.themes:
+    names = sorted(p.name for p in (SKILL / "themes").iterdir() if (p / "theme.json").exists())
+    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+        for n, msg in ex.map(theme_one, names):
+            print("look", n, msg, flush=True)
 with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
     for i, msg in ex.map(one, ids):
         print(i, msg, flush=True)

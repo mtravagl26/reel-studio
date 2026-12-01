@@ -634,3 +634,20 @@ test("Try another look (0.38.6): 3 looks of the same kind with the graphic's wor
     });
   } finally { delete process.env.REEL_STORYBOARD; }
 });
+
+// Added by By Mel Ross (0.50.0): the My style page saves 1 look, colors, a caption look, an opening look and sound to brand.json.
+test("My style: saved once to brand.json, refused when it names a look that isn't there, and read back", { skip: skipReason }, async () => {
+  await withServer(async ({ get, post, home }) => {
+    const page = await (await get("/my-style")).text(); assert.match(page, /<h1>My style<\/h1>/); assert.doesNotMatch(page, /look\.css/);
+    const d = await (await get("/api/my-style")).json();
+    assert.equal(d.ok, true); assert.ok(d.themes.some((t) => t.id === "bold" && t.thumb === "/theme-thumbs/bold.jpg")); assert.ok(d.captionLooks.length >= 10 && d.openingLooks.length >= 10);
+    assert.equal((await get("/theme-thumbs/bold.jpg")).status, 200);
+    const saved = await post("/api/my-style", { theme: "bold", captions: "C10", opening: "H7", sfx: "none", colors: { pop: "#d98159" } });
+    assert.equal(saved.ok, true, JSON.stringify(saved));
+    const brand = JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8"));
+    assert.equal(brand.theme, "bold"); assert.deepEqual(brand.style, { captions: "C10", opening: "H7" }); assert.equal(brand.sfx, "none"); assert.equal(brand.colors.pop, "#D98159");
+    assert.equal((await post("/api/my-style", { theme: "nope" })).ok, false); assert.equal((await post("/api/my-style", { captions: "H7" })).ok, false, "an opening look is not a caption look");
+    const back = await post("/api/my-style", { theme: "", captions: "", opening: "", sfx: "subtle" });
+    assert.equal(back.theme, ""); const b2 = JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8")); assert.equal("theme" in b2, false); assert.equal("style" in b2, false); assert.equal("sfx" in b2, false);
+  });
+});
