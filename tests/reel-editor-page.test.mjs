@@ -651,3 +651,12 @@ test("My style: saved once to brand.json, refused when it names a look that isn'
     assert.equal(back.theme, ""); const b2 = JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8")); assert.equal("theme" in b2, false); assert.equal("style" in b2, false); assert.equal("sfx" in b2, false);
   });
 });
+
+// Added by By Mel Ross (0.54.1): the HyperFrames agent skills are reading material for Claude. No script reads them, so
+// the setup check warns about them and never ends on MISSING because of them.
+test("the setup check warns about missing HyperFrames guides and does not stop on them", () => {
+  const sh = fs.readFileSync(path.join(skill, "scripts", "doctor.sh"), "utf8");
+  assert.match(sh, /\[ "\$HF" = 1 \] && ok "HyperFrames guides for Claude" \|\| warn "HyperFrames guides for Claude are not installed"/);
+  assert.doesNotMatch(sh, /no "HyperFrames/); assert.doesNotMatch(sh.split("\n").filter((l) => !l.startsWith("#")).join("\n"), /npx skills add heygen-com\/hyperframes/);
+  assert.match(fs.readFileSync(path.join(skill, "..", "..", "..", "INSTALL_FOR_AGENTS.md"), "utf8"), /\*\*HyperFrames guides\.\*\*/, "the heading the hint names is there");
+});

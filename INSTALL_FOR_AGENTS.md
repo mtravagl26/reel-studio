@@ -62,7 +62,9 @@ This prepares `.favstash-studio/runtime/`, a B-roll inbox and optional preferenc
 The runtime also provides local transcription (`hyperframes transcribe`), which
 downloads a Whisper model on first use.
 
-The reel editor needs the HyperFrames agent skills. Install them with the user's
+**HyperFrames guides.** The reel editor cuts, builds and renders without them; they are
+HyperFrames' own agent skills, which you read when you write a custom motion graphic.
+The reel editor's check reports them as a warning when they are missing. Install them with the user's
 OK into `<workspace>/.favstash-studio/hyperframes-skills` rather than the folder the
 agent auto-loads, so they don't take over requests meant for the editing skills,
 and tell the reel editor where they are:

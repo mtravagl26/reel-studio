@@ -19,7 +19,11 @@ command -v python3 >/dev/null && ok "Python 3" || no "Python 3" "macOS: xcode-se
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
 HF=0; for d in ~/.claude/skills/hyperframes ~/.agents/skills/hyperframes "${HYPERFRAMES_SKILLS_DIR:-/nonexistent}/hyperframes" \
   "$SELF_DIR/../../../../.favstash-studio/hyperframes-skills/hyperframes" "$PWD/.favstash-studio/hyperframes-skills/hyperframes"; do [ -d "$d" ] && HF=1; done   # any of these is fine
-[ "$HF" = 1 ] && ok "HyperFrames skills" || no "HyperFrames skills" "npx skills add heygen-com/hyperframes"
+# 0.54.1: a warning, not a stop. No script here reads these skills: cutting, building and rendering work without them (the
+# renderer is fetched by scripts/render.sh). They are HyperFrames' own guides, which Claude reads when it writes a custom
+# motion graphic. The hint also used to name `npx skills add heygen-com/hyperframes`, which installs the newest skills
+# (ahead of the renderer) into the folder the agent auto-loads; INSTALL_FOR_AGENTS.md has the matching version.
+[ "$HF" = 1 ] && ok "HyperFrames guides for Claude" || warn "HyperFrames guides for Claude are not installed" "you can edit, build and render without them. Claude reads them when it writes a custom motion graphic. To add the version that matches the renderer, ask Claude to follow \"HyperFrames guides\" in INSTALL_FOR_AGENTS.md"
 
 ENG="$(cd "$(dirname "$0")/.." && pwd)/engine"
 if [ -s "$ENG/gsap.min.js" ] && [ -s "$ENG/sfx/whoosh.wav" ] && [ -s "$ENG/sfx/ding.wav" ]; then ok "reel template engine and sound-effects library"
