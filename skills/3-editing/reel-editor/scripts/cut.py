@@ -79,7 +79,12 @@ except (ValueError, IndexError, ZeroDivisionError, OSError):
 # a new cut makes the old background-softening and cutout obsolete
 (reel / "master_sharp.mp4").unlink(missing_ok=True)
 shutil.rmtree(reel / "cutout", ignore_errors=True)
-speed = pacing(brand)["speed"]
+# 0.54.0: edl.json "speed" is a speed picked for this reel on the Cut tab; it wins over the brand's
+try:
+    speed = float(edl.get("speed") or 0)
+except (TypeError, ValueError):
+    speed = 0
+speed = speed if 0.8 <= speed <= 1.5 else pacing(brand)["speed"]
 w, h = brand.get("resolution", [1080, 1920])
 if os.environ.get("REEL_PREVIEW"):
     w, h = 1080, 1920  # previews cut at 1080p: a quarter of the work

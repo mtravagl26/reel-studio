@@ -2,7 +2,7 @@
 // edit.json + edl.json, and rebuild from the review page without losing what was done on the touch-ups page.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
 import { createRequire } from "node:module";
@@ -300,4 +300,21 @@ test("several pictures on 1 scene: 5 arrangements, a word for each, and plain po
   const cards = read(c.reel, "edit.json").cards.filter((x) => String(x.id).startsWith("wa"));
   assert.deepEqual(cards.map((x) => [x.id, x.type, x.pos, x.src, x.rotate, x.sfx]), [["wa", "popup", "custom", "popups/a.jpg", -7, undefined], ["wa-p2", "popup", "custom", "popups/b.gif", 4, false], ["wa-p3", "popup", "custom", "popups/c.png", -3, false]]);
   assert.ok(cards.every((x) => !("group" in x) && !("gk" in x) && !("arr" in x) && Number.isFinite(x.x) && Number.isFinite(x.y) && x.size === 300));
+});
+
+// Added by By Mel Ross (0.54.0): pacing and speed picked for 1 reel on the Cut tab.
+test("a pace and a speed picked for 1 reel change the cut, the fingerprint and edl.json", { skip: skipReason }, () => {
+  const C = createRequire(import.meta.url)(path.join(skill, "review", "core.js"));
+  const presets = JSON.parse(spawnSync("python3", ["-c", "import json,sys; sys.path.insert(0, sys.argv[1]); import pacing; print(json.dumps(pacing.PRESETS))", path.join(skill, "scripts")], { encoding: "utf8" }).stdout);
+  for (const k of Object.keys(presets)) assert.deepEqual(C.PACES[k], { pause_min: presets[k].pause_min, air: presets[k].air }, `the page's "${k}" matches scripts/pacing.py`);
+  assert.deepEqual(Object.keys(C.PACES).sort(), Object.keys(presets).sort());
+  const W = []; let t = 0; [0.1, 0.3, 0.5, 0.7, 0.1, 0.22, 0.9, 0.1, 0.4, 0.1].forEach((gap, i) => { W.push({ text: "w" + i, s: t, e: t + 0.3 }); t += 0.3 + gap; });
+  const R = { words: W, srcDur: t, speed: 1.1, pacing: { pause_min: 0.25, air: 0.06 }, captions: [{ w: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }], board: [] }, P = (d) => C.plan(R, { cut: [], ...d });
+  assert.ok(P({ pace: "natural" }).cutDur > P({}).cutDur && P({}).cutDur > P({ pace: "fast" }).cutDur, "relaxed keeps more quiet than tight, tight more than quick");
+  assert.ok(Math.abs(P({ speed: 1 }).cutDur * 1 - P({ speed: 1.2 }).cutDur * 1.2) < 1e-9); assert.equal(P({ speed: 9 }).speed, 1.1, "a speed out of range is ignored"); assert.equal(P({ pace: "nope" }).cutDur, P({}).cutDur);
+  assert.equal(new Set([C.hash({}), C.hash({ pace: "fast" }), C.hash({ speed: 1.2 }), C.hash({ pace: "fast", speed: 1.2 })]).size, 4); assert.equal(C.hash({ pace: null, speed: null }), C.hash({}), "no pick keeps the older fingerprint");
+  const c = makeReel();
+  c.imp({ speed: 1.2, pace: "fast" }); const edl = read(c.reel, "edl.json"), end = read(c.reel, "edit.json").captions.at(-1).end; assert.equal(edl.speed, 1.2);
+  c.imp({}); assert.equal("speed" in read(c.reel, "edl.json"), false, "taking the pick back takes it out of edl.json"); assert.ok(read(c.reel, "edit.json").captions.at(-1).end > end, "and the reel is longer again");
+  const server = fs.readFileSync(path.join(skill, "review", "editor-server.mjs"), "utf8"); assert.match(server, /const speedOf = \(brand, edl\) => \(Number\(edl && edl\.speed\) >= 0\.8/);
 });

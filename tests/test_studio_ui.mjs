@@ -365,6 +365,14 @@ try {
   await click('#gdetail [data-mv="0>1"]'); await waitSaved((d) => d.wanted.find((w) => w.id === "wwide").files[0] === "popups/b.png", "the new order");
   await click('#gdetail [data-rm="2"]'); await waitSaved((d) => d.wanted.find((w) => w.id === "wwide").files.length === 2, "1 picture removed");
   await until(`document.querySelectorAll("#gdetail [data-arr]").length === 4`, "the arrangements that fit 2 pictures");
+  // 0.54.0: pacing and speed for this reel, on the Cut tab
+  await click('.tab[data-tab="trim"]'); await until(`document.querySelectorAll("#pace [data-pace]").length === 3 && document.querySelectorAll("#pace [data-speed]").length >= 3`, "the Pace box");
+  const runs = () => js(`document.querySelector("#pace .hint").textContent.match(/runs ([0-9:]+)/)[1]`), paceWas = await js(`(document.querySelector('#pace [data-pace][aria-pressed="true"]') || { dataset: {} }).dataset.pace || ""`), spWas = await js(`document.querySelector('#pace [data-speed][aria-pressed="true"]').dataset.speed`);
+  const sp2 = spWas === "1.2" ? "1" : "1.2", pc2 = paceWas === "natural" ? "fast" : "natural";
+  await click(`#pace [data-speed="${sp2}"]`); await waitSaved((d) => d.speed === +sp2, "the speed"); await click(`#pace [data-pace="${pc2}"]`); await waitSaved((d) => d.pace === pc2, "the pacing");
+  assert.equal(await js(`document.querySelector('#pace [data-speed="${sp2}"]').getAttribute("aria-pressed") + document.querySelector('#pace [data-pace="${pc2}"]').getAttribute("aria-pressed")`), "truetrue");
+  assert.match(await js(`document.querySelector("#pace .hint").textContent`), /next build, which makes a new cut/);
+  await click("#pace [data-paceback]"); await waitSaved((d) => !("speed" in d) && !("pace" in d), "back to the draft's pace"); assert.equal(await js(`document.querySelector('#pace [data-speed][aria-pressed="true"]').dataset.speed`), spWas);
   // 0.52.2: My style saves only what was changed
   await open("/my-style"); await until(`document.querySelectorAll("#colors input").length === 3`, "My style");
   await js(`(() => { window.__sent = null; const f = window.fetch; window.fetch = (u, o) => { if (o && o.method === "POST") window.__sent = o.body; return f(u, o); }; return true; })()`);

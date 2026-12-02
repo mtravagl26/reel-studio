@@ -6,8 +6,14 @@
 
   // decisions: {cut: [wordIdx...], restoredFillers: [wordIdx...], restoredPauses: [wordIdx...]}
   // A pause is keyed by the index of the word BEFORE it.
+  // Added by By Mel Ross (0.54.0): pacing and speed picked for 1 reel on the Cut tab. "pace" swaps the pause rule (the
+  // same 3 presets as scripts/pacing.py; a test keeps them equal) and "speed" replaces the reel's speed. Unset, the reel
+  // keeps what its draft was made with.
+  const PACES = { natural: { pause_min: 0.6, air: 0.15 }, tight: { pause_min: 0.25, air: 0.06 }, fast: { pause_min: 0.2, air: 0.05 } };
+  const speedPick = (d) => (typeof d.speed === "number" && d.speed >= 0.8 && d.speed <= 1.5 ? Math.round(d.speed * 100) / 100 : null);
   function plan(reel, d) {
-    const PAUSE = (reel.pacing || {}).pause_min ?? 0.25, PAD = (reel.pacing || {}).air ?? 0.06;   // from brand pacing
+    const pc = PACES[d.pace] || reel.pacing || {};
+    const PAUSE = pc.pause_min ?? 0.25, PAD = pc.air ?? 0.06;   // from brand pacing, or this reel's pick
     const W = reel.words, cut = new Set(d.cut || []);
     const fillerBack = new Set(d.restoredFillers || []), pauseBack = new Set(d.restoredPauses || []);
     const removed = i => !W[i] || cut.has(i) || (W[i].filler && !fillerBack.has(i));   // 0.52.2: a word number past the end counts as cut (a bad end word on 1 graphic used to stop the page loading)
@@ -26,7 +32,7 @@
       if (!adjacent || (isPause && !pauseKept)) { spans.push([a, w.e + PAD]); a = Math.max(w.e + PAD, nxt.s - PAD); }
     }
     // cut-timeline map (speed applied)
-    const speed = reel.speed || 1.1, starts = []; let acc = 0;
+    const speed = speedPick(d) || reel.speed || 1.1, starts = []; let acc = 0;
     for (const [s, e] of spans) { starts.push(acc); acc += (e - s) / speed; }
     const cutDur = acc;
     function toCut(t) {   // source time -> cut time; a time inside a removed stretch snaps to the next kept moment
@@ -196,6 +202,8 @@
     if (d.sfxAll) parts.push(d.sfxAll);   // 0.19.0: sound effects switched on or off for this reel   // Added by By Mel Ross (0.16.0): this reel's own colors change the render too (only added when set)
     if ((d.wanted && d.wanted.length) || d.amount) parts.push(d.wanted || [], d.amount || null);   // Added by By Mel Ross (0.10.1): graphics asked for on the page; only added when present, so older fingerprints still match   // Added by By Mel Ross (0.9.0): a theme picked on the page changes the render too (only added when one is picked, so older fingerprints still match)
     if (d.sfxPick && Object.keys(d.sfxPick).length) parts.push(d.sfxPick);   // Added by By Mel Ross (0.42.0): a sound swapped for another on the Audio tab
+    if (PACES[d.pace]) parts.push({ pace: d.pace });   // 0.54.0, only when picked, so older fingerprints still match
+    if (speedPick(d)) parts.push({ speed: speedPick(d) });
     if (d.capmode) parts.push({ capmode: d.capmode });   // 0.52.1: how captions highlight changes the render too (only added when set, so older fingerprints still match)
     const s = JSON.stringify(parts);
     let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
@@ -203,6 +211,6 @@
   }
 
   const api = { plan, captions, graphics, hash };
-  api.ARRANGE = ARRANGE; api.arrange = arrange; api.arrFor = arrFor;
+  api.PACES = PACES; api.speedPick = speedPick; api.ARRANGE = ARRANGE; api.arrange = arrange; api.arrFor = arrFor;
   if (typeof module !== "undefined") module.exports = api; else root.ReelCore = api;
 })(this);

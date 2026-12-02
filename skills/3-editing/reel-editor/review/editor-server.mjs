@@ -75,7 +75,7 @@ function childEnv() {
 
 // ---- state ----------------------------------------------------------------------------------------------------------------------------
 const brandJSON = () => readJSON(P.brand, {});
-const speedOf = (brand, edl) => Number(brand.speed) || PRESET_SPEED[brand.pacing || "natural"] || 1.0;
+const speedOf = (brand, edl) => (Number(edl && edl.speed) >= 0.8 && Number(edl.speed) <= 1.5 ? Number(edl.speed) : 0) || Number(brand.speed) || PRESET_SPEED[brand.pacing || "natural"] || 1.0;
 const durOf = (f) => { const r = run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]); const n = parseFloat(r.stdout); return Number.isFinite(n) ? n : null; };
 let masterDur = { mtime: 0, dur: null };
 function masterDuration() {

@@ -28,7 +28,7 @@ def raw_clip(reel):  # the raw clip's name keeps its extension (raw.mov from an 
 def node(reel_json, decisions):
     # data goes in on stdin: long clips would overflow the command-line length limit
     js = f"""const C=require({json.dumps(str(CORE))});const I=JSON.parse(require("fs").readFileSync(0,"utf8"));const R=I.r,D=I.d;
-const P=C.plan(R,D);process.stdout.write(JSON.stringify({{spans:P.spans,cutDur:P.cutDur,pauses:P.pauses,
+const P=C.plan(R,D);process.stdout.write(JSON.stringify({{spans:P.spans,cutDur:P.cutDur,pauses:P.pauses,speed:P.speed,speedPick:C.speedPick(D),
 captions:C.captions(R,D,P),graphics:C.graphics(R,D,P),hash:C.hash(D)}}));"""
     return json.loads(
         subprocess.run(
@@ -417,6 +417,8 @@ def do_import(reel, review):
             "source": raw_clip(reel).name,
             "audio": "voice.wav",
             "keep": [[round(a, 3), round(b, 3)] for a, b in P["spans"]],
+            # 0.54.0: a speed picked for this reel on the Cut tab. cut.py and the editor use it in place of the brand's.
+            **({"speed": P["speedPick"]} if P.get("speedPick") else {}),
         },
         open(reel / "edl.json", "w"),
     )
@@ -626,8 +628,8 @@ def do_import(reel, review):
     keep = [[round(a, 3), round(b, 3)] for a, b in P["spans"]]
     touchups.ensure_ids(out)
     # what this import wrote, before touch-ups: the next import compares with it
-    touchups.save_base(reel, out, keep, reel_json.get("speed") or 1.0)
-    kept, lost = touchups.apply(carry, out, keep, reel_json.get("speed") or 1.0)
+    touchups.save_base(reel, out, keep, P.get("speed") or reel_json.get("speed") or 1.0)
+    kept, lost = touchups.apply(carry, out, keep, P.get("speed") or reel_json.get("speed") or 1.0)
     json.dump(out, open(reel / "edit.json", "w"), indent=1)
     print(
         f"cut {P['cutDur']:.1f}s from {len(P['spans'])} spans; {len(caps)} captions; {len(cards)} graphics; hash {P['hash']}"

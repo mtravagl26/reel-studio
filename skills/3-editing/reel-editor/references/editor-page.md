@@ -154,6 +154,13 @@ Every graphic plays a short sound as it comes on unless the person switched soun
 evenly); otherwise they all leave together. On the page they are 1 scene ("3 pictures") with 1 card: Your pictures, How
 they show, When each one pops in. A picture dragged on the video keeps its own spot (`board[<its id>].xy`); picking another
 arrangement clears those. An arrangement that can't hold that many pictures falls back to `side` (2 to 4) or `row` (5, 6).
+
+**Pace (0.54.0).** The Cut tab opens with a Pace box: Pauses (`pace`: `natural`, `tight`, `fast`, shown as Relaxed, Tight,
+Quick) and Speed (`speed`: 0.8 to 1.5; the page offers 1.0, 1.1, 1.2 and the draft's own). `ReelCore.plan` uses them in
+place of the reel's `pacing` and `speed`, so the rough preview and the reel's length change at once. Tapping the option the
+draft was made with clears the pick. `review_sync.py import` writes a picked speed to edl.json `"speed"`; `cut.py` and the
+editor server use it before brand.json's. A change to either needs a new cut, so the live preview reports "needs-cut" until
+the next build. brand.json `pacing` and `speed` are still what a new draft starts with.
 - **Storyboard (0.36.0).** A third tab on the Edit page, between The cut and Touch-ups: `/storyboard` (`review/storyboard.html`, server side in `review/storyboard.mjs`). After a render, the Edit page opens on it until the notes are sent, then on Touch-ups. `scripts/scenes.py` splits the newest render into scenes and writes `editor/storyboard/vNNN/` with `scenes.json`, `scene-01.jpg` and so on, and `sheet.jpg`. The server runs it after each render and when the tab finds the newest render without one. Notes per scene save to `notes.json` in the same folder (`note`, `ok`, and the scene's times, words and graphics); **Send my notes to Claude** sets `"done": true`. A new note sets it back to false. `/api/stage` reports `storyboardDone`.
 - **Add a look (0.28.0).** Touch-ups has **Add a look at this point in the video**: a built hook or layout look from the Style Menu (not ones that need photos) goes in at the playhead from its recipe, with sample words, and is marked `"look": "L8"`. Number cards, check lists, pages and tiles now have their words editable here too.
 - **Dragging (0.28.0).** Drag a graphic on the timeline to move when it shows (its length stays; 0.1 s steps). Open a graphic and drag it on the video: text moves up or down (`y`), a popup moves anywhere (`pos: "custom"`, `x`, `y`).
