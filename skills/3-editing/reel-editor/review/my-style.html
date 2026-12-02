@@ -30,6 +30,7 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
 #bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1.5px solid var(--ink); padding: 10px 16px; }
 #bar > div { max-width: 1120px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 @media (max-width: 640px) { .row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+#outlines p { margin: 0 0 8px; } #outlines .ol { display: inline-block; min-width: 76px; font-weight: 600; }
 </style></head><body>
 <a class="back" id="back" href="/studio">← Back to my reel</a>
 <h1>My style</h1>
@@ -39,6 +40,10 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
   <div class="row"><div><b>Colors</b><small>tap a circle to change it</small></div><div class="colors" id="colors"></div></div>
   <div class="row"><div><b>Captions</b><small>how your words show</small></div><div><div class="picks" id="captions" role="radiogroup" aria-label="Captions"></div><p class="more"><button class="b" id="capmore" type="button" hidden></button></p></div></div>
   <div class="row"><div><b>Opening</b><small>your first 3 seconds</small></div><div><div class="picks" id="opening" role="radiogroup" aria-label="Opening"></div><p class="more"><button class="b" id="openmore" type="button" hidden></button></p></div></div>
+  <div class="row"><div><b>Outlines</b><small>an edge around the words, so they read over a busy background</small></div><div id="outlines">
+    <p><span class="ol">Titles</span> <button class="b" type="button" data-ol="titles" data-on="1">Outline</button> <button class="b" type="button" data-ol="titles" data-on="0">No outline</button></p>
+    <p><span class="ol">Captions</span> <button class="b" type="button" data-ol="captions" data-on="1">Outline</button> <button class="b" type="button" data-ol="captions" data-on="0">No outline</button></p>
+    <p class="hint">Light words get a dark edge and dark words a light one. A caption look that puts words in a box keeps its box.</p></div></div>
   <div class="row"><div><b>Pauses</b><small>how much quiet is trimmed in a new draft</small></div><div id="pacing" role="group" aria-label="Pauses"><button class="b" type="button" data-pacing="natural">Relaxed</button> <button class="b" type="button" data-pacing="tight">Tight</button> <button class="b" type="button" data-pacing="fast">Quick</button><p class="hint" id="pacingsay"></p></div></div>
   <div class="row"><div><b>Speed</b><small>how fast a new draft plays</small></div><div id="speed" role="group" aria-label="Speed"></div></div>
   <div class="row"><div><b>Sound effects</b><small>on every reel unless you turn them off</small></div><div><button class="b" type="button" data-sfx="subtle">Soft sound effects</button> <button class="b" type="button" data-sfx="none">None</button></div></div>
@@ -68,6 +73,7 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     const c = $("#colors"); if (!c.childElementCount) for (const [k, name, what] of COLORS) { const i = el("input", { type: "color", value: hex6(pick.colors[k]) }); i.setAttribute("aria-label", name + " color"); i.dataset.color = k; i.addEventListener("input", () => { pick.colors[k] = i.value.toUpperCase(); changed(); });
       c.append(el("label", { className: "col" }, i, el("span", {}, el("b", { textContent: name }), el("small", { textContent: what })))); }
     for (const b of document.querySelectorAll("[data-sfx]")) b.setAttribute("aria-pressed", String(b.dataset.sfx === pick.sfx));
+    for (const b of document.querySelectorAll("[data-ol]")) b.setAttribute("aria-pressed", String((b.dataset.on === "1") === !!pick.outlines[b.dataset.ol]));   // 0.56.0
     // 0.55.0: the pace a new draft starts with
     for (const b of document.querySelectorAll("[data-pacing]")) b.setAttribute("aria-pressed", String(b.dataset.pacing === pick.pacing));
     $("#pacingsay").textContent = { natural: "Only long pauses are shortened.", tight: "Most pauses are shortened.", fast: "Every pause is cut short." }[pick.pacing] + " A reel can pick its own on its Cut tab.";
@@ -76,13 +82,15 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     sp.append(el("p", { className: "hint", textContent: "1.0× is as you spoke." }));
   }
   for (const b of document.querySelectorAll("[data-sfx]")) b.addEventListener("click", () => { pick.sfx = b.dataset.sfx; changed(); draw(); });
+  for (const b of document.querySelectorAll("[data-ol]")) b.addEventListener("click", () => { pick.outlines[b.dataset.ol] = b.dataset.on === "1"; changed(); draw(); });
   for (const b of document.querySelectorAll("[data-pacing]")) b.addEventListener("click", () => { pick.pacing = b.dataset.pacing; changed(); draw(); });
   // 0.52.2: Save sends only what was changed on this page. It used to send everything, so a brand with no colors got this
   // page's stand-in colors written into it, and 1 saved value this computer no longer has (a look, or a color written
   // as #FFF) stopped every save.
   let was = {};
   const diff = () => { const out = {}; for (const k of ["theme", "captions", "opening", "sfx", "pacing", "speed"]) if (pick[k] !== was[k]) out[k] = pick[k];
-    const col = {}; for (const k of ["main", "pop", "light"]) if (pick.colors[k] !== (was.colors || {})[k]) col[k] = pick.colors[k]; if (Object.keys(col).length) out.colors = col; return out; };
+    const col = {}; for (const k of ["main", "pop", "light"]) if (pick.colors[k] !== (was.colors || {})[k]) col[k] = pick.colors[k]; if (Object.keys(col).length) out.colors = col;
+    const ol = {}; for (const k of ["titles", "captions"]) if (pick.outlines[k] !== (was.outlines || {})[k]) ol[k] = pick.outlines[k]; if (Object.keys(ol).length) out.outlines = ol; return out; };
   const hex6 = (v) => { const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(String(v || "")); return (m ? "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : String(v || "")).toLowerCase(); };
   $("#save").addEventListener("click", async () => {
     $("#save").disabled = true; $("#msg").textContent = "Saving…";
@@ -92,7 +100,7 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     $("#save").disabled = false;
   });
   window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
-  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx, pacing: j.pacing, speed: j.speed }; was = JSON.parse(JSON.stringify(pick)); draw(); })
+  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx, pacing: j.pacing, speed: j.speed, outlines: { ...j.outlines } }; was = JSON.parse(JSON.stringify(pick)); draw(); })
     .catch((e) => { $("#msg").textContent = "This page couldn't load your style: " + e.message; });
 })();
 </script></body></html>

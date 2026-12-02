@@ -673,3 +673,15 @@ test("My style: pauses and speed are 2 separate settings saved to brand.json", {
     assert.equal((await post("/api/my-style", { pacing: "slow" })).ok, false); assert.equal((await post("/api/my-style", { speed: 3 })).ok, false); assert.equal(brand().speed, 1.2, "a refused save changes nothing");
   });
 });
+
+// Added by By Mel Ross (0.56.0): My style saves outlines for titles and captions to brand.json "outlines".
+test("My style: outlines for titles and captions are saved one key at a time", { skip: skipReason }, async () => {
+  await withServer(async ({ get, post, home }) => {
+    const brand = () => JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8"));
+    const page = await (await get("/my-style")).text(); assert.match(page, /data-ol="titles" data-on="1">Outline</); assert.match(page, /data-ol="captions" data-on="0">No outline</);
+    const d = await (await get("/api/my-style")).json(); assert.equal(typeof d.outlines.titles, "boolean"); assert.equal(d.outlines.captions, false);
+    const a = await post("/api/my-style", { outlines: { captions: true } }); assert.equal(a.ok, true, JSON.stringify(a)); assert.deepEqual(brand().outlines, { captions: true }); assert.equal(a.outlines.captions, true);
+    const b = await post("/api/my-style", { outlines: { titles: !d.outlines.titles } }); assert.deepEqual(brand().outlines, { captions: true, titles: !d.outlines.titles }); assert.equal(b.outlines.titles, !d.outlines.titles);
+    assert.equal((await post("/api/my-style", { outlines: { titles: "yes" } })).ok, false);
+  });
+});
