@@ -349,6 +349,22 @@ try {
   assert.doesNotMatch(await js(`document.querySelector('#scenes .scn[data-scene="wgone"]').textContent`), /0:00$/, "it sits at a line still in the reel, not at 0:00");
   assert.equal(await js(`/NaN/.test([...document.querySelectorAll('section[data-p="style"]')].map((x) => x.innerHTML).join(""))`), false, "no broken time on the Scenes tab");
   await until(`(() => { const b = document.querySelector('#scenes .scn[data-scene="wwide"] .gbox'); if (!b) return false; const r = (parseFloat(b.style.width) * 10.8) / (parseFloat(b.style.height) * 19.2); return Math.abs(r - 2) < 0.05; })()`, "a 2:1 picture gets a 2:1 outline", 9000);
+  // 0.53.0: several pictures on 1 scene: 1 scene tile, arrangement tiles made of their pictures, a word for each
+  for (const [nm, col] of [["b.png", "blue"], ["c.png", "green"]]) ff(["-f", "lavfi", "-i", `color=c=${col}:s=200x200`, "-frames:v", "1", join(reel, "popups", nm)]);
+  const doc2 = JSON.parse(file()); doc2.updatedAt = "2020-01-02T00:00:00.000Z";
+  doc2.wanted = doc2.wanted.map((w) => (w.id === "wwide" ? { ...w, files: ["popups/wide.png", "popups/b.png", "popups/c.png"] } : w));
+  writeFileSync(join(reel, "review_db", "review", "current.json"), JSON.stringify(doc2));
+  await until(`document.querySelectorAll('#scenes .scn[data-scene="wwide"] .gbox').length === 3`, "1 scene holding 3 pictures", 9000);
+  assert.equal(await js(`document.querySelector('#scenes .scn[data-scene="wwide"] em').textContent`), "3 pictures");
+  await click('#scenes .scn[data-scene="wwide"]'); await until(`document.querySelectorAll("#gdetail [data-arr]").length === 5`, "the 5 arrangements for 3 pictures");
+  assert.deepEqual(await js(`[document.querySelectorAll("#gdetail .pth").length, document.querySelector('#gdetail [data-arr="side"]').getAttribute("aria-pressed"), document.querySelectorAll('#gdetail [data-arr="stack"] .fr i').length, document.querySelectorAll('#gdetail [data-arr="after"] .fr i').length]`), [3, "true", 3, 1]);
+  await click('#gdetail [data-arr="stack"]'); await waitSaved((d) => d.wanted.find((w) => w.id === "wwide").arr === "stack", "the arrangement");
+  assert.ok(await js(`/rotate/.test(document.querySelector('#scenes .scn[data-scene="wwide"] .gbox').style.transform)`), "the scene tile shows the pile");
+  if (await js(`document.querySelectorAll("#gdetail [data-pw]").length >= 1`)) { await click('#gdetail .pth[data-pic="1"]'); await until(`document.querySelector('#gdetail .pth[data-pic="1"]').getAttribute("aria-pressed") === "true"`, "picture 2 selected");
+    const pw = await js(`document.querySelector("#gdetail [data-pw]").dataset.pw`); await click("#gdetail [data-pw]"); await waitSaved((d) => (d.wanted.find((w) => w.id === "wwide").at || [])[1] === +pw, "picture 2's word"); }
+  await click('#gdetail [data-mv="0>1"]'); await waitSaved((d) => d.wanted.find((w) => w.id === "wwide").files[0] === "popups/b.png", "the new order");
+  await click('#gdetail [data-rm="2"]'); await waitSaved((d) => d.wanted.find((w) => w.id === "wwide").files.length === 2, "1 picture removed");
+  await until(`document.querySelectorAll("#gdetail [data-arr]").length === 4`, "the arrangements that fit 2 pictures");
   // 0.52.2: My style saves only what was changed
   await open("/my-style"); await until(`document.querySelectorAll("#colors input").length === 3`, "My style");
   await js(`(() => { window.__sent = null; const f = window.fetch; window.fetch = (u, o) => { if (o && o.method === "POST") window.__sent = o.body; return f(u, o); }; return true; })()`);

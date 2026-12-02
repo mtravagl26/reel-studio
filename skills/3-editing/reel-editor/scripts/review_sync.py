@@ -487,6 +487,10 @@ def do_import(reel, review):
                 "placed",
                 "guessed",
                 "mine",
+                "group",  # 0.53.0: several pictures on 1 scene: which scene, which picture, how many, and how arranged
+                "gk",
+                "gn",
+                "arr",
             )
         }
         spec.update(start=round(g["start"], 3), end=round(g["end"], 3), id=g["id"])

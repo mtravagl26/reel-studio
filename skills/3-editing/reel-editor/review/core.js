@@ -95,14 +95,39 @@
   // 1 of 5 shapes) becomes a graphic here, anchored to its word like any other, so the page and the build treat it alike.
   // 0.52.1: "done" is for graphics Claude was asked to make. One the person added themselves stays in the reel whatever
   // "done" says: `wanted-done all` used to mark these too, and they vanished.
+  // Added by By Mel Ross (0.53.0, the Scenes tab): several pictures on 1 scene. A "self": "picture" entry can carry up to 6
+  // files, an arrangement ("arr") and a word for each picture to pop in on ("at"). Each picture becomes its own popup, so
+  // the page, the preview and the build need nothing new: the arrangement only decides where each one sits and how long
+  // it stays. Every spot starts at or under y 240 (Instagram covers the top 220 px) and ends above the captions.
+  const ARRANGE = {
+    side: { name: "Side by side", what: "All in 1 row across the top.", min: 2, max: 4 },
+    after: { name: "One after the other", what: "Same spot. Each one replaces the last.", min: 2, max: 6 },
+    stack: { name: "Stacked in a corner", what: "A loose pile, top left.", min: 2, max: 4 },
+    column: { name: "Down the side", what: "A column on the left.", min: 2, max: 5 },
+    row: { name: "Small row across the top", what: "Small ones in 1 line.", min: 3, max: 6 },
+  };
+  const arrFor = (arr, n) => (ARRANGE[arr] && n >= ARRANGE[arr].min && n <= ARRANGE[arr].max ? arr : n <= 4 ? "side" : "row");
+  function arrange(arr, k, n) {
+    const r = Math.round, line = (max, gap) => { const size = Math.min(max, Math.floor((960 - gap * (n - 1)) / n)), left = (1080 - (n * size + (n - 1) * gap)) / 2; return { x: r(left + size / 2 + k * (size + gap)), y: r(240 + size * 0.67), size, rotate: 0 }; };
+    if (arr === "after") return { x: 540, y: 480, size: 360, rotate: 0 };
+    if (arr === "stack") return { x: 230 + k * 64, y: 440 + k * 36, size: 300, rotate: [-7, 4, -3, 6][k % 4] };
+    if (arr === "column") { const gap = 20, size = Math.min(230, Math.floor((980 - gap * (n - 1)) / n)); return { x: r(60 + size / 2), y: r(240 + size / 2 + k * (size + gap)), size, rotate: 0 }; }
+    return arr === "row" ? line(190, 16) : line(320, 24);
+  }
   const SELF_SHAPES = { title: "Headline", tag: "Label", note: "Note", quote: "Quote box", list: "List" };
   function selfMade(reel, d) {
     const out = [], n = (reel.words || []).length;
     for (const w of Array.isArray(d.wanted) ? d.wanted : []) {
       if (!w || !w.self || typeof w.id !== "string" || !Number.isInteger(w.word) || w.word < 0 || w.word >= n) continue;
       if (w.self === "picture") {
-        const f = (Array.isArray(w.files) ? w.files : []).find((x) => typeof x === "string" && /^popups\/[\w.\- ]+$/.test(x)); if (!f) continue;
-        const clip = /\.(mp4|mov|m4v|webm)$/i.test(f), gif = /\.gif$/i.test(f);
+        const fs = (Array.isArray(w.files) ? w.files : []).filter((x) => typeof x === "string" && /^popups\/[\w.\- ]+$/.test(x)).slice(0, 6), f = fs[0]; if (!f) continue;
+        const isClip = (x) => /\.(mp4|mov|m4v|webm)$/i.test(x), isGif = (x) => /\.gif$/i.test(x), clip = isClip(f), gif = isGif(f);
+        if (fs.length > 1) {   // 0.53.0: several pictures. The 1st keeps the entry's id, the others get "-p2", "-p3"…
+          const arr = arrFor(w.arr, fs.length), at = Array.isArray(w.at) ? w.at : [];
+          fs.forEach((x, k) => out.push({ id: k ? `${w.id}-p${k + 1}` : w.id, type: "popup", kind: isGif(x) ? "GIF" : isClip(x) ? "Clip" : "Picture", what: `Your picture ${k + 1} of ${fs.length}`, w0: Number.isInteger(at[k]) && at[k] >= 0 && at[k] < n ? at[k] : w.word, src: x, pos: "custom",
+            ...arrange(arr, k, fs.length), ...(isGif(x) || isClip(x) ? { loop: true } : {}), ...(k ? { sfx: false } : {}), mine: true, group: w.id, gk: k, gn: fs.length, arr }));
+          continue;
+        }
         // 0.52.0 (Style Menu L28): "full": true makes it a cutaway, the picture filling the whole frame for 2 s
         if (w.full) out.push({ id: w.id, type: "cutaway", kind: "Full screen", what: "Your " + (gif ? "GIF" : clip ? "clip" : "picture") + ", full screen", w0: w.word, src: f, zoom: 1.08, mine: true });
         else out.push({ id: w.id, type: "popup", kind: gif ? "GIF" : clip ? "Clip" : "Picture", what: "Your " + (gif ? "GIF" : clip ? "clip" : "picture"), w0: w.word, src: f, pos: "top-center", ...(gif || clip ? { loop: true } : {}), mine: true });
@@ -118,7 +143,7 @@
   // graphics anchored to source words -> cut-time windows; a card ends with its phrase unless endWord is set
   function graphics(reel, d, P) {
     const W = reel.words, firstKeptFrom = i => { for (let k = i; k < W.length; k++) if (!P.removed(k)) return k; return null; };
-    return reel.board.concat(selfMade(reel, d)).map(g0 => {
+    const all = reel.board.concat(selfMade(reel, d)).map(g0 => {
       const g = Array.isArray(g0.place) && g0.place.length === 4 ? g0 : { ...g0, place: guessPlace(g0), guessed: true };
       const state = ((d.board || {})[g.id] || {}).state || "k";
       const a = firstKeptFrom(g.w0);
@@ -146,6 +171,19 @@
       }
       return { ...out, start, end };
     });
+    // 0.53.0: pictures that share a scene. "One after the other": each stays until the next arrives (with no words picked,
+    // they share the line evenly). Every other arrangement: they pop in on their words and all leave together.
+    const groups = {};
+    for (const g of all) if (g.group && !g.gone) (groups[g.group] = groups[g.group] || []).push(g);
+    for (const id in groups) {
+      const m = groups[id].sort((a, b) => a.gk - b.gk), own = (g) => typeof ((d.board || {})[g.id] || {}).len === "number", last = Math.max(...m.map((g) => g.end));
+      if (m[0].arr === "after") {
+        const s0 = Math.min(...m.map((g) => g.start));
+        if (m.every((g) => Math.abs(g.start - s0) < 0.01)) { const span = Math.min(Math.max(m.length * 1.2, last - s0), Math.max(0.3, P.cutDur - s0)); m.forEach((g, k) => { g.start = s0 + (k * span) / m.length; g.end = s0 + ((k + 1) * span) / m.length; }); }
+        else { m.sort((a, b) => a.start - b.start); m.forEach((g, k) => { const nx = m[k + 1]; if (!own(g)) g.end = nx && nx.start > g.start + 0.2 ? nx.start : Math.min(Math.max(g.end, g.start + 1), P.cutDur); }); }
+      } else for (const g of m) if (!own(g)) g.end = Math.max(last, g.start + 0.5);
+    }
+    return all;
   }
 
   // a fingerprint of everything that changes the render, to tell whether a built preview is outdated
@@ -165,5 +203,6 @@
   }
 
   const api = { plan, captions, graphics, hash };
+  api.ARRANGE = ARRANGE; api.arrange = arrange; api.arrFor = arrFor;
   if (typeof module !== "undefined") module.exports = api; else root.ReelCore = api;
 })(this);
