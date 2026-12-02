@@ -278,3 +278,26 @@ test("a word number past the end counts as cut instead of stopping everything", 
   const P = C.plan(R, { cut: [] }), g = C.graphics(R, { cut: [] }, P)[0];
   assert.equal(P.removed(9), true); assert.ok(!g.gone); assert.ok(g.end > g.start && g.end <= P.cutDur + 0.01, "it ends on the last word that is there");
 });
+
+// Added by By Mel Ross (0.53.0): several pictures on 1 scene. Each becomes its own popup; the arrangement sets where each
+// sits, "at" sets the word each pops in on, and every spot clears Instagram's top bar and the captions.
+test("several pictures on 1 scene: 5 arrangements, a word for each, and plain popups in the plan", { skip: skipReason }, () => {
+  const C = createRequire(import.meta.url)(path.join(skill, "review", "core.js"));
+  for (const [a, A] of Object.entries(C.ARRANGE)) for (let n = A.min; n <= A.max; n++) for (let k = 0; k < n; k++) { const p = C.arrange(a, k, n); assert.ok(p.y - p.size / 2 >= 240 && p.y + p.size / 2 <= 1240 && p.x - p.size / 2 >= 40 && p.x + p.size / 2 <= 1040, `${a} ${k + 1}/${n} is inside the safe area`); }
+  assert.deepEqual([C.arrFor("row", 2), C.arrFor("side", 6), C.arrFor("nope", 3), C.arrFor("column", 5)], ["side", "row", "side", "column"], "an arrangement that can't hold that many falls back");
+  const W = []; for (let i = 0; i < 12; i++) W.push({ text: "w" + i + (i % 4 === 3 ? "." : ""), s: i * 0.5, e: i * 0.5 + 0.4 });
+  const R = { words: W, srcDur: 6.5, speed: 1, captions: [{ w: [0, 1, 2, 3] }, { w: [4, 5, 6, 7] }, { w: [8, 9, 10, 11] }], board: [] }, files = ["popups/a.jpg", "popups/b.gif", "popups/c.png"];
+  const run = (extra) => { const d = { cut: [], wanted: [{ id: "wa", self: "picture", files, word: 4, ...extra }] }; return C.graphics(R, d, C.plan(R, d)); };
+  let G = run({ arr: "side", at: [4, 5, 6] });
+  assert.deepEqual(G.map((g) => g.id), ["wa", "wa-p2", "wa-p3"]); assert.deepEqual(G.map((g) => +g.start.toFixed(2)), [2, 2.5, 3], "each pops in on its word"); assert.equal(new Set(G.map((g) => g.end)).size, 1, "and they leave together");
+  assert.deepEqual([G[0].sfx, G[1].sfx, G[1].loop, G[1].group, G[2].gk], [undefined, false, true, "wa", 2]);
+  G = run({ arr: "after" }); assert.ok(G[0].end === G[1].start && G[1].end === G[2].start && G[0].start === 2, "one after the other shares the line with no gap");
+  G = run({ arr: "after", at: [4, 6, 9] }); assert.deepEqual(G.map((g) => [+g.start.toFixed(2), +g.end.toFixed(2)]), [[2, 3], [3, 4.5], [4.5, 6]]);
+  G = run({ arr: "stack" }); assert.deepEqual(G.map((g) => g.rotate), [-7, 4, -3]);
+  assert.equal(run({ files: ["popups/a.jpg"], arr: "stack" }).length, 1, "1 picture is still 1 plain popup");
+  const c = makeReel();
+  c.imp({ wanted: [{ id: "wa", self: "picture", kind: "photo", files, arr: "stack", ci: 0, word: 2, line: "x" }] });
+  const cards = read(c.reel, "edit.json").cards.filter((x) => String(x.id).startsWith("wa"));
+  assert.deepEqual(cards.map((x) => [x.id, x.type, x.pos, x.src, x.rotate, x.sfx]), [["wa", "popup", "custom", "popups/a.jpg", -7, undefined], ["wa-p2", "popup", "custom", "popups/b.gif", 4, false], ["wa-p3", "popup", "custom", "popups/c.png", -3, false]]);
+  assert.ok(cards.every((x) => !("group" in x) && !("gk" in x) && !("arr" in x) && Number.isFinite(x.x) && Number.isFinite(x.y) && x.size === 300));
+});

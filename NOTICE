@@ -396,3 +396,11 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   sits at the next line still in the reel, not at 0:00. A picture's outline on the Edit page takes the picture's own
   shape, as the build draws it; it was always square. A graphic whose end word is past the last word no longer stops
   the page loading or the import (review/studio.js, review/core.js, review/my-style.html; tests).
+- Several pictures on 1 scene (0.53.0, the Scenes tab, part 2). A picture the person added can become up to 6 on the
+  same scene. Its card has 3 numbered steps: the pictures and their order, how they show (5 arrangements, each drawn as
+  a tile of their own pictures on a frame of their clip: side by side, one after the other, stacked in a corner, down
+  the side, a small row across the top), and the word each one pops in on (tap a word, or "Space them evenly"). Each
+  picture is written to the plan as its own popup, so the build needed nothing new; every spot starts at y 240 or
+  lower and ends above the captions. "One after the other" keeps each picture until the next arrives; the others leave
+  together. Only the 1st plays a sound. The layouts are our own (review/core.js `ARRANGE`, `arrange`; review/studio.js
+  `renderGroup`; review/studio.html; scripts/review_sync.py; tests).
