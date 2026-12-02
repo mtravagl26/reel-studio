@@ -418,7 +418,9 @@ def do_import(reel, review):
             "audio": "voice.wav",
             "keep": [[round(a, 3), round(b, 3)] for a, b in P["spans"]],
             # 0.54.0: a speed picked for this reel on the Cut tab. cut.py and the editor use it in place of the brand's.
-            **({"speed": P["speedPick"]} if P.get("speedPick") else {}),
+            # 0.55.0: always written, picked or not. The captions and graphics above are timed at this speed, so the cut
+            # must use it too, even when brand.json's speed was changed (on My style) after this reel's draft was made.
+            **({"speed": P.get("speedPick") or P["speed"]} if (P.get("speedPick") or P.get("speed")) else {}),
         },
         open(reel / "edl.json", "w"),
     )

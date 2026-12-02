@@ -39,6 +39,8 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
   <div class="row"><div><b>Colors</b><small>tap a circle to change it</small></div><div class="colors" id="colors"></div></div>
   <div class="row"><div><b>Captions</b><small>how your words show</small></div><div><div class="picks" id="captions" role="radiogroup" aria-label="Captions"></div><p class="more"><button class="b" id="capmore" type="button" hidden></button></p></div></div>
   <div class="row"><div><b>Opening</b><small>your first 3 seconds</small></div><div><div class="picks" id="opening" role="radiogroup" aria-label="Opening"></div><p class="more"><button class="b" id="openmore" type="button" hidden></button></p></div></div>
+  <div class="row"><div><b>Pauses</b><small>how much quiet is trimmed in a new draft</small></div><div id="pacing" role="group" aria-label="Pauses"><button class="b" type="button" data-pacing="natural">Relaxed</button> <button class="b" type="button" data-pacing="tight">Tight</button> <button class="b" type="button" data-pacing="fast">Quick</button><p class="hint" id="pacingsay"></p></div></div>
+  <div class="row"><div><b>Speed</b><small>how fast a new draft plays</small></div><div id="speed" role="group" aria-label="Speed"></div></div>
   <div class="row"><div><b>Sound effects</b><small>on every reel unless you turn them off</small></div><div><button class="b" type="button" data-sfx="subtle">Soft sound effects</button> <button class="b" type="button" data-sfx="none">None</button></div></div>
 </div>
 <p class="hint">The pictures show each choice on a plain stand-in figure, with sample words.</p>
@@ -66,24 +68,31 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     const c = $("#colors"); if (!c.childElementCount) for (const [k, name, what] of COLORS) { const i = el("input", { type: "color", value: hex6(pick.colors[k]) }); i.setAttribute("aria-label", name + " color"); i.dataset.color = k; i.addEventListener("input", () => { pick.colors[k] = i.value.toUpperCase(); changed(); });
       c.append(el("label", { className: "col" }, i, el("span", {}, el("b", { textContent: name }), el("small", { textContent: what })))); }
     for (const b of document.querySelectorAll("[data-sfx]")) b.setAttribute("aria-pressed", String(b.dataset.sfx === pick.sfx));
+    // 0.55.0: the pace a new draft starts with
+    for (const b of document.querySelectorAll("[data-pacing]")) b.setAttribute("aria-pressed", String(b.dataset.pacing === pick.pacing));
+    $("#pacingsay").textContent = { natural: "Only long pauses are shortened.", tight: "Most pauses are shortened.", fast: "Every pause is cut short." }[pick.pacing] + " A reel can pick its own on its Cut tab.";
+    const sp = $("#speed"), opts = [1, 1.1, 1.2]; if (!opts.includes(pick.speed)) opts.push(pick.speed); if (!opts.includes(was.speed)) opts.push(was.speed); opts.sort((a, b) => a - b); sp.textContent = "";
+    for (const v of [...new Set(opts)]) { const b = el("button", { className: "b", type: "button", textContent: (Math.round(v * 100) % 10 ? v.toFixed(2) : v.toFixed(1)) + "×" }); b.dataset.speed = String(v); b.setAttribute("aria-pressed", String(v === pick.speed)); b.addEventListener("click", () => { pick.speed = v; changed(); draw(); }); sp.append(b, " "); }
+    sp.append(el("p", { className: "hint", textContent: "1.0× is as you spoke." }));
   }
   for (const b of document.querySelectorAll("[data-sfx]")) b.addEventListener("click", () => { pick.sfx = b.dataset.sfx; changed(); draw(); });
+  for (const b of document.querySelectorAll("[data-pacing]")) b.addEventListener("click", () => { pick.pacing = b.dataset.pacing; changed(); draw(); });
   // 0.52.2: Save sends only what was changed on this page. It used to send everything, so a brand with no colors got this
   // page's stand-in colors written into it, and 1 saved value this computer no longer has (a look, or a color written
   // as #FFF) stopped every save.
   let was = {};
-  const diff = () => { const out = {}; for (const k of ["theme", "captions", "opening", "sfx"]) if (pick[k] !== was[k]) out[k] = pick[k];
+  const diff = () => { const out = {}; for (const k of ["theme", "captions", "opening", "sfx", "pacing", "speed"]) if (pick[k] !== was[k]) out[k] = pick[k];
     const col = {}; for (const k of ["main", "pop", "light"]) if (pick.colors[k] !== (was.colors || {})[k]) col[k] = pick.colors[k]; if (Object.keys(col).length) out.colors = col; return out; };
   const hex6 = (v) => { const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(String(v || "")); return (m ? "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : String(v || "")).toLowerCase(); };
   $("#save").addEventListener("click", async () => {
     $("#save").disabled = true; $("#msg").textContent = "Saving…";
-    try { const j = await (await fetch("/api/my-style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(diff()) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save");
-      D = j; was = JSON.parse(JSON.stringify(pick)); dirty = false; $("#msg").textContent = "Saved. Your next build uses it, and so does every new reel."; }
+    try { const sent = diff(), pace = "pacing" in sent || "speed" in sent, j = await (await fetch("/api/my-style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save");
+      D = j; pick.speed = j.speed; was = JSON.parse(JSON.stringify(pick)); dirty = false; $("#msg").textContent = "Saved. Your next build uses it, and so does every new reel." + (pace ? " Pauses and speed start with your next new draft. A reel you already drafted keeps its own, which you can change on its Cut tab." : ""); }
     catch (e) { $("#msg").textContent = "Not saved: " + e.message; }
     $("#save").disabled = false;
   });
   window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
-  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx }; was = JSON.parse(JSON.stringify(pick)); draw(); })
+  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx, pacing: j.pacing, speed: j.speed }; was = JSON.parse(JSON.stringify(pick)); draw(); })
     .catch((e) => { $("#msg").textContent = "This page couldn't load your style: " + e.message; });
 })();
 </script></body></html>

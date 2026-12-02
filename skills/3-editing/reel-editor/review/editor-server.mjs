@@ -203,6 +203,8 @@ function myStyle() {
   const pick = (group) => looks.filter((l) => l.group === group && thumb("look-thumbs", l.id)).map((l) => ({ id: l.id, name: l.label || l.name, says: l.says || l.does || "", thumb: thumb("look-thumbs", l.id) }));
   return { name: String(b.name || ""), theme: typeof b.theme === "string" && b.theme !== "none" ? b.theme : "", colors: { main: "#141414", pop: "#B9C8A5", light: "#FFFFFF", ...(b.colors || {}) },
     captions: typeof st.captions === "string" ? st.captions : "", opening: typeof st.opening === "string" ? st.opening : "", sfx: b.sfx === "none" ? "none" : "subtle",
+    // 0.55.0: the pace every new draft starts with (brand.json "pacing" and "speed"; a reel can still pick its own on the Cut tab)
+    pacing: PRESET_SPEED[b.pacing] ? b.pacing : "natural", speed: Math.round(speedOf(b, null) * 100) / 100,
     themes: listThemes().map((t) => ({ ...t, thumb: thumb("theme-thumbs", t.id), mine: exists(path.join(HOME, "themes", t.id, "theme.json")) })), captionLooks: pick("Captions"), openingLooks: pick("Hooks") };
 }
 function setMyStyle(body) {
@@ -214,6 +216,10 @@ function setMyStyle(body) {
   for (const [key, list] of [["captions", now.captionLooks], ["opening", now.openingLooks]]) if (key in body) { const v = String(body[key] || ""); if (v && !list.some((l) => l.id === v)) throw new Error("that look isn't in the list"); if (v) st[key] = v; else delete st[key]; }
   if (Object.keys(st).length) b.style = st; else delete b.style;
   if ("sfx" in body) { if (body.sfx === "none") b.sfx = "none"; else delete b.sfx; }
+  // 0.55.0: a pacing preset carries its own speed unless brand.json names one. The page shows them as 2 separate rows,
+  // so changing the pauses alone keeps the speed that was on screen.
+  if ("pacing" in body) { if (!PRESET_SPEED[body.pacing]) throw new Error("pauses must be relaxed, tight or quick"); if (!("speed" in body) && !Number(b.speed)) b.speed = now.speed; b.pacing = body.pacing; }
+  if ("speed" in body) { const v = Math.round(Number(body.speed) * 100) / 100; if (!(v >= 0.8 && v <= 1.5)) throw new Error("speed must be between 0.8 and 1.5"); b.speed = v; }
   try { snapshot("my-style", null, true); } catch { /* no reel history yet: the save still goes through */ }
   writeJSON(P.brand, b);
   return myStyle();

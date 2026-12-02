@@ -660,3 +660,16 @@ test("the setup check warns about missing HyperFrames guides and does not stop o
   assert.doesNotMatch(sh, /no "HyperFrames/); assert.doesNotMatch(sh.split("\n").filter((l) => !l.startsWith("#")).join("\n"), /npx skills add heygen-com\/hyperframes/);
   assert.match(fs.readFileSync(path.join(skill, "..", "..", "..", "INSTALL_FOR_AGENTS.md"), "utf8"), /\*\*HyperFrames guides\.\*\*/, "the heading the hint names is there");
 });
+
+// Added by By Mel Ross (0.55.0): My style sets the pace every new draft starts with (brand.json "pacing" and "speed").
+test("My style: pauses and speed are 2 separate settings saved to brand.json", { skip: skipReason }, async () => {
+  await withServer(async ({ get, post, home }) => {
+    const brand = () => JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8"));
+    const page = await (await get("/my-style")).text(); assert.match(page, /data-pacing="natural">Relaxed</); assert.match(page, /data-pacing="fast">Quick</); assert.match(page, /id="speed"/);
+    const d = await (await get("/api/my-style")).json(), sp0 = d.speed; assert.ok(["natural", "tight", "fast"].includes(d.pacing)); assert.ok(sp0 >= 0.8 && sp0 <= 1.5);
+    const a = await post("/api/my-style", { pacing: "fast" }); assert.equal(a.ok, true, JSON.stringify(a));
+    assert.equal(brand().pacing, "fast"); assert.equal(a.speed, sp0, "changing the pauses alone keeps the speed that was on screen (the preset's own 1.15 is not applied)");
+    const b = await post("/api/my-style", { speed: 1.2 }); assert.deepEqual([b.pacing, b.speed, brand().speed], ["fast", 1.2, 1.2]);
+    assert.equal((await post("/api/my-style", { pacing: "slow" })).ok, false); assert.equal((await post("/api/my-style", { speed: 3 })).ok, false); assert.equal(brand().speed, 1.2, "a refused save changes nothing");
+  });
+});
