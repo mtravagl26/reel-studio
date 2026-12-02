@@ -272,6 +272,25 @@
 
   // ---------- Trim: what you say ----------
   const FSNAME = { doubled: "doubled word", restart: "false start", "cut-off": "broken-off word", retake: "said twice" };
+  // 0.54.0: pacing and speed for this reel, on the Cut tab. Both change the rough preview as soon as they are tapped (the
+  // plan is recomputed in the page); the finished reel takes them at the next build, which makes a new cut. The reel
+  // starts on what its draft was made with; tapping that option again clears the pick.
+  const PACE_NAMES = [["natural", "Relaxed", "Only long pauses are shortened."], ["tight", "Tight", "Most pauses are shortened."], ["fast", "Quick", "Every pause is cut short."]];
+  function renderPace() {
+    const box = $("#pace"); if (!box || !R || !P) return; box.textContent = "";
+    const pm = (R.pacing || {}).pause_min, base = (Object.entries(ReelCore.PACES).find(([, v]) => v.pause_min === pm) || [""])[0], cur = ReelCore.PACES[S.pace] ? S.pace : base;
+    const rs = Math.round((R.speed || 1.1) * 100) / 100, sp = ReelCore.speedPick(S) || rs, speeds = [[1, "As you spoke"], [1.1, "A little faster"], [1.2, "Faster"]]; if (!speeds.some(([v]) => v === rs)) speeds.push([rs, "This reel's draft"]); speeds.sort((a, b) => a[0] - b[0]);
+    const tag = () => el("span", { className: "who", textContent: "Plays in the rough preview now" });
+    const row = (name, opts, on, pick) => { const three = el("div", { className: "three" }); three.setAttribute("role", "group"); three.setAttribute("aria-label", name);
+      for (const [v, title, what] of opts) { const b = el("button", { type: "button" }, el("b", { textContent: title }), el("small", { textContent: what })); b.dataset[name === "Pauses" ? "pace" : "speed"] = String(v); b.setAttribute("aria-pressed", String(v === on)); b.addEventListener("click", () => mutate(() => pick(v))); three.append(b); }
+      box.append(el("h3", {}, name, tag()), three); };
+    box.append(el("h2", { textContent: "Pace" }), el("p", { className: "lede", textContent: "How much quiet is trimmed and how fast you play. This reel only." }));
+    row("Pauses", PACE_NAMES, cur, (v) => { if (v === base) delete S.pace; else S.pace = v; });
+    row("Speed", speeds.map(([v, what]) => [v, (Math.round(v * 100) % 10 ? v.toFixed(2) : v.toFixed(1)) + "×", what]), sp, (v) => { if (v === rs) delete S.speed; else S.speed = v; });
+    const changed = !!ReelCore.PACES[S.pace] || !!ReelCore.speedPick(S), note = el("p", { className: "hint", textContent: `Your reel runs ${fmt(P.cutDur)} this way. ` + (changed ? "Your finished reel changes at the next build, which makes a new cut and takes a few minutes. " : "") });
+    if (changed) { const back = el("button", { type: "button", className: "b sm", textContent: "Back to how the draft was made" }); back.dataset.paceback = "1"; back.addEventListener("click", () => mutate(() => { delete S.pace; delete S.speed; })); note.append(back); }
+    box.append(note);
+  }
   function renderWords() {
     const tx = $("#tx"); tx.textContent = "";
     const cut = new Set(S.cut || R.proposedCut), fb = new Set(S.restoredFillers), pz = new Map(P.pauses.map((p) => [p.after, p]));
@@ -1097,7 +1116,7 @@
     setTimeout(pollBuild, 1500);
   });
 
-  function renderAll() { renderWords(); renderCaps(); renderStyle(); renderAudio(); renderWrap(); renderBuild(); syncSource(); }
+  function renderAll() { renderPace(); renderWords(); renderCaps(); renderStyle(); renderAudio(); renderWrap(); renderBuild(); syncSource(); }
 
   // ---------- load ----------
   (async () => {
@@ -1133,7 +1152,7 @@
       db.doc("builds/latest").onSnapshot((s) => { B = s.exists ? s.data() : null; if (R && P) { renderBuild(); syncSource(); } }, () => {});
       recompute(); restoreUndo();
       const want = location.hash.slice(1); tab = ["trim", "style", "audio", "wrap"].includes(want) ? want : "trim";
-      renderWords(); renderCaps(); renderStyle(); renderAudio(); renderWrap(); showTab(tab); pollBuild(); quickPoll().then(autoReal);
+      renderPace(); renderWords(); renderCaps(); renderStyle(); renderAudio(); renderWrap(); showTab(tab); pollBuild(); quickPoll().then(autoReal);
       if (!R.capsBase) fetch("/api/caption-looks").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok) { CAPLOOKS = j; renderAll(); } }).catch(() => {});
       fetch("/api/sfx-library").then((r) => (r.ok ? r.json() : null)).then((j) => { LIB = j && j.sounds ? j.sounds : null; renderAudio(); }).catch(() => {});
       tuState();

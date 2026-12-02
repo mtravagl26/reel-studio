@@ -159,3 +159,12 @@ test("on a Mac, an HDR clip is converted: BT.709 H.264, same size, same length, 
   assert.equal(r2.status, 0, r2.stdout + r2.stderr);
   assert.equal(fs.statSync(sdr).mtimeMs, before);
 });
+
+// Added by By Mel Ross (0.54.0): a speed picked for 1 reel on the Cut tab is written to edl.json and cut.py uses it.
+test("cut.py takes edl.json \"speed\" over the brand's, and ignores one out of range", { skip: skipReason }, () => {
+  const d = tmp("colour-speed"), src = clip(d, "sdr.mp4", SDR), c = reelWith(src, "sdr.mp4");
+  const dur = (f) => parseFloat(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], { encoding: "utf8" }).stdout);
+  const cut = (speed) => { fs.writeFileSync(path.join(c.reel, "edl.json"), JSON.stringify({ source: "sdr.mp4", audio: "voice.wav", keep: [[0, 1.8]], ...(speed == null ? {} : { speed }) })); const r = py("cut.py", [c.reel], { ...c.env, REEL_PREVIEW: "1" }); assert.equal(r.status, 0, r.stdout + r.stderr); return dur(path.join(c.reel, "master.mp4")); };
+  const plain = cut(null), fast = cut(1.2), bad = cut(9);
+  assert.ok(Math.abs(plain - 1.8) < 0.12, `the brand's speed (1.0): ${plain}`); assert.ok(Math.abs(fast - 1.5) < 0.12, `1.2x makes 1.8 s into 1.5 s: ${fast}`); assert.ok(Math.abs(bad - plain) < 0.05, "9x is not a speed: the brand's is used");
+});

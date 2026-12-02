@@ -41,6 +41,9 @@
 .scn .plus { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: rgba(255,254,250,.9); border: 1.5px dashed var(--ink); color: var(--ink); font: 700 18px/24px "Libre Franklin", sans-serif; }
 .who { display: inline-block; font: 600 12px "Libre Franklin", system-ui, sans-serif; padding: 2px 8px; border-radius: var(--r); background: #dfe9cf; border: 1px solid #6E8B3D; color: #3d5220; vertical-align: middle; }
 .who.c { background: #f6e3d6; border-color: #b8582f; color: #7d3413; }
+#pace { margin-bottom: 22px; } #pace h3 { margin: 14px 0 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#pace .three { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 8px 0 0; } #pace .three button small { color: var(--mute); line-height: 1.3; display: block; }
+#pace .three button[aria-pressed="true"] { background: var(--ink); color: var(--bg); } #pace .three button[aria-pressed="true"] small { color: #c9d4b4; }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; }
 .three button { text-align: left; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); padding: 12px; font: inherit; color: var(--ink); cursor: pointer; min-height: 44px; }
 .three button b { display: block; margin-bottom: 2px; } .three button[aria-pressed="true"] { background: var(--card); box-shadow: 3px 3px 0 var(--orange); }
@@ -217,6 +220,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
 <div class="wrap">
   <main>
     <section data-p="trim">
+      <div id="pace"></div>
       <h2>What you say</h2>
       <p class="lede">Tap a word to cut it, or drag across several. Tap it again to bring it back. Tap a time to hear that line.</p>
       <div id="tx"></div>

@@ -404,3 +404,11 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   lower and ends above the captions. "One after the other" keeps each picture until the next arrives; the others leave
   together. Only the 1st plays a sound. The layouts are our own (review/core.js `ARRANGE`, `arrange`; review/studio.js
   `renderGroup`; review/studio.html; scripts/review_sync.py; tests).
+- Pacing and speed for 1 reel, on the Cut tab (0.54.0). A "Pace" box above the words: Pauses (Relaxed, Tight, Quick: the
+  3 presets already in scripts/pacing.py) and Speed (1.0x, 1.1x, 1.2x, plus the draft's own when it is another). Both
+  change the rough preview and the reel's length as soon as they are tapped; the finished reel takes them at the next
+  build, which makes a new cut. The pick is saved with the reel's choices ("pace", "speed"), is part of the build
+  fingerprint, and a picked speed is written to edl.json "speed", which cut.py and the editor server now read before
+  the brand's. brand.json "pacing" and "speed" still set what every new draft starts with. The labels and layout are
+  our own (review/core.js `PACES`, `speedPick`; review/studio.js `renderPace`; review/studio.html; scripts/cut.py,
+  scripts/review_sync.py; review/editor-server.mjs; tests).
