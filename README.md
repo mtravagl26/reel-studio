@@ -60,39 +60,46 @@ Not sure which skill does what? See [skills/README.md](skills/README.md). The sh
 - Google Chrome (it's used to make the cover)
 - About 10 GB of free disk space
 
-## Install (about 20 minutes, once)
+## Install (45 minutes to an hour, once)
 
-You'll paste a few commands. You don't need to understand them.
+Steps 2 to 4 use Terminal and a little coding. You only paste things, and you don't need to understand them. Most of the time is waiting while things download.
 
 **1. Open Claude Code.** Download the Claude app from [claude.com/download](https://claude.com/download), sign in, and click the **</>** icon at the top. That's the Code tab.
 
 ![the code tab in the claude app](docs/images/claude-code-tab.png)
 
-**2. Open Terminal.** Press `cmd + space`, type `terminal`, press return.
+**2. Open Terminal.** Press `cmd + space`, type `terminal`, press return. Terminal opens with a line that ends in `%`, like `you@Your-Mac ~ %`. That's the **prompt**. It's where you paste.
 
-![a fresh terminal window](docs/images/terminal-open.png)
+![a fresh terminal window with the prompt ending in %](docs/images/terminal-open.png)
 
-**3. Install Homebrew** (a free app installer for Mac). Paste this and press return:
+**3. Install Homebrew** (15 to 30 minutes with step 4). Homebrew is **not an app** from the App Store. It's a free tool you install from Terminal. Click in the Terminal window, paste this at the prompt and press return:
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-It asks for your Mac password. You won't see the letters as you type; that's normal.
+When it says `Password:`, type your Mac password and press return.
+
+> [!WARNING]
+> **You won't see any letters or dots as you type your password.** That's normal. Type it anyway and press return.
 
 ![terminal asking for your password](docs/images/terminal-password.png)
 
-When it finishes, scroll up to **Next steps**, copy the two or three lines under it from *your* Terminal, paste them and press return.
+It lists what it will install and asks you to `Press RETURN/ENTER to continue`. That's its yes or no question: **press return** for yes. Any other key cancels it.
+
+Wait about 5 to 15 minutes while lines scroll by. If a Mac window asks to install the **command line developer tools**, click **Install**. When that's done, go back to Terminal and press return.
+
+It's done when you see `Installation successful!` and the `%` prompt is back at the bottom. Scroll up to **Next steps**, copy the two or three lines under it from *your* Terminal, paste them at the prompt and press return.
 
 ![the next steps lines to copy](docs/images/terminal-next-steps.png)
 
-**4. Install the video tools:**
+**4. Install the video tools.** Still in Terminal, paste this at the prompt and press return:
 
 ```bash
 brew install ffmpeg node git yt-dlp
 ```
 
-You can close Terminal now.
+Wait about 5 to 15 minutes. It's done when the `%` prompt comes back at the bottom and you can type again. Then you can close Terminal.
 
 **5. Install Unmess Reels.** Back in the Claude app, on the Code tab, paste:
 
@@ -176,6 +183,8 @@ Useful `brand.json` settings this version adds:
 
 | What you see | What to do |
 |---|---|
+| Nothing shows up when you type your Mac password | That's normal. Type it and press return. If it says `Sorry, try again`, type it once more |
+| No `%` prompt and you can't type | It's still working. Wait for the `%` to come back before you paste the next thing |
 | `command not found: brew` | Close Terminal, open it again. Still broken? Redo the Next steps lines from your own Terminal |
 | `command not found: ffmpeg` or `node` | Run `brew install ffmpeg node git yt-dlp` again |
 | A check line has ❌ | Paste the whole message into Claude Code and say "fix this" |
