@@ -54,7 +54,9 @@ test("sample brand and a synthetic reel: carousel, single post and stories by Cl
   try {
     await b.nav(`${s.base}/?reel=${encodeURIComponent(reel)}`);
     assert.ok(await b.waitFor(`getComputedStyle(document.getElementById('g1')).display!=='none' && G.frames.length>0`, 120), "the reel opens: " + b.logs.join(" "));
-    assert.equal(await b.ev(`S.slug`), "harbor-co"); assert.match(await b.ev(`document.getElementById('brandNote').textContent`), /sample brand/);
+    assert.equal(await b.ev(`S.slug`), "harbor-co");
+    // the brand note is filled by its own request, which can land after the reel opens: wait for it (this failed once on CI)
+    assert.ok(await b.waitFor(`/sample brand/.test(document.getElementById('brandNote').textContent)`, 60), "the sample brand's note shows");
     assert.equal(await b.ev(`getComputedStyle(document.getElementById('setup')).display`), "none", "no setup for the sample");
     const script = await b.ev(`document.getElementById('g-script').value`);
     assert.doesNotMatch(script, /\bUm\b|You know/); assert.match(script, /closing your books/i);

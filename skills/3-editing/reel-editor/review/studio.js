@@ -76,7 +76,7 @@
 
   // ---------- tabs ----------
   function showTab(t) {
-    tab = t;
+    tab = t; { const po = document.getElementById("playon"); if (po) po.hidden = t !== "style"; }   // 0.61.2: on the Scenes tab only
     $$(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
     $$("section[data-p]").forEach((s) => (s.hidden = s.dataset.p !== t));
     history.replaceState(null, "", "#" + t);
@@ -528,15 +528,20 @@
   // --- the line: blocks you can drag in time, and zoom (0.44.0, moved here from the Touch-ups timeline) ---
   const SIZABLE = new Set(["title", "arctitle", "note", "quote", "sticker", "popup", "polaroids", "xlist", "stat"]);   // the kinds build_reel.py can size by itself
   const FREE = new Set(["popup", "sticker"]), UPDOWN = new Set(["tag", "title", "cta", "quote", "chips", "columns", "note", "shot", "stat"]);
-  const ZOOMS = [["1", "Whole reel"], ["2.5", "Closer"], ["6", "Closest"]];
   let tlZoom = 1, tlDragging = false;
   const snapTime = (t) => { let best = t, d = 0.18; for (const c of CAPS) if (!c.gone) for (const w of c.words) if (Math.abs(w.t - t) < d) { d = Math.abs(w.t - t); best = w.t; } return best; };   // snaps to the start of a word when close
   function renderLine() {
     if (tlDragging) return;
     const tl = $("#tl"), D = Math.max(1, P.cutDur); tl.textContent = ""; tl.style.width = tlZoom * 100 + "%";
-    const zb = $("#tlzoom"); zb.textContent = ""; zb.append("Zoom: ");
-    for (const [z, name] of ZOOMS) { const b = el("button", { type: "button", textContent: name }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(+z === tlZoom)); b.dataset.zoom = z;
-      b.addEventListener("click", () => { tlZoom = +z; renderLine(); const w = $("#tlwrap"); w.scrollLeft = Math.max(0, (pos / D) * tl.scrollWidth - w.clientWidth / 2); }); zb.append(b); }
+    // 0.61.2: zoom is a slider from the whole reel (1x) to 6x, in place of the Whole reel / Closer / Closest buttons. It is
+    // made once so a redraw in the middle of a drag doesn't take it out from under the finger.
+    const zb = $("#tlzoom");
+    if (!zb.querySelector("input")) {
+      const r = el("input", { type: "range", min: 1, max: 6, step: 0.5, id: "tlz" }), out = el("span", { id: "tlzout" }); r.setAttribute("aria-label", "Timeline zoom, from the whole reel to 6 times closer");
+      r.addEventListener("input", () => { tlZoom = +r.value; renderLine(); const w = $("#tlwrap"), t2 = $("#tl"); w.scrollLeft = Math.max(0, (pos / Math.max(1, P.cutDur)) * t2.scrollWidth - w.clientWidth / 2); });
+      zb.textContent = ""; zb.append(el("label", {}, el("span", { textContent: "Zoom" }), r), out);
+    }
+    zb.querySelector("input").value = String(tlZoom); $("#tlzout").textContent = tlZoom === 1 ? "Whole reel" : `${tlZoom}x closer`;
     const W = Math.max(200, tl.clientWidth || 600 * tlZoom);
     for (let t = 0; t < D; t += D / tlZoom > 90 ? 20 : D / tlZoom > 25 ? 10 : D / tlZoom > 8 ? 2 : 1) tl.append(el("span", { className: "tick", textContent: fmt(t), style: `left:${(t / D) * 100}%` }));
     const lanes = [], items = [];
@@ -789,7 +794,11 @@
   const scnPose = (sc) => Math.min(P.cutDur - 0.1, sc.start + 0.4);
   const sceneSel = () => (P ? scenesNow().find((x) => (x.you ? selYou === x.id : selG === x.id || (x.all || []).some((y) => y.id === selG))) : null) || null;
   function playScn(sc) { if (sc.end - sc.start < 0.3) return; playFrom(sc.start, Math.min(P.cutDur - 0.06, sc.end), scnPose(sc)); }
+  // 0.61.2: on the Scenes tab the play button plays the selected scene, so this button plays on through the rest of the reel
+  const showPlayOn = () => { const b = $("#playon"); if (b) b.disabled = !(P && sceneSel()); };   // always there on this tab, so picking a scene never shifts the page
+  $("#playon").addEventListener("click", () => { if (mode !== "paused") { stopAt = stopBack = null; stop(); } playFrom(pos); });
   function renderScenes() {
+    showPlayOn();
     const box = $("#scenes"); if (!box || !P) return; const keep = box.scrollLeft; box.textContent = ""; thumbQ = [];
     const list = scenesNow(); if (selYou != null && !list.some((x) => x.id === selYou)) selYou = null;
     for (const sc of list) {
@@ -887,12 +896,15 @@
     card.append(tiles); setTimeout(thumbNext, 0);
     // 3
     const live = CAPS.filter((c) => !c.gone), c0 = Math.max(live.findIndex((c) => c.words.some((x) => x.i === w.word)), -1) >= 0 ? live.findIndex((c) => c.words.some((x) => x.i === w.word)) : live.findIndex((c) => c.ci === w.ci), lines = c0 < 0 ? [] : live.slice(c0, c0 + 2), at = all.map((m) => m.w0), picked = Array.isArray(w.at);
-    step(3, "When each one pops in", cur === "after" && !picked ? `They share the line evenly now. To set it yourself: picture ${sel + 1} is selected, so tap the word it should arrive on.` : `Picture ${sel + 1} is selected. Tap the word it should pop in on.`);
+    // 0.61.2: this step was easy to miss. It is named Timing, and a line under it says where each picture stands now.
+    step(3, "Timing: when each picture pops in", cur === "after" && !picked ? `They share the line evenly now. To set it yourself: picture ${sel + 1} is selected, so tap the word it should arrive on.` : `Picture ${sel + 1} is selected. Tap the word it should pop in on. Tap another picture above to set its word.`);
     const words = el("div", { className: "popw" }), can = [];
     for (const c of lines) for (const x of c.words) { const i = x.i; if (!Number.isInteger(i)) { words.append(el("span", { textContent: x.text + " " })); continue; } can.push(i);
       const b = el("button", { type: "button", textContent: x.text }); b.dataset.pw = String(i); const on = at.map((v, k) => (v === i ? k + 1 : 0)).filter(Boolean); if (on.length) { b.append(el("sup", { textContent: on.join(",") })); b.classList.add("on"); }
       b.addEventListener("click", () => setW((y) => { const cur2 = all.map((m) => m.w0); cur2[sel] = i; y.at = cur2; return y; }, true)); words.append(b); }
     card.append(words);
+    { const wordAt = (i) => { for (const c of live) for (const x of c.words) if (x.i === i) return x.text; return ""; };
+      const now = el("p", { className: "hint", id: "popnow", textContent: all.map((m, k) => `Picture ${k + 1}: "${wordAt(m.w0) || "the start of the line"}"`).join(" · ") }); card.append(now); }
     const even = el("button", { type: "button", className: "b sm", textContent: "Space them evenly" }); even.dataset.even = "1"; even.disabled = can.length < n;
     even.addEventListener("click", () => setW((y) => { y.at = all.map((_, k) => can[Math.floor((k * can.length) / n)]); return y; }, true));
     const once = el("button", { type: "button", className: "b sm", textContent: cur === "after" ? "Share the line evenly" : "All at once" }); once.dataset.once = "1"; once.disabled = !picked; once.addEventListener("click", () => setW((y) => { delete y.at; return y; }, true));
@@ -1140,21 +1152,29 @@
   $("#sbedit").addEventListener("click", () => { const sc = sbScene(sbSel); if (!sc) return; sbFlush(); showTab("style"); seekCut(sc.start); window.scrollTo({ top: 0, behavior: "smooth" }); });
   $("#sbsend").addEventListener("click", () => { if (SB) { sbFlush(); sbSave({ done: true }); } });
 
+  const buildLabel = () => { const w = $("#build").dataset.need, again = B && B.url; return w ? `Build ${again ? "again " : ""}without ${w}` : again ? "Build again" : "Build my reel"; };
   function renderWrap() {
     renderRevs(); renderRecord(); const br = $("#brandreq"); if (document.activeElement !== br) br.value = S.brandRequest || "";
-    const need = needsClaude(), box = $("#needs"); box.hidden = !need.length; box.textContent = "";
+    const need = needsClaude(), box = $("#needs"), bb = $("#build");
+    if (box.contains(bb)) { box.after(bb); bb.classList.add("pri"); }   // 0.61.2: the build button sits in the box's 2nd choice; take it out before the box is emptied
+    box.hidden = !need.length; box.textContent = "";
     // 0.46.2: this box read as a riddle ("Build my reel can't make these"). It now says how many changes are waiting on
     // Claude, why, and the 2 things the person can do, each with its own result.
     if (need.length) {
       const ul = el("ul"); for (const x of need) ul.append(el("li", { textContent: x }));
-      const copy = el("button", { type: "button", className: "b sm", textContent: "Copy \"build preview\"" });
-      copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText("build preview"); copy.textContent = "Copied. Paste it in your Claude chat."; } catch { copy.textContent = "Type it in your Claude chat: build preview"; } });
-      box.append(el("b", { textContent: "Some of your changes are waiting for Claude" }),
-        el("p", { textContent: "Each of these asks for something new to be made, like a new graphic or a rewrite. This page can't make new things. Claude can." }), ul,
-        el("p", { innerHTML: "<b>To get everything:</b> go to your Claude chat and type <b>build preview</b>. Claude makes these changes, then builds your reel." }), el("p", {}, copy),
-        el("p", { innerHTML: "<b>To skip them for now:</b> press the button below. You get your reel with everything else: your cuts, captions, sounds, look and the graphics you kept. These changes stay saved for later." }));
+      // 0.61.2: 2 choices side by side, each with its own button. Copy "build preview" is the filled one, because having
+      // Claude make the changes is the usual next step; the build button moves into the 2nd choice while this box shows.
+      const n = need.reduce((t, x) => t + (parseInt(x, 10) || 1), 0), these = n === 1 ? "it" : `all ${n}`, them = n === 1 ? "it" : `the ${n}`;
+      const copy = el("button", { type: "button", className: "b ink", id: "copybp", textContent: "Copy \"build preview\"" });
+      copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText("build preview"); copy.textContent = "Copied. Now paste it in your Claude chat"; } catch { copy.textContent = "Type it in your Claude chat: build preview"; } });
+      const one = el("div", { className: "choice" }, el("b", { textContent: `Make ${these}, then build` }), el("p", { textContent: "Claude makes what's new, like a graphic or a rewrite, then builds your reel." }), el("p", { innerHTML: "In your Claude chat, type <b>build preview</b>." }), copy);
+      const two = el("div", { className: "choice", id: "choice2" }, el("b", { textContent: `Build now, without ${them}` }), el("p", { textContent: "You get your cuts, captions, sounds, look and the graphics you kept." }), el("p", { textContent: n === 1 ? "That change stays saved for later." : `The ${n} changes stay saved for later.` }));
+      const more = el("details", {}, el("summary", { textContent: n === 1 ? "See the change" : `See the ${n} changes` }), ul);
+      box.append(el("b", { className: "nh", textContent: n === 1 ? "1 of your changes needs Claude. Pick 1." : `${n} of your changes need Claude. Pick 1.` }), el("div", { className: "choices" }, one, two), more);
+      two.append($("#build")); $("#build").classList.remove("pri");
     }
-    $("#build").dataset.need = need.length ? "1" : "";
+    $("#build").dataset.need = need.length ? (need.reduce((t, x) => t + (parseInt(x, 10) || 1), 0) === 1 ? "it" : "them") : "";
+    if (!build.busy) $("#build").textContent = buildLabel();   // 0.61.2: the label follows the box at once
     const wn = $("#wrapnote"); if (document.activeElement !== wn) wn.value = (S.notes || {}).preview || "";
   }
   $("#wrapnote").addEventListener("input", (e) => { S.notes = { ...(S.notes || {}), preview: e.target.value }; if (!e.target.value.trim()) delete S.notes.preview; queueSave(); renderWrapNeeds(); });
@@ -1184,7 +1204,7 @@
     else if (fresh()) { m.textContent = `Built ${new Date(B.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. It matches your choices. Press play on the preview.`; m.className = "ok"; }
     else if (B && B.url) m.textContent = "You've changed things since the last build. Build again to see them.";
     else m.textContent = "Not built yet.";
-    $("#build").disabled = build.busy; $("#build").textContent = build.busy ? "Building…" : $("#build").dataset.need ? (B && B.url ? "Build again without those" : "Build my reel without those") : B && B.url ? "Build again" : "Build my reel";
+    $("#build").disabled = build.busy; $("#build").textContent = build.busy ? "Building…" : buildLabel();
     // 0.47.0: these lines are written for Claude ("CHANGE REQUESTED: g4 @ cut 9.4s"). People get 1 sentence, with the lines folded away.
     const tb = $("#told"); tb.textContent = "";
     if (build.told.length && !build.busy) {

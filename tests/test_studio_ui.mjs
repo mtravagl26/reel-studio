@@ -131,6 +131,20 @@ try {
   assert.equal(await js(`document.querySelectorAll("#tl .tlb").length`), 1, "the fixture's 1 graphic is on the line");
   await click("#tl .tlb"); await until(`!!document.querySelector('#gdetail .gd [data-state="d"]')`, "the graphic's card");
   assert.equal(await js(`document.querySelector("#tl .tlb").getAttribute("aria-pressed")`), "true");
+  { // 0.61.1: tapping a scene plays that scene and nothing more, then the player is back on it
+  const scn = `#scenes .scn[data-scene="g1"]`, at = () => js(`+document.querySelector("#scrub").value`);
+  // counted from the video's own "play" events, so a scene that is over in a moment still counts
+  await js(`window.__plays = 0; document.querySelector("#v").addEventListener("play", () => window.__plays++); 1`);
+  await click(scn); await until(`window.__plays >= 1`, "a tapped scene plays");
+  // 0.61.2: "Play on from here" plays past the end of the scene, for the whole reel
+  assert.deepEqual(await js(`[document.querySelector("#playon").hidden, document.querySelector("#playon").disabled]`), [false, false], "Play on from here shows on the Scenes tab");
+  await click(scn); await until(`document.querySelector("#v").paused`, "a 2nd tap stops it"); const pose = await at();
+  const before = await js(`window.__plays`);
+  await click(scn); await until(`window.__plays > ${before}`, "it plays again");
+  await until(`document.querySelector("#v").paused`, "it stops by itself at the end of the scene", 12000);
+  assert.equal(await at(), pose, "and the player is back on the scene, not further down the reel");
+  assert.equal(await js(`document.querySelector(${JSON.stringify(scn)}).getAttribute("aria-pressed")`), "true", "the scene is still the one selected");
+  }
   await js(`(() => { const i = document.querySelector('#gdetail [data-wf="text"]'); i.value = "hi there"; i.dispatchEvent(new Event("change", { bubbles: true })); })()`);
   await waitSaved((d) => d.board?.g1?.set?.text === "hi there", "the graphic's new words");
   await click('#gdetail [data-state="c"]'); await until(`!!document.querySelector("#gnote")`, "the what-should-change box");
@@ -151,7 +165,9 @@ try {
   await js(`(() => { const s = document.querySelector('#gdetail [data-place="where"]'); s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
   await waitSaved((d) => !d.board?.g1?.where, "the spot cleared");
   await drag("#gsel", 0, 60); await waitSaved((d) => typeof d.board?.g1?.xy?.y === "number", "dragged again for the checks below");
-  await click('#tlzoom [data-zoom="6"]'); assert.equal(await js(`document.querySelector("#tl").style.width`), "600%"); await click('#tlzoom [data-zoom="1"]');
+  // 0.61.2: zoom is a slider, 1x (the whole reel) to 6x
+  const zoomTo = (v) => js(`(() => { const r = document.querySelector("#tlzoom input[type=range]"); r.value = "${v}"; r.dispatchEvent(new Event("input", { bubbles: true })); return [document.querySelector("#tl").style.width, document.querySelector("#tlzout").textContent, document.querySelectorAll("#tlzoom [data-zoom]").length]; })()`);
+  assert.deepEqual(await zoomTo(6), ["600%", "6x closer", 0]); assert.deepEqual(await zoomTo(2.5), ["250%", "2.5x closer", 0]); assert.deepEqual(await zoomTo(1), ["100%", "Whole reel", 0]);
   assert.equal(await js(`!!document.querySelector("#gdetail [data-back]")`), true, "a way back to its planned time and place");
   // 0.46.2: bigger or smaller, on the card; the outline follows, and "As planned" puts it back
   const w0 = await js(`parseFloat(document.querySelector("#gsel").style.width)`);
@@ -214,7 +230,9 @@ try {
   assert.match(await js(`document.querySelector("#musicbox").textContent`), /Music opens after your first build or live preview/);
   await click('[data-p="audio"] [data-next]');
   // Wrap up: what needs Claude is said before the build, and a typed note is saved
-  assert.match(await js(`document.querySelector("#needs").textContent`), /Some of your changes are waiting for Claude.*1 graphic you added.*To get everything:.*build preview.*To skip them for now:/s);
+  // 0.61.2: 2 choices, each with its own button; Copy "build preview" is the filled one and the build button sits in the 2nd
+  assert.match(await js(`document.querySelector("#needs").textContent`), /of your changes needs? Claude\. Pick 1\..*Make (it|all \d+), then build.*build preview.*Build now, without (it|the \d+).*stays? saved for later.*1 graphic you added/s);
+  assert.deepEqual(await js(`[document.querySelectorAll("#needs .choice").length, document.querySelector("#copybp").classList.contains("ink"), !!document.querySelector("#choice2 #build"), document.querySelector("#build").classList.contains("pri"), document.querySelector("#needs details").open]`), [2, true, true, false, false]);
   await js(`(() => { const n = document.querySelector("#wrapnote"); n.value = "take off the last half second"; n.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await waitSaved((d) => d.notes?.preview === "take off the last half second", "the note for Claude");
   await until(`/1 typed note/.test(document.querySelector("#needs").textContent)`, "the note counted in the list");
@@ -234,7 +252,7 @@ try {
   assert.equal(await js(`document.querySelector("#tocarousel").href`), `${postsUrl}/?reel=${encodeURIComponent(reel)}`);
   assert.equal(await js(`document.querySelector("#tocarousel").target`), "_blank");
   assert.notEqual(await js(`getComputedStyle(document.querySelector("#tocarousel")).display`), "none", "really on screen");
-  assert.equal(await js(`document.querySelector("#build").textContent`), "Build my reel without those");
+  assert.match(await js(`document.querySelector("#build").textContent`), /^Build without (it|them)$/);
   assert.equal(await js(`document.querySelector("#buildmsg").textContent`), "Not built yet.");
 
   // an editor started before this page existed answers 404: the page says to restart it, and hides the button
@@ -410,14 +428,7 @@ try {
     assert.ok(tg, "a graphic to put 2 pictures on");
     {
       await click('.tab[data-tab="style"]');
-      // 0.61.1: tapping a scene plays that scene and nothing more, then the player is back on it
-      const scn = `#scenes .scn[data-scene="${tg.id}"]`, at = () => js(`+document.querySelector("#scrub").value`);
-      await click(scn); await until(`!document.querySelector("#v").paused`, "a tapped scene plays");
-      await click(scn); await until(`document.querySelector("#v").paused`, "a 2nd tap stops it"); const pose = await at();
-      await click(scn); await until(`!document.querySelector("#v").paused`, "it plays again");
-      await until(`document.querySelector("#v").paused`, "it stops by itself at the end of the scene", 12000);
-      assert.equal(await at(), pose, "and the player is back on the scene, not further down the reel");
-      assert.equal(await js(`document.querySelector(${JSON.stringify(scn)}).getAttribute("aria-pressed")`), "true", "the scene is still the one selected");
+      const scn = `#scenes .scn[data-scene="${tg.id}"]`; await click(scn);
       await until(`!!document.querySelector('#gdetail [data-state="c"]')`, "the graphic's card");
       await click('#gdetail [data-state="c"]'); await until(`!!document.querySelector("#gdetail .upl input[type=file]")`, "the upload button under Change");
       await js(`(async () => { const mk = (c) => new Promise((r) => { const cv = document.createElement("canvas"); cv.width = cv.height = 120; const x = cv.getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 120, 120); cv.toBlob(r, "image/png"); });
@@ -426,7 +437,8 @@ try {
       await waitSaved((d) => d.board?.[tg.id]?.state === "d" && (d.wanted || []).some((w) => w.self === "picture" && (w.files || []).length === 2 && Number.isInteger(w.word)), "the graphic replaced by a scene of 2 pictures");
       await until(`/^2 pictures at/.test((document.querySelector("#gdetail .gd h3") || {}).textContent || "") && document.querySelectorAll("#gdetail .pth").length === 2`, "the several-pictures card, with both pictures");
       assert.equal(await js(`document.querySelectorAll("#gdetail [data-arr]").length`), 4, "the arrangements to pick from");
-      assert.match(await js(`[...document.querySelectorAll("#gdetail h3.stp")].map((h) => h.textContent).join("|")`), /When each one pops in.*Move or resize picture 1/, "the timing step and the move step");
+      assert.match(await js(`[...document.querySelectorAll("#gdetail h3.stp")].map((h) => h.textContent).join("|")`), /Timing: when each picture pops in.*Move or resize picture 1/, "the timing step and the move step");
+      assert.match(await js(`document.querySelector("#popnow").textContent`), /^Picture 1: ".+" · Picture 2: ".+"$/, "a line says which word each picture pops in on");
       assert.deepEqual(await js(`(() => { const r = document.querySelector("#gdetail .sizer input[type=range]"); return [r.min, r.max]; })()`), ["75", "200"], "the selected picture has its own size slider");
       // each picture can be picked on the video itself
       await click('#gdetail .pth[data-pic="1"]'); await until(`document.querySelector('#gdetail .pth[data-pic="1"]').getAttribute("aria-pressed") === "true" && !document.querySelector("#gsel").hidden`, "picture 2 selected, its box on the video");
