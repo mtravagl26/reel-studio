@@ -84,6 +84,7 @@ button.pri { background: var(--ink); color: #fff; } button:disabled { opacity: .
   <h2><b>2</b>What kind of reel?</h2>
   <p id="step2note"></p>
   <div id="formats"></div>
+  <p id="splitnote" hidden></p>
 </section>
 
 <section id="steplook" hidden>
@@ -257,6 +258,10 @@ function ask() {
 function refresh() {
   document.querySelectorAll(".style").forEach((b) => b.setAttribute("aria-pressed", String(pickStyle && b.dataset.id === pickFormat.id + "/" + pickStyle.id)));
   $("#step3").hidden = !pickStyle; $("#say").textContent = ask(); $("#brandnote").hidden = !!D.brand;
+  // 0.61.0: the Split screen style crops you into the bottom half; say so when this clip's framing won't crop well
+  const sc = pickStyle && pickStyle.id === "split" && lastCheck && lastCheck.result && lastCheck.result.split;
+  $("#splitnote").hidden = !(sc && sc.state !== "pass");
+  if (sc && sc.state !== "pass") $("#splitnote").textContent = `Split screen: ${sc.detail}${sc.fix ? " " + sc.fix : ""}`;
   showLooks(); showMusic();
   // 0.60.0: looks and music are for reels; a carousel or stories request skips them.
   if (pickFormat && pickFormat.posts) { $("#steplook").hidden = true; $("#stepmusic").hidden = true; }

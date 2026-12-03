@@ -468,3 +468,22 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   brand.json and writes nothing when that section is unchanged; with a comment keyword set, the keyword ask is always
   the last story; a slide body that repeats its headline loses that line; a sticker whose name or tags match a word on
   the slide goes first (app/brand.js, app/public/draft.js, app/public/engine.js; tests).
+- A Split screen style (0.61.0): the home page's Talking head > Split screen. The presenter stays in the bottom half of
+  the frame for the whole reel, cropped to face and shoulders; the top half always shows a graphic for the idea being
+  said, held until the next one; captions are 2-3 word labels in the person's pop colour on the seam between the
+  halves; no full-screen cuts back to the presenter. edit.json "layout": "split" turns it on. Cards are placed in the
+  top half and full-frame kinds are turned into ones that fit there by a new module, and the drawing reuses the Roundup
+  layout's split-screen parts (one split renderer). A "panel" card shows a picture, GIF, screenshot or screen recording
+  in the top half. The framing check reports whether a clip crops into a usable bottom half, and the Edit page and
+  Touch-ups have a Split screen switch with a rough preview. The layout was designed after looking at split-screen
+  explainer reels in general; no footage, words, artwork or code came from any of them, and the panel, frame, header
+  strip and seam labels are drawn in our own CSS in each person's brand colours (scripts/split_style.py,
+  scripts/build_reel.py, scripts/roundup.py, scripts/framing_check.py, scripts/review_sync.py, assets/formats.json,
+  review/home.html, review/studio.js, review/studio.html, review/editor.js, review/editor-server.mjs, SKILL.md,
+  references/home-and-framing.md; tests).
+- Review fixes before release: seam labels are whole phrases (caption lines are joined back into sentences and cut so no
+  label ends on an article, a preposition or another word that belongs to what follows, and no such word stands alone);
+  a bar in the brand's main colour covers the stretch above the panel that Instagram's own buttons cover; titles of 1 or
+  2 lines and tiles are sized to fill the panel; a first graphic that starts in the first second is on screen from the
+  first frame; the header example in the docs is a made-up name (scripts/split_style.py, scripts/build_reel.py,
+  SKILL.md; tests).

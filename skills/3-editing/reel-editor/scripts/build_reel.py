@@ -25,6 +25,9 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
             a reel in chapters: each opens on a plain chapter card, then cuts to its look. Expands into the 3 cards below. See references/roundup.md.
      chapter {text: "Claude Skills", sub?, color?, text_color?}   full-frame plain colour, the name in serif, no footage
      split   {src: "rec.mp4", face_y?: 520, fit?: "contain"}      the picture or recording fills the top half, the presenter the bottom half
+     panel   {src: "shots/demo.mp4", fit?: "contain" | "cover"}   (0.61.0) in a Split screen reel ("layout": "split"), a picture, GIF,
+                                                     screenshot or screen recording filling the top half in a rounded frame. The whole reel
+                                                     is a split screen then: see scripts/split_style.py and SKILL.md "Split screen style".
      inset   {src: "slide.png" | bg: "#hex", title?, corner?: "bottom-right", size?: 300}   a full-screen slide, the presenter in a small inset
                                                      (the fast green-screen look: no cut-out, renders in seconds)
      motion {name: "carousel-vision-1", vars: {...}, box: [x, y, w, h]}   any HyperFrames catalog motion cached in
@@ -149,6 +152,15 @@ edit["sfx_events"] = [e for e in edit.get("sfx_events", []) if not e.get("off")]
 import roundup as _roundup
 
 edit["cards"] = _roundup.expand(edit["cards"])
+# Added by By Mel Ross (0.61.0): the Split screen style ("layout": "split"): the presenter in the bottom half all reel, a graphic
+# for each idea in the top half, small labels on the seam for captions. Placement is in scripts/split_style.py; the drawing
+# reuses the split-screen parts in roundup.py.
+import split_style as _split
+
+SPLIT = _split.is_split(edit, brand)
+_SPLIT_BG = ((edit.get("split") or {}) if isinstance(edit.get("split"), dict) else {}).get("bg") or brand.get(
+    "colors", {}
+).get("light", "#FFFFFF")
 _theme.apply_card_defaults(brand, edit["cards"])
 # Added by By Mel Ross (0.46.2): "scale" on a card makes it bigger or smaller (set on the Edit page). For the kinds with a
 # "size" it multiplies that size, or the kind's own default when none is set; a title is scaled where its lines are fitted.
@@ -181,7 +193,8 @@ SAFE_TOP = int(
 _TOP0 = {"title": brand.get("title_y", 360), "arctitle": 150, "tag": 300, "quote": 150, "note": 210}
 _lowered = 0
 for _c in edit["cards"]:
-    if _c.get("type") in _TOP0 and _c.get("safe") is not False and SAFE_TOP:
+    # 0.61.0: a split screen's graphics sit in the top half, which starts below the bar (scripts/split_style.py)
+    if _c.get("type") in _TOP0 and _c.get("safe") is not False and SAFE_TOP and not SPLIT:
         _y = _c.get("y")
         if not isinstance(_y, (int, float)) or isinstance(_y, bool):
             _y = _TOP0[_c["type"]]  # no usable "y": the kind's own default
@@ -289,7 +302,9 @@ covers = []
 
 
 def cover(a, b, top, bottom):
-    covers.append((a, b, top, bottom))
+    # 0.61.0: in a split screen the graphics are in the top half and the captions on the seam, so nothing moves them
+    if not SPLIT:
+        covers.append((a, b, top, bottom))
 
 
 if LAYOUT == "captions-high":  # text graphics with no height of their own go to the lower third
@@ -585,6 +600,10 @@ for _c in edit["cards"]:
         _c["end"] = round(min(float(_c.get("start", 0)) + 2.0, DUR), 3)
 CUTAWAYS = [(float(_c["start"]), float(_c["end"])) for _c in edit["cards"] if _c.get("type") == "cutaway"]
 _skipped = 0
+# 0.61.0: a split screen has no camera zooms (the presenter is cropped into the bottom half, and a zoom would move the panel)
+if SPLIT and edit.get("punch"):
+    print(f"split screen: {len(edit['punch'])} camera zoom(s) left out")
+    edit["punch"] = []
 for k, t in enumerate(edit.get("punch", [])):  # [t, scale] forces a zoom level (e.g. a spoken "zoom in")
     t, z = t if isinstance(t, list) else (t, 1.0 if k % 2 else ZOOM["scale"])
     if any(a_ <= t < b_ for a_, b_ in CUTAWAYS):
@@ -610,6 +629,23 @@ PHRASE_ENDS = [
 def phrase_end(t):
     return next((e + 0.15 for e in PHRASE_ENDS if e > t + 1.0), min(t + 2.5, DUR))
 
+
+# 0.61.0: in a split screen every card goes in the top half, one at a time, held until the next (scripts/split_style.py)
+if SPLIT:
+    edit["cards"], _split_notes, _split_gaps = _split.prepare(edit["cards"], DUR, phrase_end)
+    for _n in _split_notes:
+        print(f"split screen: {_n}")
+    if edit.get("hand_trail"):
+        print("split screen: the hand trail is left out (the hand isn't where the clip put it)")
+        edit["hand_trail"] = []
+    if _split_gaps:
+        print(
+            "split screen: WARNING the top half has no graphic at "
+            + ", ".join(f"{a_:.1f}-{b_:.1f} s" for a_, b_ in _split_gaps)
+            + ": add a graphic, picture or recording there"
+        )
+    else:
+        print("split screen: the top half has a graphic all the way through")
 
 POPUP_POS = {
     "top-left": ("top", "left"),
@@ -691,6 +727,12 @@ for i, c in enumerate(edit.get("cards", [])):
         # each line fitted on its own, outline included; "size" overrides (tight-tracked fonts fit bigger)
         _tk = max(0.5, min(2.0, numf(c.get("scale"), 1)))  # 0.46.2: bigger or smaller from the Edit page
         sizes = [int((c.get("size") or fit(plain_of(x), 230, 230 // 16)) * _tk) for x in lines]
+        if SPLIT:
+            # 0.61.0: centred in the top half when no height was set, and dark on the light panel when its colour wouldn't read
+            if c.pop("_panel_center", False):
+                c["y"] = _split.center_y(sum(int(px * 0.9) for px in sizes) + (90 if c.get("sub") else 0))
+            if _contrast(c.get("color", MAIN), _SPLIT_BG) < 2.2:
+                c["color"] = MAIN if _contrast(MAIN, _SPLIT_BG) >= 2.2 else _edge(_SPLIT_BG)
         # outline is for the hook title only, never captions
         ol = brand.get("title_outline", "#FFFFFF")
         if "titles" in _OUT:  # 0.56.0: the My style setting wins over the look's
@@ -740,10 +782,12 @@ for i, c in enumerate(edit.get("cards", [])):
             + "</div>"
         )
         show(f"#{cid}", a, b)
-        js.append(
-            f'tl.fromTo("#{cid} .tl",{{clipPath:"inset(-40% 100% -40% 0%)",x:-30}},{{clipPath:"inset(-40% 0% -40% 0%)",x:0,duration:0.34,ease:"power3.out",stagger:0.25}},{q(a)});'
-        )
-        sfx("snap", a + 0.03, -11)
+        # 0.61.0: a split screen's first title is on screen, fully drawn, from the first frame (split_style.prepare)
+        if not c.get("_instant"):
+            js.append(
+                f'tl.fromTo("#{cid} .tl",{{clipPath:"inset(-40% 100% -40% 0%)",x:-30}},{{clipPath:"inset(-40% 0% -40% 0%)",x:0,duration:0.34,ease:"power3.out",stagger:0.25}},{q(a)});'
+            )
+            sfx("snap", a + 0.03, -11)
     elif kind == "arctitle":
         # Added by By Mel Ross (0.23.0): a headline arched over the head with a few stars, and a heavy line under it.
         # {type:"arctitle", text:"Demystifying AI", sub:"part one", y?: 150, size?, sub_size?, sub_y?: 1180, color?, shadow?, trail?: true | {seconds, joint, side}}
@@ -1441,6 +1485,9 @@ for i, c in enumerate(edit.get("cards", [])):
             top = {"top": top0, "middle": (H - ph) // 2 - 260, "center": (H - ph) // 2}[
                 POPUP_POS.get(pos, ("center", "center"))[0]
             ]
+        # 0.61.0: in a split screen a picture stays inside the top half, made smaller if it would not fit
+        if SPLIT:
+            left, top, pw, ph = _split.fit_box(left, top, pw, ph)
         rot = c.get("rotate", 0)
         media = (
             f'<video id="{cid}v" src="{ppath}" muted playsinline data-start="{q(a)}" data-duration="{q(b - a)}" data-track-index="{60 + i}"></video>'
@@ -1634,6 +1681,11 @@ for i, c in enumerate(edit.get("cards", [])):
         cols = 1 if column else n if n <= 4 else 3 if n <= 6 else 4
         gap = 26
         ts = int(min(230, (900 - gap * (cols - 1)) / cols))
+        if SPLIT and not column:
+            # 0.61.0: in a split screen the tiles are the whole graphic, so they are as big as the top half allows
+            cols, ts, _ty0 = _split.tile_grid(n, 110 if c.get("label") else 0, gap)
+            if c.pop("_panel_center", False):
+                c["y"] = _ty0
         th = int(ts * 1.08)
         if column:
             n = min(n, 5)
@@ -1674,10 +1726,11 @@ for i, c in enumerate(edit.get("cards", [])):
                 glyph = f'<img src="{img(ic)}" style="width:{int(ts * 0.4)}px;height:{int(ts * 0.4)}px;object-fit:contain" />'
             else:
                 glyph = f'<span style="{font("head", int(ts * 0.3))};color:{MAIN}">{esc(ic or t_.get("label", "?")[:1].upper())}</span>'
+            _lmax = int(30 * max(1.0, ts / 230)) if SPLIT else 30  # 0.61.0: bigger tiles carry bigger words
             lpx = (
-                int(min(30, ts * 0.9 / max(len(t_.get("label", "")) * 0.52, 1) * 1.6))
+                int(min(_lmax, ts * 0.9 / max(len(t_.get("label", "")) * 0.52, 1) * 1.6))
                 if len(t_.get("label", "")) > 10
-                else 30
+                else _lmax
             )
             cells.append(
                 f'<div id="{cid}t{j}" class="tile" style="left:{left}px;top:{top}px;width:{ts}px;height:{th}px"><div class="ti" style="background:{mix_hex(POP, "#ffffff", 0.55)}">{glyph}</div>'
@@ -1815,6 +1868,21 @@ for i, c in enumerate(edit.get("cards", [])):
         mid.append(_h)
         js.append(_j)
         sfx("swish", a - 0.08, -14)
+    elif kind == "panel":
+        # Added by By Mel Ross (0.61.0, Split screen style): a picture, GIF, screenshot or screen recording filling the top half
+        _asset = popup_asset(c["src"], max(b - a, 0.5), c.get("from", 0), bool(c.get("loop"))) if c.get("src") else None
+        if not _asset:
+            print(f"warning: panel card {i} at {a:.1f}s: {c.get('src')!r} could not be read - skipped")
+            continue
+        _x, _y, _w, _h = _split.panel_box()
+        back.append(
+            f'<div id="{cid}" class="pnl" style="left:{_x}px;top:{_y}px;width:{_w}px;height:{_h}px;opacity:0;visibility:hidden">'
+            + _roundup.media(cid, i, a, b, q, _asset, c.get("fit", "contain"))
+            + "</div>"
+        )
+        show(f"#{cid}", a, b, 0.12)
+        js.append(f'tl.fromTo("#{cid}",{{y:40,scale:0.96}},{{y:0,scale:1,duration:0.38,ease:"power3.out"}},{q(a)});')
+        sfx("swish", a - 0.08, -14)
     elif kind == "motion":
         src = next((f for f in (HF / "compositions").rglob(f"{c['name']}.html")), None)
         if not src:
@@ -1887,6 +1955,43 @@ for i, c in enumerate(edit.get("cards", [])):
 _marks.append((len(back), len(mid), len(front), len(js)))
 CARD_MUTE = False
 CARD_SFX = None
+# ---- split screen: the panel and the presenter in the bottom half (Added by By Mel Ross, 0.61.0) -------------------------
+if SPLIT:
+    _sp = edit.get("split") if isinstance(edit.get("split"), dict) else {}
+    _hd = None
+    if _sp.get("face_y") is None:
+        try:
+            import framing_check as _fc
+
+            _m0 = reel / "master.mp4"
+            _hd = _fc.find_head(_m0, _fc._probe(_m0), max(0.0, DUR * 0.25), max(1.0, min(4.0, DUR)))
+        except Exception as ex:
+            print(f"note: could not find the head for the split screen ({ex})")
+    _sc, _cx, _top = _split.crop(_hd, _sp.get("zoom", "auto"), int(numf(_sp.get("face_y"), 520)))
+    _chk = _split.crop_check(_hd)
+    print(
+        f"split screen: presenter cropped at {_sc:.2f}x"
+        + ("" if _hd else " (head not found: eyes assumed at y " + str(int(numf(_sp.get("face_y"), 520))) + ")")
+        + ("" if _chk["state"] in ("pass", "skipped") else f"; WARNING {_chk['detail']} {_chk.get('fix', '')}")
+    )
+    _face = _roundup.face_video(
+        "sp", 190, 0, DUR, q, 1080, H - _split.SEAM, int(numf(_sp.get("face_y"), 520)), _sc, _top, _cx
+    )
+    _bg = _SPLIT_BG
+    behind.insert(
+        0,
+        _split.frame_html(
+            _bg,
+            _sp.get("line") or POP,
+            esc(str(_sp.get("header", brand.get("handle") or brand.get("name") or ""))),
+            font("body", 24) + f";background:{_bg}",
+            MAIN,
+            _face,
+            None if _sp.get("bar") is False else (_sp.get("bar") or MAIN),
+        ),
+    )
+    # everything in a layer starts hidden; the panel is up from the first frame to the last
+    js.insert(0, 'tl.set("#splitf",{autoAlpha:1},0);')
 # ---- layers: cards that sit behind the speaker (Added by By Mel Ross) ------------------------------------------------
 LAYERED = False
 if ORBITS or any(c.get("layer") in ("behind", "both") for c in edit.get("cards", [])):
@@ -2067,6 +2172,9 @@ if (
 
 # ---- captions -----------------------------------------------------------------------------------------------------
 cap_json = []
+# 0.61.0: a split screen's captions are labels of 2 or 3 words on the seam
+if SPLIT:
+    edit["captions"] = _split.seam_chunks(edit.get("captions", []))
 # Added by By Mel Ross (0.29.0): "caption_lead" (seconds, 0 to 0.5) shows every caption and every highlighted word that much
 # earlier, for word times that run late. edit.json wins over brand.json. Captions only; graphics keep their times.
 LEAD = min(0.5, max(0.0, numf(edit["caption_lead"] if "caption_lead" in edit else brand.get("caption_lead"), 0.0)))
@@ -2202,6 +2310,21 @@ for i, c in enumerate(_caps_all):
         }
     )
     if CAPCUT:
+        continue
+    if SPLIT:
+        _sbg = (edit.get("split") or {}).get("caption_bg") or POP
+        _sfg = MAIN if _contrast(MAIN, _sbg) >= 3 else _edge(_sbg)
+        front.append(
+            _split.seam_label(
+                f"c{i}",
+                esc(" ".join(case(w["text"]) for w in ws)),
+                font("body", fit(" ".join(case(w["text"]) for w in ws), _split.CAP_PX)),
+                _sbg,
+                _sfg,
+            )
+        )
+        show(f"#c{i}", c["start"], c["end"], 0.04)
+        js.append(f'tl.fromTo("#c{i} .sb",{{scale:0.8}},{{scale:1,duration:0.16,ease:"back.out(2)"}},{q(c["start"])});')
         continue
     if plain:
         front.append(
@@ -2497,6 +2620,7 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 {_roundup.CSS}
 {_theme.css_for(brand, {r: FAM[r][0] for r in FAM})}
 {CAP_CHOICE_CSS}
+{_split.CSS if SPLIT else ""}
 </style></head>
 <body>
 <div id="stage" data-composition-id="main" data-start="0" data-duration="{DUR}" data-fps="{FPS}" data-width="{W}" data-height="{H}">

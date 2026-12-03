@@ -106,12 +106,15 @@ def head_top(master, a, b):
     return _HEADS[k]
 
 
-def face_video(cid, i, a, b, q, box_w, box_h, face_y=520, scale=1.0, head=None):
+def face_video(cid, i, a, b, q, box_w, box_h, face_y=520, scale=1.0, head=None, cx=None):
     """The presenter's clip (master.mp4) inside a box, sized and placed so the face sits in its upper part. With `head` (the
     top of the head as a fraction of the frame), the crop leaves a little room above the hair; else the eyes (face_y) go
-    about 38% down the box."""
+    about 38% down the box. 0.61.0: with `cx` (the head's centre across, as a fraction) a clip zoomed in past the box's
+    width is moved sideways to keep the head in the middle (the Split screen style)."""
     vw, vh = int(1080 * scale), int(1920 * scale)
     left = (box_w - vw) // 2
+    if cx is not None and vw > box_w:
+        left = int(min(0, max(box_w - vw, box_w / 2 - cx * vw)))
     want = box_h * 0.07 - head * 1920 * scale if head is not None else box_h * 0.38 - face_y * scale
     top = int(min(0, max(box_h - vh, want)))
     # zoomed out (narrower than the box): the same clip, enlarged and blurred, fills the sides

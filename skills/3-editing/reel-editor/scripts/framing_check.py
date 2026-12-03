@@ -215,6 +215,17 @@ def find_head(clip, p, t0, secs):
     return _head_from_faces(clip, p, t0, secs)
 
 
+def _split_check(head):
+    """Added by By Mel Ross (0.61.0): the Split screen style's crop check (split_style.py), or None if it can't load."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import split_style
+
+        return split_style.crop_check(head)
+    except Exception:
+        return None
+
+
 def check(clip, max_seconds=180, frame_out=None):
     clip = Path(clip).expanduser()
     p = _probe(clip)
@@ -493,6 +504,8 @@ def check(clip, max_seconds=180, frame_out=None):
             )
         ),
         "checks": out,
+        # 0.61.0: whether the framing crops into a usable face-and-shoulders bottom half for the Split screen style
+        "split": _split_check(head),
         "head": head,
         "zones": Z,
         "clip": {"name": clip.name, **{k: p[k] for k in ("w", "h", "dur")}, "fps": round(p["fps"], 2)},
@@ -520,3 +533,6 @@ if __name__ == "__main__":
         for c in res["checks"]:
             print(f"{mark[c['state']]} {c['label']}: {c['detail']}" + (f"  -> {c['fix']}" if c["fix"] else ""))
         print(("RETAKE: " if res["verdict"] == "retake" else "GOOD: ") + res["headline"])
+        if "--split" in sys.argv and res.get("split"):
+            s_ = res["split"]
+            print(f"split screen ({s_['state']}): {s_['detail']}" + (f"  -> {s_['fix']}" if s_.get("fix") else ""))
