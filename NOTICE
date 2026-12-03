@@ -425,3 +425,11 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   each on or off. A key that is there wins over the look's own setting; with nothing saved, titles follow the look and
   captions have none, as before. The edge is dark for light words and light for dark words. A word inside a caption
   box keeps its box and gets no edge (scripts/build_reel.py, review/my-style.html, review/editor-server.mjs; tests).
+- "Try another" on the Scenes tab (0.57.0). A graphic in the draft can carry up to 3 alternates ("alts" on its card
+  in proposal.json): other ways to show the same line, written by Claude when it makes the draft. The graphic's card
+  shows them as tiles (a frame of the clip with each option's outline, its kind and its words); a tap swaps one in at
+  the same words and it builds from the button. The export cleans the list, the pick is part of the build
+  fingerprint, and the import writes the picked one as an ordinary card. A reel drafted earlier has no alternates
+  until Claude adds them. The idea of offering alternates is common to many editors; the data shape, the tiles and
+  the wording are our own (review/core.js `altOf`; review/studio.js `tryAnother`; review/studio.html;
+  scripts/review_sync.py; references/review.md, references/editor-page.md; tests).

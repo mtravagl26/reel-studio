@@ -162,6 +162,17 @@ draft was made with clears the pick. `review_sync.py import` writes a picked spe
 editor server use it before brand.json's. A change to either needs a new cut, so the live preview reports "needs-cut" until
 the next build. brand.json `pacing` and `speed` are still what a new draft starts with. Since 0.55.0 the My style page sets those 2
 (`/api/my-style` takes `pacing` and `speed`), and the import writes the reel's speed to edl.json every time, picked or not.
+
+**Try another (0.57.0).** A card in `proposal.json` can carry `"alts"`: up to 3 other ways to show the same line (see
+`references/review.md`, step 1). `review_sync.py export` copies them to the board, dropping anything that would move one
+(its own id, anchors or words). On the Scenes tab, a graphic with alternates shows a "Try another" row above Keep, Change,
+Remove: 1 tile for the draft's own and 1 per alternate, each a frame of the clip with that option's outline, its kind and
+its words. A tap saves `board[<id>].alt` (0, 1 or 2; cleared for "As drafted") and clears the settings that belonged to
+the option being left (reworded text, look, spot, size, layer). `ReelCore.altOf` swaps the alternate in: same id and
+words, everything else from the alternate; one of another type does not inherit the first one's sound. The import writes
+the picked alternate to edit.json as an ordinary card, without `alts` or `name`. A reel drafted before 0.57.0 has no
+alternates and shows no row; ask Claude to "add alternates to this reel" to get them (it adds `alts` to `proposal.json`
+and runs the export again).
 - **Storyboard (0.36.0).** A third tab on the Edit page, between The cut and Touch-ups: `/storyboard` (`review/storyboard.html`, server side in `review/storyboard.mjs`). After a render, the Edit page opens on it until the notes are sent, then on Touch-ups. `scripts/scenes.py` splits the newest render into scenes and writes `editor/storyboard/vNNN/` with `scenes.json`, `scene-01.jpg` and so on, and `sheet.jpg`. The server runs it after each render and when the tab finds the newest render without one. Notes per scene save to `notes.json` in the same folder (`note`, `ok`, and the scene's times, words and graphics); **Send my notes to Claude** sets `"done": true`. A new note sets it back to false. `/api/stage` reports `storyboardDone`.
 - **Add a look (0.28.0).** Touch-ups has **Add a look at this point in the video**: a built hook or layout look from the Style Menu (not ones that need photos) goes in at the playhead from its recipe, with sample words, and is marked `"look": "L8"`. Number cards, check lists, pages and tiles now have their words editable here too.
 - **Dragging (0.28.0).** Drag a graphic on the timeline to move when it shows (its length stays; 0.1 s steps). Open a graphic and drag it on the video: text moves up or down (`y`), a popup moves anywhere (`pos: "custom"`, `x`, `y`).

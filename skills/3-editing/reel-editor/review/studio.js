@@ -648,6 +648,7 @@
       if (g.type === "popup") { const more = uploadBtn([], (files) => { if (files.length) mutate(() => { S.wanted = (S.wanted || []).map((x) => (x.id === g.id ? { ...x, files: [g.src, ...files].slice(0, 6) } : x)); }); }); more.dataset.more = "1"; const mb = more.querySelector("button"); if (mb) mb.textContent = "Add another picture, GIF or clip";
         card.append(el("label", { textContent: "More pictures on this scene" }), more, el("p", { className: "hint", textContent: "Up to 6. You pick how they're arranged next." })); }
     }
+    if (!g.mine && st !== "d" && Array.isArray(g.alts) && g.alts.length) card.append(tryAnother(g));   // 0.57.0
     if (!g.mine) card.append(seg);   // 0.52.0: on something they added themselves, Keep means nothing and Remove is "Take it out of my reel"
     if (st === "c" && !g.mine) {
       const inp = el("input", { type: "text", placeholder: "For example: make it a list of 3", value: boardOf(g.id).note || "" }); inp.id = "gnote";
@@ -751,6 +752,26 @@
       b.dataset.fit = v; b.setAttribute("aria-pressed", String(cur === v)); b.addEventListener("click", () => onPick(v)); row.append(b);
     }
     setTimeout(thumbNext, 0); return row;
+  }
+  // 0.57.0: "Try another". Other ways to show the same line, prepared when the draft was made (the draft's "alts"). Each
+  // tile is a frame of the clip with that option's outline where it would sit, its kind and its words. Picking one swaps
+  // it in at once, at the same moment in the reel, and it builds from the button. Settings that belong to the option
+  // they are leaving (its own look, spot, size, reworded text) are cleared, since they don't carry over to another kind.
+  function tryAnother(g) {
+    const wrap = el("div", { className: "tryrow" }), tiles = el("div", { className: "fits arrs" }), cur = Number.isInteger(boardOf(g.id).alt) && g.alts[boardOf(g.id).alt] ? boardOf(g.id).alt : -1;
+    const key = P.toSrc(Math.min(P.cutDur - 0.05, g.start + 0.4)).toFixed(1), base = decisions();
+    const as = (k) => { const b = { ...boardOf(g.id) }; for (const f of ["alt", "set", "look", "align", "where", "xy", "scale", "layer", "files", "note"]) delete b[f]; if (k >= 0) b.alt = k; b.state = "k"; return b; };
+    const words = (x) => { const v = [x.text, x.title, x.sub, x.value, x.label, x.quote].find((t) => typeof t === "string" && t.trim()) || (Array.isArray(x.items) ? x.items.map((i) => (typeof i === "string" ? i : (i && (i.text || i.label)) || "")).filter(Boolean).join(", ") : ""); return String(v).replace(/[*/]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); };
+    for (let k = -1; k < g.alts.length; k++) {
+      const o = ReelCore.graphics(R, { ...base, board: { ...S.board, [g.id]: as(k) } }, P).find((x) => x.id === g.id); if (!o) continue;
+      const cv = el("canvas"); cv.width = 176; cv.height = 312; cv.dataset.key = key; if (THUMBS.has(key)) paint(cv, THUMBS.get(key)); else thumbQ.push({ src: +key, key });
+      const [x, y, w, h] = o.place, box = el("i", { className: "opt", textContent: plainName(o) }); Object.assign(box.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" });
+      const b = el("button", { type: "button", className: "fit" }, el("span", { className: "fr" }, cv, box), el("b", { textContent: k < 0 ? "As drafted" : (g.alts[k].name && String(g.alts[k].name).slice(0, 40)) || plainName(o) }), el("small", { textContent: words(o) || plainName(o) }));
+      b.dataset.alt = String(k); b.setAttribute("aria-pressed", String(k === cur));
+      b.addEventListener("click", () => mutate(() => { S.board[g.id] = as(k); })); tiles.append(b);
+    }
+    wrap.append(el("h3", { className: "stp", textContent: "Try another" }), el("p", { className: "hint" }, "Other ways to show this line. Tap one and it takes this graphic's place. ", el("span", { className: "who", textContent: "Builds from the button" })), tiles);
+    setTimeout(thumbNext, 0); return wrap;
   }
   // 0.53.0: several pictures on 1 scene. 3 numbered steps: the pictures and their order, how they're arranged (each tile is
   // their own pictures laid out that way on a frame of the clip), and the word each one pops in on.
