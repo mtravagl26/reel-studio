@@ -24,6 +24,8 @@ changed = function () { S.library.forEach(a => { if (a.saved === undefined && a.
 // ---------- library tab ----------
 let libQ = "", libView = "all", libSel = new Set();
 renderLib = function () {
+  // 0.61.1: #libGrid is a plain box; the toolbar, the note and each .lib grid inside it lay out on their own rows
+  // (it used to be a .lib grid itself, so the search box and the "Nothing saved yet" note were squeezed into 130 px cells)
   const g = $("libGrid"); if (!g) return;
   const used = new Set(usedFiles()), now = Date.now();
   let L = S.library.filter(isSaved);

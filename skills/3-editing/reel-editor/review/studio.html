@@ -137,7 +137,10 @@ h2 { font: 400 26px/1.1 var(--f-head); margin: 0 0 4px; } h2 + .lede { margin-to
 #pill { position: fixed; left: 12px; right: 12px; bottom: 14px; max-width: 520px; margin: 0 auto; padding: 12px 14px; border-radius: var(--r); background: var(--ink); color: var(--bg); z-index: 50; display: none; }
 #pill.bad { background: #8f2d12; }
 @media (max-width: 820px) {
-  .wrap { grid-template-columns: 1fr; gap: 12px; padding: 12px; }
+  /* 0.61.1: minmax(0, 1fr), not 1fr: a plain 1fr column grows to fit the scene strips, so on a phone the Scenes and Finish
+     tabs became wider than the screen and the phone zoomed the whole page out */
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .wrap > main { min-width: 0; }
   .side { order: -1; position: sticky; top: 0; z-index: 8; background: var(--bg); padding: 8px 0; display: grid; grid-template-columns: 124px 1fr; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
   #player { border-radius: 14px; border-width: 3px; } .bar { margin-top: 0; flex-wrap: wrap; } #pnote { grid-column: 1 / -1; margin: 0; }
   .caprow { grid-template-columns: 44px 1fr; } .tools { grid-column: 2; justify-content: flex-start; }
@@ -299,7 +302,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <ol class="howto">
         <li><b>Build.</b> Press the Build button below. It takes about 3 minutes.</li>
         <li><b>Watch.</b> Your scenes show up right here. Tap one to play it in the player.</li>
-        <li><b>Fix.</b> Something off? Write a note on that scene, or change it on the Trim, Style or Audio tab. Then build again.</li>
+        <li><b>Fix.</b> Something off? Write a note on that scene, or change it on the Cut, Scenes or Sound tab. Then build again.</li>
         <li><b>Done.</b> When every scene looks right, open your video under Versions.</li>
       </ol>
       <div class="tlrow"><h3 style="margin:0">Your scenes <small id="sbhead" class="hint"></small></h3><button class="b sm" id="sbplayall" type="button" hidden>▶ Play all</button></div>
