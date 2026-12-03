@@ -504,8 +504,9 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   (review/studio.js, review/studio.html, references/editor-page.md; tests/test_studio_ui.mjs). The Unmess Posts
   end-to-end test waits for the brand note (tests/unmess-posts-e2e.test.mjs).
 - Fixes (0.61.3): the Finish tab's "Fix" step names the current tabs (Cut, Scenes or Sound, not Trim, Style or Audio), as
-  does the reel editor's SKILL.md; on a phone the Scenes and Finish tabs no longer grow wider than the screen (the
+  do the Scenes tab's caption hint ("the Cut tab"), the Sound tab's music hint ("the Finish tab") and the reel editor's
+  SKILL.md; on a phone the Scenes and Finish tabs no longer grow wider than the screen (the
   single column is minmax(0, 1fr), so the scene strips scroll inside it instead of zooming the page out); the Unmess
   Posts Library's search box, view picker and "Nothing saved yet" note sit on their own rows instead of being squeezed
-  into 130 px grid cells; the README describes the 4-tab Edit page (review/studio.html, SKILL.md,
+  into 130 px grid cells; the README describes the 4-tab Edit page (review/studio.html, review/studio.js, SKILL.md,
   unmess-posts/app/public/index.html, unmess-posts/app/public/brandkit.js, README.md).

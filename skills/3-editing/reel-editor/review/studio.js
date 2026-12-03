@@ -477,7 +477,7 @@
     if (S.colors) { const r = el("button", { type: "button", className: "b sm", textContent: "Back to my brand colors" }); r.addEventListener("click", () => mutate(() => { S.colors = null; })); sw.append(r); }
     $("#colornote").textContent = S.colors ? "This reel has its own colors. Every look uses these 3." : "These are your brand colors. Every look uses these 3. Changing one here changes it for this reel only.";
   }
-  const CAPMODES = [["phrase", "Only words I mark", "The words you tap on the Trim tab get the highlight color."], ["spoken", "Each word as I say it", "Every word lights up while you say it."], ["word", "One word at a time", "Captions show 1 word at a time, big."]];
+  const CAPMODES = [["phrase", "Only words I mark", "The words you tap on the Cut tab get the highlight color."], ["spoken", "Each word as I say it", "Every word lights up while you say it."], ["word", "One word at a time", "Captions show 1 word at a time, big."]];
   const layoutNow = () => S.layout || (R.style && R.style.layout) || "captions-low";
   function renderCapStyle() {
     const modes = $("#capmodes"), cur = capMode(); modes.textContent = "";
@@ -1005,7 +1005,7 @@
     if (has) for (const k of ["quieter", "normal", "louder"]) { const b = el("button", { type: "button", textContent: k[0].toUpperCase() + k.slice(1) }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(TU.sfxVol === k)); b.dataset.vol = k; b.addEventListener("click", () => tuPost("/api/sfx-volume", { level: k, scope: "reel" })); vol.append(b); }
     $("#sfxvolnote").textContent = has ? "Your voice and the sounds are balanced for you on every build. Change this only if the effects feel off." : tuAsked ? "Opens after your first build or live preview." : "";
     const mb = $("#musicbox"); mb.textContent = "";
-    if (!has) { mb.append(el("p", { className: "hint", textContent: tuAsked ? "Music opens after your first build or live preview. Press \"Show real graphics\" under the preview, or build in Wrap up." : "Loading…" })); }
+    if (!has) { mb.append(el("p", { className: "hint", textContent: tuAsked ? "Music opens after your first build or live preview. Press \"Show real graphics\" under the preview, or build on the Finish tab." : "Loading…" })); }
     else {
       const MU = TU.music, sel = el("select"); sel.setAttribute("aria-label", "Background music"); sel.id = "mtrack"; sel.append(new Option("No music", ""));
       for (const mood of [...new Set((MU.tracks || []).map((t) => t.mood))]) { const og = el("optgroup", { label: mood || "My tracks" }); for (const t of MU.tracks.filter((x) => x.mood === mood)) og.append(new Option(t.name.replace(/^[^/]*\//, "").replace(/\.[^.]+$/, ""), t.name)); sel.append(og); }
