@@ -22,7 +22,7 @@ export function fakeHome() {
 
 /**
  * A stand-in for `claude -p`: reads the prompt on stdin and answers as MOCK_CLAUDE says.
- * "ok" answers slides and 4 stories, the stories written the way Claude writes them (a 2-line poll question, an ask with
+ * "ok" answers slides (one with a "visual" hint), a single post (stat) and 4 stories, the stories written the way Claude writes them (a 2-line poll question, an ask with
  * its own body line); "signin" fails like a signed-out CLI; "warn-only" prints only the sign-in-ends warning and fails.
  */
 export function mockClaude(dir) {
@@ -30,11 +30,12 @@ export function mockClaude(dir) {
   const answer = {
     slides: [
       { type: "cover", headline: "Close your *books* in **15 minutes** a week", sub: "A Friday habit for small teams." },
-      { type: "point", headline: "**Reconcile** every Friday", body: "15 minutes a week beats a full day at month end." },
+      { type: "point", headline: "**Reconcile** every Friday", body: "15 minutes a week beats a full day at month end.", visual: "calendar" },
       { type: "list", headline: "Your Friday *checklist*", title: "checklist", items: ["Match the bank feed", "Flag anything over $500", "File every receipt"] },
       { type: "point", headline: "Flag the **odd ones** first", body: "Anything over $500 gets a note while you still remember it." },
       { type: "cta", headline: "**Save** this for month end", button: "Save this post" },
     ],
+    single: { layout: "stat", kicker: "Friday close", stat: "15 min", label: "a week keeps your books current", headline: "Small and steady beats *one big day*.", visual: "" },
     stories: [
       { type: "teaser", kicker: "New reel", headline: "Fifteen minutes on Friday saves a whole day at month end." },
       { type: "point", kicker: "Remember", headline: "Reconcile every Friday, not once a month." },
