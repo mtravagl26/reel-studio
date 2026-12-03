@@ -86,3 +86,11 @@ A theme is a folder with `theme.json`. Put it in `~/reels/themes/<name>/` (a fol
 The build (`build_reel.py`), captions (`auto_edit.py`), the review page data (`review_sync.py`), the cover (`cover.py`) and the thumbnail studio all read the brand with the theme laid over it. The cut, the sound mix and the picture clean-up do not change with the theme.
 
 Check a new theme on real footage before giving it to anyone: titles over a face, captions over a bright shirt, a long word in the head font.
+
+## Outlines (0.56.0)
+
+`brand.json` `"outlines": {"titles": true, "captions": false}` is set on the My style page. A key that is there wins over
+the look's `title_outline`; a missing key changes nothing (titles follow the look, captions have no outline). Titles get
+the stroke the build already drew for big headline type; captions get an 8 px stroke with `paint-order: stroke fill`.
+The color is picked from the text's own lightness: dark (`#141414`) around light words, white around dark words.
+`title_outline` (a color) and `title_outline_px` still set the title's color and width when you want something else.

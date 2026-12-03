@@ -225,6 +225,24 @@ CAPS = brand.get("captions", {})
 # asked for still gave white tiles, and white words on them could not be read. _HL holds only what the person chose
 # (brand.json or this reel), so a key that is there is a choice.
 CAP_CHOICE_CSS = ""
+# Added by By Mel Ross (0.56.0): outlines, set once on the My style page. brand.json "outlines": {"titles": true|false,
+# "captions": true|false}. A key that is there wins over the look's own setting; a key that is missing leaves things as
+# they were (titles: the look decides; captions: none). The outline takes the opposite of the text's own lightness, so
+# light words get a dark edge and dark words a light one.
+_OUT = brand.get("outlines") if isinstance(brand.get("outlines"), dict) else {}
+
+
+def _edge(col):
+    """A dark or light outline color for text of this color."""
+    m = re.fullmatch(r"#?([0-9a-fA-F]{6})", str(col or "").strip())
+    if not m:
+        return "#141414"
+    r, g, b = (int(m.group(1)[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    return "#141414" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5 else "#FFFFFF"
+
+
+if _OUT.get("captions") is True:
+    CAP_CHOICE_CSS += f".cap, .cap .acc {{ -webkit-text-stroke: 8px {_edge(CAP)}; paint-order: stroke fill; }}\n"
 if brand.get("caption_tiles") == "off":
     # Added by By Mel Ross (0.50.0): a caption look picked on the My style page replaces the look's own caption tiles.
     # Found on a real reel: a dark-bar caption look over Bold kept Bold's dark words, which could not be read on the bar.
@@ -675,6 +693,8 @@ for i, c in enumerate(edit.get("cards", [])):
         sizes = [int((c.get("size") or fit(plain_of(x), 230, 230 // 16)) * _tk) for x in lines]
         # outline is for the hook title only, never captions
         ol = brand.get("title_outline", "#FFFFFF")
+        if "titles" in _OUT:  # 0.56.0: the My style setting wins over the look's
+            ol = (ol or _edge(c.get("color") or MAIN)) if _OUT.get("titles") is True else None
         # fixed outline width (e.g. 2 for a faint hairline); default scales with size
         olw = brand.get("title_outline_px")
         # 0.19.0: the outline is for big headline type; serif, body and small lines stay clean

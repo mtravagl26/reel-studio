@@ -221,3 +221,17 @@ test("cutaway: fills the frame, pushes in to its scale, backs the captions, skip
   assert.equal(dur(h), dur(html(plain))); const aud = (x) => (x.match(/data-has-audio="true"/g) || []).length; assert.equal(aud(h), aud(html(plain)));
   assert.doesNotMatch(mid, /data-has-audio/, "a cutaway carries no sound of its own");
 });
+
+// Added by By Mel Ross (0.56.0): outlines, set once on the My style page (brand.json "outlines"). A key that is there
+// wins over the look; a missing key leaves titles to the look and captions without one.
+test("outlines: on or off for titles and captions, with an edge that is the opposite of the text's lightness", { skip: skipReason }, () => {
+  const page = (brand) => { const c = makeReel(brand); const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(path.join(c.reel, "proj", "index.html"), "utf8"); };
+  const title = (html) => (html.match(/<div class="tl[^>]*>five/) || [""])[0];
+  const none = page({ ...BRAND, theme: "bold" }); assert.doesNotMatch(none, /\.cap, \.cap \.acc \{ -webkit-text-stroke/); assert.doesNotMatch(title(none), /text-stroke:\d+px #/, "Bold has no title outline of its own");
+  const on = page({ ...BRAND, theme: "bold", outlines: { titles: true, captions: true } });
+  assert.match(on, /\.cap, \.cap \.acc \{ -webkit-text-stroke: 8px #(141414|FFFFFF); paint-order: stroke fill; \}/); assert.match(title(on), /-webkit-text-stroke:\d+px #(141414|FFFFFF);paint-order:stroke fill/, "the setting wins over the look");
+  const off = page({ ...BRAND, outlines: { titles: false } }); assert.doesNotMatch(title(off), /text-stroke:\d+px #/, "off removes the white outline a brand with no look gets");
+  const plain = page({ ...BRAND }); assert.match(title(plain), /-webkit-text-stroke:\d+px #FFFFFF/, "with nothing saved, a brand with no look keeps its white outline");
+  const light = page({ ...BRAND, colors: { ...BRAND.colors, caption: "#FFFFFF" }, outlines: { captions: true } }), dark = page({ ...BRAND, colors: { ...BRAND.colors, caption: "#141414" }, outlines: { captions: true } });
+  assert.match(light, /\.cap, \.cap \.acc \{ -webkit-text-stroke: 8px #141414/); assert.match(dark, /\.cap, \.cap \.acc \{ -webkit-text-stroke: 8px #FFFFFF/);
+});

@@ -421,3 +421,7 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   import now always writes the reel's own speed to edl.json, so changing the brand's speed after a reel was drafted
   cannot pull that reel's cut and its captions apart (review/my-style.html, review/editor-server.mjs,
   scripts/review_sync.py; tests).
+- Outlines for titles and captions, set on the My style page (0.56.0). brand.json "outlines": {"titles", "captions"},
+  each on or off. A key that is there wins over the look's own setting; with nothing saved, titles follow the look and
+  captions have none, as before. The edge is dark for light words and light for dark words. A word inside a caption
+  box keeps its box and gets no edge (scripts/build_reel.py, review/my-style.html, review/editor-server.mjs; tests).
