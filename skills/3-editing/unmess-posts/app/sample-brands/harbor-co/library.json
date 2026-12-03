@@ -1,0 +1,22 @@
+[
+  {
+    "file": "sticker/anchor.svg",
+    "kind": "sticker",
+    "name": "anchor"
+  },
+  {
+    "file": "sticker/lifebuoy.svg",
+    "kind": "sticker",
+    "name": "lifebuoy"
+  },
+  {
+    "file": "sticker/wave.svg",
+    "kind": "sticker",
+    "name": "wave"
+  },
+  {
+    "file": "sticker/compass.svg",
+    "kind": "sticker",
+    "name": "compass"
+  }
+]

@@ -29,3 +29,6 @@ test-renders/
 # Python bytecode (Added by By Mel Ross: the reel editor's scripts and tests are Python)
 __pycache__/
 *.pyc
+
+# Unmess Posts (Added by By Mel Ross): settings for one computer only
+skills/3-editing/unmess-posts/app/local.json

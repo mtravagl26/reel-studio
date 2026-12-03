@@ -1,0 +1,33 @@
+[
+  {
+    "type": "cover",
+    "headline": "3 ways to close your *books* **faster**",
+    "sub": "A sample carousel for a made-up bookkeeping firm."
+  },
+  {
+    "type": "point",
+    "headline": "**Reconcile** every Friday",
+    "body": "Fifteen minutes a week beats a full day at month end."
+  },
+  {
+    "type": "list",
+    "headline": "Your Friday *checklist*",
+    "title": "checklist",
+    "items": [
+      "Match the bank feed",
+      "Flag anything over $500",
+      "Send receipts to your folder"
+    ]
+  },
+  {
+    "type": "keyword",
+    "headline": "Want the *checklist*? Comment the word",
+    "keyword": "CLOSE",
+    "body": "Sample slide, made-up brand."
+  },
+  {
+    "type": "cta",
+    "headline": "**Save** this for month end",
+    "button": "Follow for one tip a week"
+  }
+]

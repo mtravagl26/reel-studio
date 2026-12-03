@@ -1,10 +1,11 @@
 # Which skill to use when
 
-Eleven skills, one folder. Setup installs 3 of them: the reel editor and the two planning skills. The other 8 are extras you ask Claude to add. Claude picks the right one from what you ask, but here's the map.
+Twelve skills, one folder. Setup installs 3 of them: the reel editor and the two planning skills. The other 9 are extras you ask Claude to add. Claude picks the right one from what you ask, but here's the map.
 
 | You want to... | Use | Where |
 |---|---|---|
 | **Turn a talking-head clip into a finished reel in your brand** (captions, gentle zooms, hook title, cover, phone copy) | `reel-editor` | [3-editing/reel-editor](3-editing/reel-editor/SKILL.md) |
+| **Turn a finished reel or a script into a carousel, a single post or stories** | `unmess-posts` | [3-editing/unmess-posts](3-editing/unmess-posts/SKILL.md) |
 | Edit from a brief, several takes or a reference, or build a reel that isn't one person talking to camera | `edit-video` | [3-editing/edit-video](3-editing/edit-video/SKILL.md) |
 | Add one finished look on top of `edit-video` | `adaptive-glass`, `paper-grid`, `breakout-card`, `product-motion-ads`, `text-over-footage` | [3-editing-styles/](3-editing-styles) |
 | Add named motion effects (kinetic hook, gravity drop, orbit, vertigo and more) | `motion-effects` | [3-editing-styles/motion-effects](3-editing-styles/motion-effects/SKILL.md) |

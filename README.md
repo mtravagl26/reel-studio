@@ -47,6 +47,7 @@ Two free, open-source skill sets in one folder, plus one creator's way of workin
   - **A smoother audio join at cuts** (added by By Mel Ross): the audio crossfades across each cut while the picture cuts at the same instant, so cuts do not click.
   - **A thumbnail studio** (from Claude Reel Editor): pick a cover frame, add a headline in your brand fonts and download 1080x1920, 1080x1440 and 1080x1080 PNGs. It runs on your Mac only. Say "open my thumbnail studio".
   - **1080x1920 by default, 4K optional.** Instagram shows 1080x1920 at most, so that is what renders unless you choose 4K in the setup (slower, and only sharper if you filmed in 4K).
+  - **Unmess Posts: carousels, single posts and stories** (added by By Mel Ross, 0.59.0, an extra): a local page that turns a finished reel or a script into a carousel, a single post and Instagram stories in the same brand file. Claude drafts them in your words, you edit every line on the preview, and you export PNGs, a PDF and one editable HTML file. Ask Claude to "make a carousel from this script" without opening the page. See [unmess-posts](skills/3-editing/unmess-posts/SKILL.md).
   - Telemetry is off, and nothing is ever posted for you.
 
 Not sure which skill does what? See [skills/README.md](skills/README.md). The short version: **talking-head reel = reel editor**. Setup installs it with the two planning skills (ideas and scripts). The FavStash editing styles, the motion effects and the publishing skill are extras: ask Claude to add them when you want them.
