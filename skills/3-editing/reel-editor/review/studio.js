@@ -1178,6 +1178,8 @@
       fetch("/api/sfx-library").then((r) => (r.ok ? r.json() : null)).then((j) => { LIB = j && j.sounds ? j.sounds : null; renderAudio(); }).catch(() => {});
       tuState();
       const L = window.REEL_STUDIO_LINKS || {}; if (L.cover) $("#tocover").href = L.cover;
+      // 0.59.0: "Make a carousel" only when the optional Unmess Posts app answers on this computer (the server asks it; see companion.mjs)
+      if (window.REEL_STUDIO_LINKS) fetch("/api/companion").then((r) => (r.ok ? r.json() : null)).then((j) => { const a = $("#tocarousel"); if (j && j.posts && j.posts.link && a) { a.href = j.posts.link; a.hidden = false; } }).catch(() => {});
     } catch (e) { $("#reelname").textContent = "The reel didn't load. Reload the page."; console.error(e); }
   })();
 })();

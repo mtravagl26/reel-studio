@@ -445,3 +445,8 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   The Poppins Project Authors, SIL Open Font License 1.1, OFL-Poppins.txt) and Instrument Serif Italic (SIL Open Font
   License 1.1, OFL-InstrumentSerif.txt, already shipped for the Regular) (themes/lamplight/theme.json,
   assets/theme-thumbs/lamplight.jpg, scripts/build_reel.py, scripts/theme.py, review/core.js, review/studio.js; tests).
+- An optional "Make a carousel" button (0.59.0) for the companion app Unmess Posts, when it runs on the same computer.
+  The editor's own server asks <UNMESS_POSTS_URL>/api/health (default http://localhost:4310) once, quietly, and only an
+  answer of {"app":"unmess-posts","ok":true} shows the button on the Finish tab. It opens <url>/?reel=<the reel folder's
+  absolute path> in a new tab; nothing is uploaded or sent. Without the app the page is unchanged. No new dependencies
+  (review/companion.mjs, review/editor-server.mjs, review/studio.html, review/studio.js, references/editor-page.md; tests).

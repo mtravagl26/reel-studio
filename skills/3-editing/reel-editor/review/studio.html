@@ -177,7 +177,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
 #wrapnote { display: block; width: 100%; min-height: 88px; margin-top: 6px; padding: 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
 /* ---- own pictures and GIPHY ---- */
 .upl { margin-top: 10px; } .upl .row, .gkey .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.giphy { border: 1.5px solid var(--ink); border-radius: var(--r); padding: 10px; margin-top: 8px; background: var(--card); } .giphy[hidden] { display: none; }
+.giphy { border: 1.5px solid var(--ink); border-radius: var(--r); padding: 10px; margin-top: 8px; background: var(--card); } .giphy[hidden] { display: none; } #tocarousel { display: inline-flex; align-items: center; text-decoration: none; } #tocarousel[hidden] { display: none; }
 .giphy input[type=search], .giphy input[type=password] { flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
 .giphy select { min-height: 44px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; padding: 0 8px; }
 .ggrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; } .ggrid button { padding: 0; border: 1.5px solid var(--ink); border-radius: var(--r); overflow: hidden; background: #eee; cursor: pointer; aspect-ratio: 1; } .ggrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -340,7 +340,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <label class="hint" for="brandreq">Something to change for every reel. For example: use my new logo colors.</label>
       <textarea id="brandreq" maxlength="600" style="display:block;width:100%;min-height:60px;margin-top:6px;padding:10px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit"></textarea>
       <p class="hint">The earlier pages are still here while the last pieces move over: <a href="/review" target="_top">The cut</a> and <a href="/styles" target="_top">all looks</a>.</p>
-      <div class="next"><span></span><a class="b pri" id="tocover" href="/cover" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Next: 2 Cover</a></div>
+      <div class="next"><span></span><a class="b" id="tocarousel" href="#" target="_blank" rel="noopener" hidden>Make a carousel</a><a class="b pri" id="tocover" href="/cover" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Next: 2 Cover</a></div>
     </section>
   </main>
   <aside class="side" aria-label="Preview">
