@@ -712,7 +712,7 @@
   }
   const paint = (cv, from) => { try { cv.getContext("2d").drawImage(from, 0, 0, cv.width, cv.height); } catch { /* ignore */ } };
   // plain names for what a scene shows, by what the graphic is (a reel's own "kind" words are often shorthand)
-  const NAME = { title: "Title", arctitle: "Arched title", tag: "Label", note: "Note", card: "List", xlist: "Checklist", cta: "Button", sticker: "Sticker", stat: "Number", quote: "Quote box", polaroids: "Pictures", orbit: "Circling pictures", stickers: "Stickers", strip: "Clip strip", shot: "Screenshot", image: "Picture", columns: "Columns", chips: "Numbered row", tiles: "Tiles", page: "Slide", follow: "Animation", motion: "Animation", arrow: "Arrow" };
+  const NAME = { statement: "Statement screen", search: "Search bar", formula: "Formula row", title: "Title", arctitle: "Arched title", tag: "Label", note: "Note", card: "List", xlist: "Checklist", cta: "Button", sticker: "Sticker", stat: "Number", quote: "Quote box", polaroids: "Pictures", orbit: "Circling pictures", stickers: "Stickers", strip: "Clip strip", shot: "Screenshot", image: "Picture", columns: "Columns", chips: "Numbered row", tiles: "Tiles", page: "Slide", follow: "Animation", motion: "Animation", arrow: "Arrow" };
   const plainName = (g) => (g.type === "cutaway" ? "Full screen" : g.type === "popup" ? (/\.gif$/i.test(g.src || "") ? "GIF" : /\.(mp4|mov|m4v|webm)$/i.test(g.src || "") ? "Clip" : "Picture") : NAME[g.type] || g.kind || "Graphic");
   function scenesNow() {
     const D = P.cutDur, out = [], gs = GFX.filter((g) => !g.gone).slice().sort((a, b) => a.start - b.start); let t = 0;

@@ -423,7 +423,7 @@ test("orbit card from the page: 1 to 6 uploaded pictures, a ring level and a lap
 test("server: lists the themes, sets one for this reel or every reel, and keeps GIPHY off without a key", { skip: skipReason }, async () => {
   await withServer(async ({ reel, home, get, post }) => {
     const st = await (await get("/api/state")).json();
-    assert.deepEqual(st.themes.map((t) => t.id).sort(), ["bold", "editorial", "handwritten", "minimal", "whimsical"]);
+    assert.deepEqual(st.themes.map((t) => t.id).sort(), ["bold", "editorial", "handwritten", "lamplight", "minimal", "whimsical"]);
     assert.ok(st.themes.every((t) => t.name && t.summary));
     assert.deepEqual(st.theme, { reel: null, all: null });
     let r = await post("/api/theme", { name: "bold", scope: "reel" });
@@ -529,7 +529,7 @@ test("theme stills: one per theme plus my brand, the same moment, captions word 
   const r = spawnSync("python3", [path.join(skill, "scripts", "theme_preview.py"), clip, "--out", out], { encoding: "utf8", env: { ...process.env, REELS_HOME: home, REEL_ENGINE: engine, REEL_SNAPSHOT: snapshotStandIn(dir) } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const stills = [...r.stdout.matchAll(/^still: (\S+) (\S+\.jpg)$/gm)].map((m) => m[1]);
-  assert.deepEqual(stills, ["-", "bold", "editorial", "handwritten", "minimal", "whimsical"], "my brand first, then every theme");
+  assert.deepEqual(stills, ["-", "bold", "editorial", "handwritten", "lamplight", "minimal", "whimsical"], "my brand first, then every theme");
   assert.match(r.stdout, /no brand settings yet, so these stills use the example colors/);
   assert.match(r.stdout.trim(), /done$/);
   for (const n of ["brand", "bold", "minimal"]) assert.ok(fs.existsSync(path.join(out, `${n}.jpg`)));
@@ -551,7 +551,7 @@ test("Touch-ups: See them on my clip makes the stills on this reel and serves ea
       let s;
       for (let k = 0; k < 240; k++) { s = await (await get("/api/theme-previews")).json(); if (s.state !== "running") break; await new Promise((ok) => setTimeout(ok, 250)); }
       assert.equal(s.state, "done", JSON.stringify(s));
-      assert.deepEqual(Object.keys(s.stills).sort(), ["", "bold", "editorial", "handwritten", "minimal", "whimsical"]);
+      assert.deepEqual(Object.keys(s.stills).sort(), ["", "bold", "editorial", "handwritten", "lamplight", "minimal", "whimsical"]);
       const img = await get(s.stills.minimal);
       assert.equal(img.status, 200); assert.equal(img.headers.get("content-type"), "image/jpeg");
       assert.equal((await get("/theme-preview/nope.jpg")).status, 404);

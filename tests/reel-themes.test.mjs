@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { ff, py, run, scripts, skill, skipReason, tmp } from "./reel-helpers.mjs";
 
-const NAMES = ["editorial", "bold", "handwritten", "whimsical", "minimal"];
+const NAMES = ["editorial", "bold", "handwritten", "whimsical", "minimal", "lamplight"];
 const BRAND = { name: "Test Co", colors: { main: "#112233", pop: "#aabbcc", light: "#fdfdfd" }, sfx: "none",
   fonts: { head: { family: "Georgia", weight: 700 } }, captions: { size: 92, y: 1250 } };
 
@@ -124,7 +124,7 @@ test("sound effects: on by default, Minimal starts silent, and the person's swit
 // Added by By Mel Ross (0.46.0). Cards follow the look: every built-in theme says which font stands in for handwriting, and the
 // clean looks draw label strips straight.
 test("every built-in theme sets the font and edges its cards use", { skip: skipReason }, () => {
-  const want = { bold: ["Inter", "clean"], editorial: ["Lora", "clean"], minimal: ["Inter", "clean"], handwritten: ["Caveat", undefined], whimsical: ["Fredoka", undefined] };
+  const want = { bold: ["Inter", "clean"], editorial: ["Lora", "clean"], minimal: ["Inter", "clean"], handwritten: ["Caveat", undefined], whimsical: ["Fredoka", undefined], lamplight: ["Shadows Into Light", "clean"] };
   for (const n of NAMES) {
     const t = JSON.parse(fs.readFileSync(path.join(skill, "themes", n, "theme.json"), "utf8"));
     assert.equal(t.brand.fonts.hand?.family, want[n][0], `${n}: hand font`);
@@ -234,4 +234,24 @@ test("outlines: on or off for titles and captions, with an edge that is the oppo
   const plain = page({ ...BRAND }); assert.match(title(plain), /-webkit-text-stroke:\d+px #FFFFFF/, "with nothing saved, a brand with no look keeps its white outline");
   const light = page({ ...BRAND, colors: { ...BRAND.colors, caption: "#FFFFFF" }, outlines: { captions: true } }), dark = page({ ...BRAND, colors: { ...BRAND.colors, caption: "#141414" }, outlines: { captions: true } });
   assert.match(light, /\.cap, \.cap \.acc \{ -webkit-text-stroke: 8px #141414/); assert.match(dark, /\.cap, \.cap \.acc \{ -webkit-text-stroke: 8px #FFFFFF/);
+});
+
+// Added by By Mel Ross (0.58.0): the Lamplight look, its 3 new graphics (which work in any look), and a color of its own
+// for 1 look (brand.json "look_colors").
+test("Lamplight: halo, caption bars, 1 big italic word; statement, search and formula cards; a look's own accent", { skip: skipReason }, () => {
+  const page = (brand, cards) => { const c = makeReel(brand); if (cards) { const e = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")); e.cards = cards; fs.writeFileSync(path.join(c.reel, "edit.json"), JSON.stringify(e)); }
+    const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(path.join(c.reel, "proj", "index.html"), "utf8"); };
+  const cards = [{ id: "s1", type: "statement", start: 0.2, end: 1.4, over: "remember:", text: "a bold line", accent: "big line / second line" },
+    { id: "q1", type: "search", start: 1.5, end: 2.4, text: "how to start", note: "a short note" }, { id: "f1", type: "formula", start: 2.5, end: 3.4, parts: ["one", "two", "three"], done: 2 }];
+  const html = page({ ...BRAND, theme: "lamplight" }, cards);
+  assert.match(html, /#behind::before \{[^}]*radial-gradient/, "the halo"); assert.match(html, /\.cap span \{ background: #[0-9A-Fa-f]{6};/, "caption bars in the accent color");
+  assert.match(html, /\.cap span\.acc:only-child \{[^}]*font-size: 3\.1em !important/, "1 accent word alone is drawn big"); assert.match(html, /Poppins/); assert.match(html, /Instrument Serif/);
+  assert.match(html, /<div id="[^"]+" class="stmt"><div class="stin"><div class="so"[^>]*>remember:<\/div><div class="st"[^>]*>a bold line<\/div><div class="sa"[^>]*>big line<\/div><div class="sa"[^>]*>second line<\/div>/i);
+  assert.match(html, /<div id="[^"]+" class="srw"[^>]*><div class="srb"><i class="srg"><\/i><span class="srt"[^>]*>how to start<\/span><\/div><div class="srn"[^>]*>a short note<\/div>/);
+  assert.equal((html.match(/class="fmc on"/g) || []).length, 2, "2 parts filled"); assert.equal((html.match(/class="fmc"/g) || []).length, 1, "1 still dashed"); assert.match(html, /content: "\\2713"/, "a real check mark in the CSS");
+  const plain = page({ ...BRAND }, cards); assert.match(plain, /class="stmt"/, "the 3 graphics work with no look picked"); assert.doesNotMatch(plain, /#behind::before/);
+  const pop = (h) => (h.match(/class="sa" style="[^"]*color:(#[0-9A-Fa-f]{6})/) || [])[1];
+  const own = page({ ...BRAND, theme: "lamplight", look_colors: { lamplight: { pop: "#F2A541", light: "nope" } } }, cards), other = page({ ...BRAND, theme: "bold", look_colors: { lamplight: { pop: "#F2A541" } } }, cards);
+  assert.equal(pop(own), "#F2A541", "this look takes its own accent"); assert.equal(pop(other), pop(plain), "another look keeps the brand's"); assert.equal(pop(html), pop(plain));
+  const fonts = path.join(skill, "themes", "_fonts"); for (const f of ["Poppins-Bold.ttf", "Poppins-SemiBold.ttf", "InstrumentSerif-Italic.ttf", "OFL-Poppins.txt", "OFL-InstrumentSerif.txt"]) assert.ok(fs.existsSync(path.join(fonts, f)), f + " ships with its licence");
 });

@@ -223,6 +223,17 @@ def load_brand(home=None, reel=None, name=None, quiet=False):
             )
         return _with_highlight(merge(brand, _style), hl)
     theme = json.load(open(folder / "theme.json"))
+    # Added by By Mel Ross (0.58.0): a look can carry its own colors. brand.json "look_colors": {"<look>": {"pop": "#RRGGBB"}}
+    # is laid over the brand's 3 colors while that look is in use, so 1 look can have its own accent and the others keep
+    # the brand's. Colors set for 1 reel still win.
+    _lc = (brand.get("look_colors") or {}).get(name) if isinstance(brand.get("look_colors"), dict) else None
+    if isinstance(_lc, dict):
+        _own = {
+            k: v
+            for k, v in _lc.items()
+            if k in ("main", "pop", "light") and isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v)
+        }
+        brand = {**brand, "colors": {**(brand.get("colors") or {}), **_own, **mine}}
     colors = brand.get("colors", {})
     out = merge(brand, _tokens(theme.get("brand", {}), colors))
     out = merge(out, _tokens(brand.get("theme_overrides", {}), colors))
