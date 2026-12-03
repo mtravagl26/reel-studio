@@ -64,6 +64,20 @@ Not sure which skill does what? See [skills/README.md](skills/README.md). The sh
 
 Steps 2 to 4 use Terminal and a little coding. You only paste things, and you don't need to understand them. Most of the time is waiting while things download.
 
+### Why we're installing these
+
+Unmess Reels edits right on your Mac, so your Mac needs a few free tools first. Here's what each one does for your reel:
+
+- **Homebrew**: a free helper that installs the other tools for you, so you paste one line instead of hunting for downloads.
+- **ffmpeg**: the free video engine. It cuts, joins and exports your reel.
+- **node**: runs the part that adds your captions and on-screen text and puts the finished reel together.
+- **git**: downloads Unmess Reels in step 5, and its updates later.
+- **yt-dlp**: saves a reel from a link when you want Claude to study a style you love (your own reels, or ones you have permission to use).
+
+**All free, installed once, and they stay on your Mac.** They do their work on your computer, not online.
+
+### Steps
+
 **1. Open Claude Code.** Download the Claude app from [claude.com/download](https://claude.com/download), sign in, and click the **</>** icon at the top. That's the Code tab.
 
 ![the code tab in the claude app](docs/images/claude-code-tab.png)
@@ -78,18 +92,24 @@ Steps 2 to 4 use Terminal and a little coding. You only paste things, and you do
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-When it says `Password:`, type your Mac password and press return.
+When it says `Password:`, **type your Mac password** and press return.
 
 > [!WARNING]
 > **You won't see any letters or dots as you type your password.** That's normal. Type it anyway and press return.
 
 ![terminal asking for your password](docs/images/terminal-password.png)
 
-It lists what it will install and asks you to `Press RETURN/ENTER to continue`. That's its yes or no question: **press return** for yes. Any other key cancels it.
+It lists what it will install and asks you to `Press RETURN/ENTER to continue`. That's its yes or no question.
 
-Wait about 5 to 15 minutes while lines scroll by. If a Mac window asks to install the **command line developer tools**, click **Install**. When that's done, go back to Terminal and press return.
+> [!IMPORTANT]
+> **Key moment: press return for yes.** Any other key cancels it.
 
-It's done when you see `Installation successful!` and the `%` prompt is back at the bottom. Scroll up to **Next steps**, copy the two or three lines under it from *your* Terminal, paste them at the prompt and press return.
+**Wait about 5 to 15 minutes** while lines scroll by. If a Mac window asks to install the **command line developer tools**, click **Install**. When that's done, go back to Terminal and press return.
+
+> [!TIP]
+> **Done when** you see `Installation successful!` and the `%` prompt is back at the bottom.
+
+Then scroll up to **Next steps**, copy the two or three lines under it from *your* Terminal, paste them at the prompt and press return.
 
 ![the next steps lines to copy](docs/images/terminal-next-steps.png)
 
@@ -99,7 +119,12 @@ It's done when you see `Installation successful!` and the `%` prompt is back at 
 brew install ffmpeg node git yt-dlp
 ```
 
-Wait about 5 to 15 minutes. It's done when the `%` prompt comes back at the bottom and you can type again. Then you can close Terminal.
+**Wait about 5 to 15 minutes.**
+
+> [!TIP]
+> **Done when** the `%` prompt comes back at the bottom and you can type again.
+
+Then you can **close Terminal**.
 
 **5. Install Unmess Reels.** Back in the Claude app, on the Code tab, paste:
 
