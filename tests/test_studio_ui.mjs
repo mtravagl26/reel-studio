@@ -369,8 +369,8 @@ try {
   { const rp = join(reel, "review_db", "reel", "current.json"), RR = JSON.parse(readFileSync(rp, "utf8")), dd = JSON.parse(file());
     const tg = RR.board.find((x) => ((dd.board || {})[x.id] || {}).state !== "d" && !((dd.board || {})[x.id] || {}).files);
     if (tg) { tg.alts = [{ type: "title", name: "Big headline", text: "other / way" }, { type: "tag", name: "Small label", text: "other way" }]; writeFileSync(rp, JSON.stringify(RR));
-      await open("/studio?again=1#style"); await until(`!!document.querySelector('#scenes .scn[data-scene="${tg.id}"]')`, "the scene with alternates", 15000);   // a new address, so the page loads again and reads the reel's data again
-      await sleep(2500); await click(`#scenes .scn[data-scene="${tg.id}"]`);   // the page takes a moment to load its saved choices after the strip first shows
+      await open("/studio?again=1#style"); await until(`location.search === "?again=1" && !!document.querySelector('#scenes .scn[data-scene="${tg.id}"]')`, "the scene with alternates, on the page that was just opened", 15000);   // a new address, so the page loads again and reads the reel's data again
+      await click(`#scenes .scn[data-scene="${tg.id}"]`);   // no pause needed: the wait above checks the address, so this tap can't land on the page being left (it used to, and the selection went with that page)
       await until(`document.querySelectorAll("#gdetail [data-alt]").length === 3`, "the draft's own and 2 alternates");
       assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail [data-alt]")].map((b) => b.querySelector("b").textContent + "|" + b.getAttribute("aria-pressed"))`), ["As drafted|true", "Big headline|false", "Small label|false"]);
       await click('#gdetail [data-alt="0"]'); await waitSaved((d) => d.board[tg.id].alt === 0, "the alternate"); await until(`/^Title at/.test(document.querySelector("#gdetail h3").textContent)`, "the card is the headline now");
