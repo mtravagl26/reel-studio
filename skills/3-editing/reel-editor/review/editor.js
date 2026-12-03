@@ -468,7 +468,7 @@ function renderSettings() {
     <div class="grid3" style="margin-top:8px">${pick("hlWords", H.words, "Words")}${pick("hlText", H.text, "Highlighted word")}${pick("hlBg", hBox ? H.bg : "#FFFFFF", "Box", !hBox)}</div>
     <label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="hlOn" ${hBox ? "checked" : ""}><span class="small"><b>Put a box behind the highlighted word</b></span></label>
     <div class="grid3" style="margin-top:8px;align-items:center"><label style="display:flex;align-items:center;gap:8px;grid-column:span 2"><input type="checkbox" id="cbOn" ${cBox ? "checked" : ""}><span class="small"><b>Put a box behind all the words</b></span></label>${pick("cbColor", cBox && /^#/.test(H.box) ? H.box : "#FFFFFF", "Box behind all", !cBox)}</div>
-    <label class="f" style="margin-top:8px">Caption size <span class="small" id="csz">${H.size}</span></label><input type="range" id="cSize" min="60" max="160" step="2" value="${H.size}" style="width:100%">
+    <label class="f" style="margin-top:8px">Caption size <span class="small" id="csz">${H.size}</span></label><input type="range" id="cSize" min="36" max="160" step="2" value="${H.size}" style="width:100%">
     <p class="help" id="hlwarn" style="margin-top:8px;color:#b3261e" hidden>Some of these colors are too close to read: a word and the box behind it.</p>
     <div class="seg" style="margin-top:8px"><button class="on" data-a="hl-save" data-v="reel">Use for this reel</button><button data-a="hl-save" data-v="all">Use for every reel</button></div>
     ${hMine ? `<button class="sm" data-a="hl-reset" style="margin-top:8px">Back to my usual</button>` : ""}
