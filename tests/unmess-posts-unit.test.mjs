@@ -154,3 +154,48 @@ test("library: saved by default only for icons, stickers, logos, graphics and cu
   assert.deepEqual(r.rec.map((x) => x.file), ["shot/s.png"], "it is in recently used instead");
   assert.deepEqual(r.again, ["sticker/a.png", "shot/s.png"], "starring it saves it"); assert.deepEqual(r.recent2, [], "and takes it out of recently used");
 });
+
+// Added in review (0.60.0). Saving a brand that comes from Unmess Reels changes only the "posts" section of brand.json.
+test("brand file: saving changes only 'posts'; every other key keeps its value and place; a save with nothing new writes nothing", () => {
+  const home = fakeHome(); reelsBrand(home);
+  const f = path.join(home, "reels", "brand.json"), odd = JSON.parse(fs.readFileSync(f, "utf8"));
+  // a hand-edited file: its own key order, an unknown key, tabs, numbers written the long way
+  const raw = "{\n\t\"zeta\": [1, 2.50, {\"deep\": null}],\n\t\"name\": \"Sam Rivera\",   \"speed\": 1.10,\n\t\"colors\": " + JSON.stringify(odd.colors) + ",\n\t\"fonts\": " + JSON.stringify(odd.fonts) + ",\n\t\"pacing\": \"natural\",\n\t\"outlines\": {\"titles\": true},\n\t\"look_colors\": {\"lamplight\": {\"pop\": \"#F2A541\"}}\n}";
+  fs.writeFileSync(f, raw); const before = JSON.parse(raw);
+  const save = (set) => inChild(home, `const B=require("./brand.js");const b=B.load().brand;${set}B.saveBrand(B.load().slug,b);console.log("{}")`);
+  const check = (why) => { const after = JSON.parse(fs.readFileSync(f, "utf8")), rest = { ...after }; delete rest.posts; assert.deepEqual(rest, before, why + ": every other key reads the same"); assert.deepEqual(Object.keys(after), [...Object.keys(before), "posts"], why + ": same order, with 'posts' last"); return after; };
+  save(`b.handle="@samrivera";`);
+  assert.equal(check("1st save").posts.handle, "@samrivera"); assert.equal(fs.readFileSync(f + ".before-posts", "utf8"), raw, "the backup is the file as it was before the 1st save");
+  const bytes = fs.readFileSync(f, "utf8"), when = fs.statSync(f).mtimeMs;
+  save(""); assert.equal(fs.readFileSync(f, "utf8"), bytes, "a save with nothing new leaves the file byte for byte"); assert.equal(fs.statSync(f).mtimeMs, when, "and does not write it at all");
+  save(`b.handle="@sam";b.colors.accent="#123456";`);
+  const last = check("later save"); assert.equal(last.posts.handle, "@sam"); assert.equal(last.posts.colors.accent, "#123456"); assert.equal(last.colors.pop, "#FF5A36", "the reel colors are not touched");
+  assert.equal(fs.readFileSync(f + ".before-posts", "utf8"), raw, "a later save does not replace the backup");
+});
+
+// Added in review (0.60.0). With a comment keyword set, the last story is the keyword ask, whatever Claude wrote.
+test("stories: the keyword ask is always the last story, and a competing closing ask is dropped", () => {
+  const A = { goal: "comments", keyword: "GUIDE", get: "", ask: "", len: "7-9" };
+  const claude = [{ type: "teaser", kicker: "New reel", headline: "Close your books weekly" }, { type: "point", kicker: "Why", headline: "Month end takes a day" }, { type: "poll", kicker: "Quick poll", headline: "Do you do this?", options: "Yes / No" }, { type: "point", kicker: "Before you go", headline: "Save this for your next content day" }];
+  let out = CD.storiesFinish(claude, A, ""); const last = out[out.length - 1];
+  assert.deepEqual([last.type, last.keyword], ["ask", "GUIDE"], "the keyword ask is last"); assert.equal(out.some((s) => /save this/i.test(s.headline)), false, "the 'save this' story is gone"); assert.equal(out.length, 4);
+  out = CD.storiesFinish([{ type: "ask", kicker: "Want it?", headline: "Save this post" }, ...claude.slice(0, 3)], A, "");
+  assert.deepEqual(out.map((s) => s.type), ["teaser", "point", "poll", "ask"], "an ask Claude put 1st moves to the end"); assert.equal(out[3].keyword, "GUIDE"); assert.doesNotMatch(out[3].headline, /save this post/i);
+  out = CD.storiesFinish([...claude.slice(0, 3), ...claude.slice(0, 3), ...claude.slice(0, 3)], A, ""); assert.equal(out.length, 6, "6 at most"); assert.equal(out[5].keyword, "GUIDE");
+  const saves = CD.storiesFinish([...claude.slice(0, 3), { type: "ask", kicker: "One thing", headline: "Save this for *later*" }], { goal: "saves", ask: "Save the post", len: "7-9" }, "");
+  assert.equal(saves[3].headline, "Save this for *later*", "with no keyword, Claude's wording for the ask is kept");
+});
+
+// Added in review (0.60.0). Two draft-quality fixes: a body that repeats the headline, and stickers that fit the slide.
+test("draft: a body that opens with the headline loses that line; a sticker named for a word on the slide goes first", () => {
+  assert.equal(CD.dropRepeat({ type: "point", headline: "**Reconcile** every Friday", body: "Reconcile every Friday. Match the bank feed." }).body, "Match the bank feed.");
+  assert.equal(CD.dropRepeat({ type: "point", headline: "Reconcile every Friday", body: "Reconcile every Friday!" }).body, "");
+  assert.equal(CD.dropRepeat({ type: "point", headline: "Reconcile every Friday", body: "Match the bank feed. Then flag anything odd." }).body, "Match the bank feed. Then flag anything odd.", "a different opening is kept");
+  assert.equal(CD.dropRepeat({ type: "point", headline: "Friday", body: "Friday is when the bank feed settles." }).body, "Friday is when the bank feed settles.", "a sentence that only starts with the headline is kept");
+  const sl = CD.enforceAsk([{ type: "cover", headline: "Books" }, { type: "point", headline: "File every receipt", body: "File every receipt. The day it arrives." }], { goal: "saves", ask: "Save the post", len: "7-9" });
+  assert.equal(sl[1].body, "The day it arrives.", "the clean-up runs on every draft");
+  const brand = JSON.parse(fs.readFileSync(path.join(app, "sample-brands", "harbor-co", "brand.json"), "utf8")), library = JSON.parse(fs.readFileSync(path.join(app, "sample-brands", "harbor-co", "library.json"), "utf8"));
+  const first = (slide, i) => (CS.render(slide, { brand, library, index: i, total: 6, assetBase: "/brands/harbor-co" }).match(/class="st" src="[^"]*\/assets\/([^"]+)"/) || [])[1];
+  for (let i = 1; i < 5; i++) assert.equal(first({ type: "point", headline: "Find your compass", body: "Pick 1 number to steer by." }, i), "sticker/compass.svg", `slide ${i + 1}: the compass sticker goes with the compass slide`);
+  assert.ok(first({ type: "point", headline: "Close the books", body: "Every Friday." }, 1), "a slide that names no sticker still gets one in turn");
+});

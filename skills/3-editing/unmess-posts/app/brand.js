@@ -89,6 +89,9 @@ function saveLinked(b) {
   ["headingFile", "bodyFile"].forEach(k => { if (bf[k] && !/^fonts\//.test(bf[k])) df[k] = bf[k]; });
   if (Object.keys(df).length) px.fonts = df; else delete px.fonts;
   delete px.from; delete px.reelsFile; delete px.cta;
+  // Only the "posts" section ever changes: every other key keeps its value and its place. A save that leaves "posts" as it
+  // was (or would add an empty one) writes nothing, so the file is not touched at all.
+  if (JSON.stringify(px) === JSON.stringify(r.json.posts || {})) return true;
   const keep = r.file.replace(/\.json$/, ".json.before-posts"); if (!fs.existsSync(keep)) fs.copyFileSync(r.file, keep);
   const next = Object.assign({}, r.json, { posts: px });
   const tmp = r.file + ".tmp-" + process.pid; fs.writeFileSync(tmp, JSON.stringify(next, null, 2) + "\n"); fs.renameSync(tmp, r.file);

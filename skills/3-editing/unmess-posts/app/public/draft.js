@@ -98,7 +98,17 @@ Answer with JSON only, no other text:
     });
     out.push(askSlide(A)); return out;
   }
+  // A draft sometimes opens the body with the headline again. Drop that 1st sentence when it says the same words.
+  function dropRepeat(s) {
+    if (!s || !s.headline || !s.body) return s;
+    const C = CS(), norm = t => C.plain(t).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(), h = norm(s.headline), se = C.sentences(s.body);
+    const first = norm(se[0] || s.body); if (!h || !first) return s;
+    const same = first === h || ((first.includes(h) || h.includes(first)) && Math.min(first.length, h.length) / Math.max(first.length, h.length) >= 0.8);
+    if (!same) return s;
+    return Object.assign({}, s, { body: se.length > 1 ? se.slice(1).join(" ") : "" });
+  }
   function enforceAsk(sl, A) {
+    sl = (sl || []).map(dropRepeat);
     const asks = sl.filter(s => s.type === "cta" || s.type === "keyword"); const last = asks[asks.length - 1];
     sl = sl.filter(s => !(s.type === "cta" || s.type === "keyword"));
     const mine = askSlide(A); if (last && last.type === mine.type) { mine.headline = last.headline || mine.headline; if (mine.type === "keyword" && last.body && !A.get) mine.body = last.body; }
@@ -125,8 +135,15 @@ Answer with JSON only, no other text:
   }
   function storiesFinish(list, A, coverPic) {
     list = list.slice(0, 6); const t = list.find(s => s.type === "teaser"); if (t && !t.image && coverPic) t.image = coverPic;
-    const k = list.findIndex(s => s.type === "ask"), mine = askStory(A);
-    if (k >= 0) { const ai = list[k]; list[k] = Object.assign(mine, A.goal === "comments" ? {} : { headline: ai.headline || mine.headline }, ai.kicker ? { kicker: ai.kicker } : {}); } else list.push(mine);
+    // The ask picked in the questions is always the last story, and the only ask. Claude's own ask story gives its wording
+    // (not for a comment keyword, which is used exactly), and a closing story that asks for something else ("save this
+    // for later" when the ask is a keyword) is dropped so it can't take the last place.
+    const asks = list.filter(s => s.type === "ask"), ai = asks[asks.length - 1], mine = askStory(A);
+    list = list.filter(s => s.type !== "ask");
+    const asksToo = s => s.type !== "teaser" && s.type !== "poll" && ASK.test(CS().plain([s.headline, s.body].join(" ")));
+    while (list.length > 1 && asksToo(list[list.length - 1])) list.pop();
+    if (ai) Object.assign(mine, A.goal === "comments" ? {} : { headline: ai.headline || mine.headline }, ai.kicker ? { kicker: ai.kicker } : {});
+    list = list.slice(0, 5); list.push(mine);
     return list;
   }
 
@@ -165,5 +182,5 @@ Answer with JSON only, no other text:
     return out;
   }
 
-  g.CD = { TYPES, LAYOUTS, paras, words12, make, askSlide, defaultAsk, carouselPrompt, reelRule, addStories, addSingle, prompt, answerJson, parseSlides, parseStories, parseSingle, localSlides, enforceAsk, askStory, storiesLocal, storiesFinish, singleFinish, singleLocal, singleText, lintSingle };
+  g.CD = { TYPES, LAYOUTS, paras, words12, make, askSlide, defaultAsk, carouselPrompt, reelRule, addStories, addSingle, prompt, answerJson, parseSlides, parseStories, parseSingle, localSlides, enforceAsk, dropRepeat, askStory, storiesLocal, storiesFinish, singleFinish, singleLocal, singleText, lintSingle };
 })(typeof window !== "undefined" ? window : globalThis);

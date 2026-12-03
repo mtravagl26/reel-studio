@@ -18,6 +18,8 @@
     const lib = (ctx.library || []).filter(a => a.kind === "sticker" || a.kind === "photo");
     let n = ctx.brand.stickersPerSlide == null ? 2 : +ctx.brand.stickersPerSlide; if (ctx.hasImage) n = Math.min(n, 1);
     if (!lib.length || !n) return "";
+    const said = new Set(String(ctx.text || "").toLowerCase().match(/[a-z]{3,}/g) || []);
+    const fit = said.size ? lib.filter(a => ([a.name].concat(a.tags || []).join(" ").toLowerCase().match(/[a-z]{3,}/g) || []).some(w => said.has(w) || said.has(w + "s"))) : [];
     const slots = {
       cover: [{ x: 630, y: 840, w: 300 }, { x: 110, y: 960, w: 230 }, { x: 790, y: 470, w: 170 }],
       point: [{ x: 790, y: 105, w: 150 }, { x: 690, y: 930, w: 260 }, { x: 150, y: 960, w: 170 }],
@@ -33,7 +35,8 @@
       if (flow && s.y > 300) { if (s.y < flow.end + 30) s.y = flow.end + 30; }
       s.w = Math.min(s.w, 1210 - s.y);
       if (s.w < 110) return "";
-      const a = lib[(i * 3 + k * 2) % lib.length];
+      // A sticker whose name or tags match a word on the slide goes first; the rest take turns as before.
+      const a = k < fit.length ? fit[k] : lib[(i * 3 + k * 2) % lib.length];
       const rot = ROT[(i + k) % ROT.length], ol = a.outline ? "drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) " : "";
       return `<img class="st" src="${ctx.assetBase}/assets/${a.file}" style="position:absolute;left:${s.x}px;top:${s.y}px;width:${s.w}px;--rot:${rot}deg;transform:rotate(var(--rot));z-index:6;filter:${ol}drop-shadow(5px 6px 0 rgba(0,0,0,.14));${ctx.as ? ctx.as("stickers", 1.1 + .25 * k) : ""}">`;
     }).join("");
@@ -218,7 +221,7 @@ function hsize(t) { const l = String(t || "").replace(/\*/g, "").length; return 
     const ic = !img && (type === "point" || type === "cta") ? (slide.iconSvg || (slide.icon && g.CI ? g.CI.svg(slide.icon) : "")) : "";
     if (ic) inner += `<div class="ic" style="position:absolute;right:80px;top:${type === "cta" ? 120 : 110}px;width:170px;height:170px;color:${dark || accentBg ? c.soft : c.accent};z-index:6;${as("stickers", .9)}">${ic.replace("<svg ", '<svg style="width:100%;height:100%" ')}</div>`;
     const foot = `<div class="foot" style="left:80px">${esc((b.handle || "").toUpperCase())}</div><div class="foot" style="right:80px">${i} / ${total}</div>`;
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><div class="s"><div class="c" data-lim="1225">${stickers(Object.assign({}, ctx, { as, hasImage: !!img, hasIcon: !!ic }), type, i, flow)}${inner}${foot}</div></div><script>${FIT}</script></body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><div class="s"><div class="c" data-lim="1225">${stickers(Object.assign({}, ctx, { as, hasImage: !!img, hasIcon: !!ic, text: slideText(slide) }), type, i, flow)}${inner}${foot}</div></div><script>${FIT}</script></body></html>`;
   }
   g.CS = { render, md, esc, lint, lintScript, words, plain, sentences };
 })(typeof window !== "undefined" ? window : globalThis);
