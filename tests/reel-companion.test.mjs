@@ -35,7 +35,7 @@ test("companion: UNMESS_POSTS_URL sets the address, http://localhost:4310 when u
 });
 
 test("companion: the carousel link carries the reel folder as an absolute, encoded path", () => {
-  const dir = "/Users/someone/Movies/My Reels/r1 & more?#";
+  const dir = "/home/someone/Movies/My Reels/r1 & more?#";
   assert.equal(carouselLink("http://localhost:4310", dir), "http://localhost:4310/?reel=" + encodeURIComponent(dir));
   assert.equal(new URL(carouselLink("http://localhost:4310", dir)).searchParams.get("reel"), dir, "Unmess Posts reads back the exact path");
   assert.equal(new URL(carouselLink("http://localhost:4310", "relative/r2")).searchParams.get("reel"), path.resolve("relative/r2"));
