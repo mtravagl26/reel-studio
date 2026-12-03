@@ -495,3 +495,11 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   pictures" scene they arrange, time and size on the page, where it used to wait for Claude. A tap on a graphic on the
   video selects it (review/studio.js, review/studio.html, review/editor.js, scripts/review_sync.py,
   references/editor-page.md; tests/test_studio_ui.mjs).
+- The Build box as 2 choices, a zoom slider, Play on from here, and clearer picture timing (0.61.2), added by By Mel
+  Ross. When changes need Claude, the Build box shows 2 choices side by side, each with its own button: Copy "build
+  preview" (the filled one) and Build without them, with the list of changes folded under "See the changes". The
+  timeline's zoom is a slider from the whole reel to 6x, in place of the Whole reel / Closer / Closest buttons. The
+  Scenes tab has a "Play on from here" button for the rest of the reel, since the play button there plays the selected
+  scene. The several-pictures card names its 3rd step "Timing" and lists the word each picture pops in on
+  (review/studio.js, review/studio.html, references/editor-page.md; tests/test_studio_ui.mjs). The Unmess Posts
+  end-to-end test waits for the brand note (tests/unmess-posts-e2e.test.mjs).

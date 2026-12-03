@@ -175,6 +175,11 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
 @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }
 #musicbox select, #musicbox input[type=number] { min-height: 44px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; padding: 0 10px; } #musicbox select { width: 100%; } #musicbox .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 /* ---- Wrap up ---- */
+.b.ink { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.needs .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
+.needs .choice { border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--card, #fff); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; } .needs .choice p { margin: 0; font-size: 14px; } .needs .choice .b { margin-top: auto; align-self: flex-start; }
+.needs details { margin-top: 10px; font-size: 14px; } .needs summary { cursor: pointer; }
+#tlzoom label { display: inline-flex; align-items: center; gap: 8px; } #tlzoom input[type=range] { width: 160px; } #tlzout { margin-left: 8px; }
 .needs { border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); padding: 12px 14px; margin: 12px 0; font-size: 15px; } .needs ul { margin: 6px 0 6px 18px; padding: 0; } .needs p { margin: 6px 0 0; }
 #wrapnote { display: block; width: 100%; min-height: 88px; margin-top: 6px; padding: 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
 /* ---- own pictures and GIPHY ---- */
@@ -348,6 +353,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
     <div id="player"><video id="v" playsinline preload="metadata"></video><iframe id="live" title="Live preview of your reel" tabindex="-1" aria-hidden="true" style="display:none"></iframe><div id="ov"></div><div id="gsel" hidden></div><i id="gguide" hidden></i></div>
     <div>
       <div class="bar"><button id="playbtn" type="button" aria-label="Play">▶</button><input id="scrub" type="range" min="0" max="1" step="0.1" value="0" aria-label="Where you are in the reel"><span id="clock">0:00 / 0:00</span></div>
+      <p><button class="b sm" id="playon" type="button" hidden>Play on from here</button></p>
       <p id="pnote"></p>
       <button class="b" id="quickbtn" type="button" hidden>Show real graphics (about a minute)</button>
     </div>
