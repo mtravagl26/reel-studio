@@ -316,10 +316,11 @@ function setSfxVolume(body) {
   writeJSON(P.edit, edit);
 }
 // Added by By Mel Ross (0.26.0): where captions sit. "captions-high" (above the head, text graphics in the lower third) or
-// "captions-low". For this reel (edit.json "layout") or every reel (brand.json "layout").
+// "captions-low". For this reel (edit.json "layout") or every reel (brand.json "layout"). 0.61.0: "split" is the Split screen
+// style (scripts/split_style.py), for this reel only: it changes the whole reel, not just where captions sit.
 function setLayout(body) {
   requireIdle();
-  const v = body.layout === "captions-high" ? "captions-high" : "captions-low", scope = body.scope === "all" ? "all" : "reel";
+  const v = ["captions-high", "split"].includes(body.layout) ? body.layout : "captions-low", scope = body.scope === "all" && v !== "split" ? "all" : "reel";
   snapshot("caption spot", null, true);
   const edit = readJSON(P.edit, {}), brand = brandJSON();
   if (scope === "all") { brand.layout = v; delete edit.layout; writeJSON(P.brand, brand); }

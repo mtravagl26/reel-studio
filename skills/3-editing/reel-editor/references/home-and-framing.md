@@ -13,7 +13,7 @@ Give them that link when they say "open Unmess Reels", when they are new, or whe
 ## What the page does
 
 1. **Check your clip.** They drop a video in. It is saved to `~/reels/inbox/` and checked by `scripts/framing_check.py`. The page shows a frame with Instagram's covered areas shaded, a line for where the top of the head should stay below, and 7 checks.
-2. **What kind of reel?** The formats in `assets/formats.json` with `"status": "ready"`. A format that is not built is not shown. Today: Talking head, as **Simple** or **With graphics**.
+2. **What kind of reel?** The formats in `assets/formats.json` with `"status": "ready"`. A format that is not built is not shown. Today: Talking head, as **Simple**, **With graphics** or **Split screen** (0.61.0).
 3. **Hand it to Claude.** One line to copy, naming the saved clip and the kind of reel.
 
 ## When they paste the request
@@ -23,7 +23,8 @@ Give them that link when they say "open Unmess Reels", when they are new, or whe
 - The clip is already on disk at that path. Make the reel folder and edit as usual (SKILL.md, "The edit, in order").
 - **Simple:** treat graphics as `minimal` for this reel: the hook title, captions, and at most 2 or 3 cards. Don't send them to the looks page.
 - **With graphics:** treat graphics as `busy` for this reel, and give them the looks page link (`/styles`) along with the review link.
-- Either way: review link first, wait for their yes, style card before the first render.
+- **Split screen (0.61.0):** set `"layout": "split"` in the reel's `edit.json` and plan one top-half graphic per idea, so the top half is never empty: their own pictures, screenshots and screen recordings first (`panel` cards), then titles with 1 highlighted word, numbers, lists and labelled boxes from the built cards and the Style Menu. They stay in the bottom half all reel, cropped to face and shoulders; captions become 2-3 word labels in their pop colour on the seam. Read "Split screen style" in SKILL.md before planning. Run `framing_check.py <clip> --split` and, if the split-screen line isn't `pass`, say why in one line before they commit to this style.
+- Every style: review link first, wait for their yes, style card before the first render.
 
 ## The 7 checks
 
@@ -38,6 +39,8 @@ Give them that link when they say "open Unmess Reels", when they are new, or whe
 | Space above your head | head starts in the top 14% of the frame | head starts in the top 22% |
 | Safe zones | the face reaches Instagram's caption, buttons or header | never |
 | Not cut off | head touches an edge, or fills most of the width | far away, or off to one side |
+
+**Split screen crop (0.61.0).** Not one of the 7 rows: the JSON result's `"split"` field, printed with `--split`, and shown on the home page only when Split screen is picked. It says whether the clip crops into a face-and-shoulders bottom half: retake when the face would fill the whole half, the chin would be cut off or the head touches an edge; a note when they're far away or off to one side. Skipped (never passed) when the head can't be found.
 
 **Run it yourself on every new clip, before transcribing,** even when they did not use the page. If the verdict is retake, say why in one line and ask whether to edit anyway or wait for a new take. Their call: a retake verdict never blocks an edit they ask for.
 

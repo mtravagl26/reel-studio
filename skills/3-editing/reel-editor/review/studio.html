@@ -94,6 +94,10 @@ button { font: inherit; cursor: pointer; }
 #live { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
 #quickbtn { margin-top: 8px; width: 100%; font-size: 14px; } #pnote.bad { color: var(--bad, #a33a22); }
 #ov { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* 0.61.0: the Split screen style in the rough preview: the face moved into the bottom half, a plain panel over the top */
+#player.splitv #v { transform: translateY(40%); }
+#splitpanel { position: absolute; left: 0; right: 0; top: 0; height: 50%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12%; font: 600 12px/1.3 inherit; opacity: .96; border-bottom: 3px solid rgba(0,0,0,.15); }
+.capov.seam { text-shadow: none; font-weight: 700; } .capov.seam span { display: inline-block; padding: .2em .55em .24em; border-radius: .28em; white-space: nowrap; }
 .gbox.pic.full { background-size: cover; background-color: #000; border: 0; border-radius: 0; }
 .gbox.pic { border-color: transparent; background-color: transparent; background-size: contain; background-repeat: no-repeat; background-position: center; }
 .gbox { position: absolute; border: 2px dashed rgba(255,255,255,.9); background: rgba(185,200,165,.38); border-radius: var(--r); display: flex; align-items: flex-start; justify-content: center; font: 700 11px/1.2 inherit; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); padding: 4px; background-size: cover; background-position: top center; }

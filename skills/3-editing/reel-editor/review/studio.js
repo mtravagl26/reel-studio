@@ -222,8 +222,20 @@
   const capMode = () => S.capmode || lookCaps().mode || "phrase";
   function capTop(cap) {
     const z = (R.style && R.style.zones) || { top: 290, middle: 900, bottom: R.style.capY || 1250 };
+    const lay = S.layout || R.style.layout || "captions-low";
+    if (lay === "split") return z.seam || 923;   // 0.61.0: on the seam of the split screen
     if (cap && z[cap.pos] != null) return z[cap.pos];
-    return (S.layout || R.style.layout || "captions-low") === "captions-high" ? z.top : z.bottom;
+    return lay === "captions-high" ? z.top : z.bottom;
+  }
+  // 0.61.0: the Split screen style. The rough preview moves the clip down so the face sits in the bottom half, and lays a
+  // plain panel over the top half; the live and built previews draw the real one.
+  const splitOn = () => (S.layout || (R && R.style && R.style.layout) || "captions-low") === "split";
+  function splitView() {
+    const pl = $("#player"); if (!pl) return;
+    const on = kind === "rough" && splitOn(); pl.classList.toggle("splitv", on);
+    let pn = $("#splitpanel"); if (!on) { if (pn) pn.remove(); return; }
+    if (!pn) { pn = document.createElement("div"); pn.id = "splitpanel"; pn.textContent = "Top half: the graphic, picture or recording for each idea"; pl.insertBefore(pn, $("#live")); }
+    const col = { ...(R.colors || {}), ...(S.colors || {}) }; pn.style.background = col.light || "#F4F1E8"; pn.style.color = col.main || "#141414";
   }
   function shown(cap, t) {   // the caption as the chosen highlight mode shows it at time t
     const m = capMode(), ws = cap.words, at = (l) => { let k = 0; for (let j = 0; j < l.length; j++) if (l[j].t <= t + 0.001) k = j; return k; };
@@ -233,6 +245,12 @@
   }
   function capEl(cap, plain) {
     const st = R.style, W = $("#player").clientWidth, one = cap.words.length === 1, hl = hlNow();
+    if (splitOn()) {   // 0.61.0: a small label of 2 or 3 words in the pop colour, as the build draws it
+      const col = { ...(R.colors || {}), ...(S.colors || {}) }, e = document.createElement("div"), b = document.createElement("span"); e.className = "capov seam";
+      const ws = cap.words.slice(0, 3).map((w) => w.text.replace(/[.,!?;:]+$/, "")); b.textContent = st.case === "lower" ? ws.join(" ").toLowerCase() : ws.join(" ");
+      Object.assign(e.style, { top: capTop(cap) / 19.2 + "%", fontSize: (50 / 1080) * W + "px" }); Object.assign(b.style, { background: col.pop || "#C9663D", color: col.main || "#141414" });
+      e.append(b); return e;
+    }
     const el = document.createElement("div"); el.className = "capov" + (st.editorial && !one ? " ed" : "");
     Object.assign(el.style, { top: capTop(cap) / 19.2 + "%", fontFamily: "rb, inherit", fontWeight: "600", fontSize: ((hl.size || st.capSize) / 1080) * W * (one ? 1.35 : 1) + "px", color: hl.words || st.cap });
     for (const w of cap.words) {
@@ -253,7 +271,7 @@
   function pendingOv(c) { const key = GFX.filter((g) => g.pending && !g.gone && g.state !== "d" && c >= g.start && c < g.end).map((g) => g.id + ":" + g.place.join(",") + g.imgUrl).join("|"); if (key === ovKey) return; ovKey = key; overlay(c); }
   function refreshOv() { if (!R || !P) return; if (kind === "rough") { if (mode === "paused") overlay(pos); } else { ovKey = null; pendingOv(pos); } }
   function overlay(c) {
-    ov.textContent = "";
+    ov.textContent = ""; splitView();
     if (!R || mode === "line" || c == null) return;
     // 0.51.0: a picture or GIF the person just picked plays in the preview right away, over a built or live preview too,
     // since the build hasn't drawn it yet. The dashed boxes for everything else are for the rough preview only.
@@ -442,7 +460,7 @@
     }
     $("#capmodenote").textContent = (CAPMODES.find((m) => m[0] === cur) || CAPMODES[0])[2];
     const lay = $("#caplay"); lay.textContent = "";
-    for (const [id, name] of [["captions-low", "Low, under my face"], ["captions-high", "High, above my head"]]) {
+    for (const [id, name] of [["captions-low", "Low, under my face"], ["captions-high", "High, above my head"], ["split", "Split screen: me in the bottom half"]]) {   // 0.61.0: the Split screen style
       const b = el("button", { type: "button", textContent: name }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(id === layoutNow())); b.dataset.lay = id;
       b.addEventListener("click", () => mutate(() => { S.layout = id === ((R.style && R.style.layout) || "captions-low") ? null : id; })); lay.append(b);
     }

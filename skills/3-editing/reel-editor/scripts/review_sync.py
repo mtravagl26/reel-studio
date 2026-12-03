@@ -333,6 +333,8 @@ def export(reel, proposal, out):
                 "top": brand["captions"].get("y_high", 290),
                 "middle": 900,
                 "bottom": brand["captions"].get("y", 1250),
+                # 0.61.0: the Split screen style's captions, on the seam between the halves (split_style.py)
+                "seam": 923,
             },
         },
         "grade": brand.get("grade"),
@@ -635,7 +637,8 @@ def do_import(reel, review):
         if _col:
             out["colors"] = _col
     # 0.26.0: captions above the head or at the bottom
-    if d.get("layout") in ("captions-high", "captions-low"):
+    # 0.61.0: "split" is the Split screen style
+    if d.get("layout") in ("captions-high", "captions-low", "split"):
         out["layout"] = d["layout"]
     # 0.23.0: caption colors picked on the review page
     if isinstance(d.get("highlight"), dict):
