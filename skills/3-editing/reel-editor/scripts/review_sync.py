@@ -7,6 +7,8 @@ The cut timeline is computed by review/core.js (run with node), the same file th
 proposal.json (Claude writes this per reel):
   {"title", "proposedCut": [[srcStart, srcEnd], ...] (kept lines), "accentWords": ["claude", ...],
    "cards": [{"id","type","kind","what","anchor":"word","after":srcSec,"end_anchor"?,"place":[x,y,w,h], "sfx":{"name","db"}, ...build_reel fields}]}
+   A card may carry "alts": up to 3 other ways to show the same line, each {"type", "name"?, ...build_reel fields}.
+   The Edit page offers them as "Try another"; the pick swaps in at the same words and builds with no further help.
 """
 
 import json, os, re, shutil, subprocess, sys
@@ -265,6 +267,19 @@ def export(reel, proposal, out):
         # listed even when sounds are off, so the page can show what switching them on gives
         if "sfx" not in g and g.get("type") in ENTRANCE_SFX:
             g["sfx"] = {"name": ENTRANCE_SFX[g["type"]][0], "db": ENTRANCE_SFX[g["type"]][1]}
+        # Added by By Mel Ross (0.57.0): "alts", up to 3 other ways to show this line, for the Edit page's "Try another".
+        # Each needs a "type"; anything that would move it (its own id, anchor or words) is dropped, so an alternate
+        # always sits where the graphic it replaces sits.
+        if "alts" in g:
+            alts = [
+                {k: v for k, v in a.items() if k not in ("id", "anchor", "after", "end_anchor", "w0", "w1", "alts")}
+                for a in (g["alts"] if isinstance(g["alts"], list) else [])
+                if isinstance(a, dict) and isinstance(a.get("type"), str) and a["type"]
+            ][:3]
+            if alts:
+                g["alts"] = alts
+            else:
+                del g["alts"]
         g["w0"] = hits[0]
         if c.get("end_anchor"):
             e = [i for i, w in enumerate(words) if norm(w["text"]) == norm(c["end_anchor"]) and i >= hits[0]]
@@ -491,6 +506,9 @@ def do_import(reel, review):
                 "placed",
                 "guessed",
                 "mine",
+                "alts",  # 0.57.0: the alternates stay in the draft (proposal.json), not on the built card
+                "alt",
+                "name",
                 "group",  # 0.53.0: several pictures on 1 scene: which scene, which picture, how many, and how arranged
                 "gk",
                 "gn",

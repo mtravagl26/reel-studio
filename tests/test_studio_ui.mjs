@@ -365,6 +365,17 @@ try {
   await click('#gdetail [data-mv="0>1"]'); await waitSaved((d) => d.wanted.find((w) => w.id === "wwide").files[0] === "popups/b.png", "the new order");
   await click('#gdetail [data-rm="2"]'); await waitSaved((d) => d.wanted.find((w) => w.id === "wwide").files.length === 2, "1 picture removed");
   await until(`document.querySelectorAll("#gdetail [data-arr]").length === 4`, "the arrangements that fit 2 pictures");
+  // 0.57.0: "Try another": a graphic's alternates as tiles; a tap swaps one in
+  { const rp = join(reel, "review_db", "reel", "current.json"), RR = JSON.parse(readFileSync(rp, "utf8")), dd = JSON.parse(file());
+    const tg = RR.board.find((x) => ((dd.board || {})[x.id] || {}).state !== "d" && !((dd.board || {})[x.id] || {}).files);
+    if (tg) { tg.alts = [{ type: "title", name: "Big headline", text: "other / way" }, { type: "tag", name: "Small label", text: "other way" }]; writeFileSync(rp, JSON.stringify(RR));
+      await open("/studio?again=1#style"); await until(`!!document.querySelector('#scenes .scn[data-scene="${tg.id}"]')`, "the scene with alternates", 15000);   // a new address, so the page loads again and reads the reel's data again
+      await sleep(2500); await click(`#scenes .scn[data-scene="${tg.id}"]`);   // the page takes a moment to load its saved choices after the strip first shows
+      await until(`document.querySelectorAll("#gdetail [data-alt]").length === 3`, "the draft's own and 2 alternates");
+      assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail [data-alt]")].map((b) => b.querySelector("b").textContent + "|" + b.getAttribute("aria-pressed"))`), ["As drafted|true", "Big headline|false", "Small label|false"]);
+      await click('#gdetail [data-alt="0"]'); await waitSaved((d) => d.board[tg.id].alt === 0, "the alternate"); await until(`/^Title at/.test(document.querySelector("#gdetail h3").textContent)`, "the card is the headline now");
+      assert.equal(await js(`document.querySelector('#gdetail [data-alt="0"]').getAttribute("aria-pressed")`), "true");
+      await click('#gdetail [data-alt="-1"]'); await waitSaved((d) => !("alt" in d.board[tg.id]), "back to the draft's own"); } else assert.fail("no graphic left to try alternates on"); }
   // 0.54.0: pacing and speed for this reel, on the Cut tab
   await click('.tab[data-tab="trim"]'); await until(`document.querySelectorAll("#pace [data-pace]").length === 3 && document.querySelectorAll("#pace [data-speed]").length >= 3`, "the Pace box");
   const runs = () => js(`document.querySelector("#pace .hint").textContent.match(/runs ([0-9:]+)/)[1]`), paceWas = await js(`(document.querySelector('#pace [data-pace][aria-pressed="true"]') || { dataset: {} }).dataset.pace || ""`), spWas = await js(`document.querySelector('#pace [data-speed][aria-pressed="true"]').dataset.speed`);

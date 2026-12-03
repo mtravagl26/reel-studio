@@ -120,6 +120,19 @@
     if (arr === "column") { const gap = 20, size = Math.min(230, Math.floor((980 - gap * (n - 1)) / n)); return { x: r(60 + size / 2), y: r(240 + size / 2 + k * (size + gap)), size, rotate: 0 }; }
     return arr === "row" ? line(190, 16) : line(320, 24);
   }
+  // Added by By Mel Ross (0.57.0): "Try another". A graphic in the draft can carry up to 3 alternates ("alts"): other ways
+  // to show the same line, prepared when the draft was made. board[id].alt = 0, 1 or 2 swaps one in. The swap keeps the
+  // graphic's id and its words (so its timing, its sound switch and its place in the reel stay), and takes everything
+  // else from the alternate. An alternate of another type does not inherit the first one's sound or box.
+  function altOf(g, k) {
+    const alt = Array.isArray(g.alts) && Number.isInteger(k) ? g.alts[k] : null;
+    if (!alt || typeof alt !== "object" || typeof alt.type !== "string") return g;
+    const keep = { id: g.id, w0: g.w0, alts: g.alts, alt: k };
+    if (g.w1 != null) keep.w1 = g.w1;
+    if (alt.type === g.type && g.sfx && !("sfx" in alt)) keep.sfx = g.sfx;
+    const { id: _i, w0: _a, w1: _b, alts: _c, anchor: _d, after: _e, end_anchor: _f, ...rest } = alt;
+    return { ...keep, ...rest };
+  }
   const SELF_SHAPES = { title: "Headline", tag: "Label", note: "Note", quote: "Quote box", list: "List" };
   function selfMade(reel, d) {
     const out = [], n = (reel.words || []).length;
@@ -149,7 +162,8 @@
   // graphics anchored to source words -> cut-time windows; a card ends with its phrase unless endWord is set
   function graphics(reel, d, P) {
     const W = reel.words, firstKeptFrom = i => { for (let k = i; k < W.length; k++) if (!P.removed(k)) return k; return null; };
-    const all = reel.board.concat(selfMade(reel, d)).map(g0 => {
+    const all = reel.board.concat(selfMade(reel, d)).map(g00 => {
+      const g0 = altOf(g00, ((d.board || {})[g00.id] || {}).alt);
       const g = Array.isArray(g0.place) && g0.place.length === 4 ? g0 : { ...g0, place: guessPlace(g0), guessed: true };
       const state = ((d.board || {})[g.id] || {}).state || "k";
       const a = firstKeptFrom(g.w0);
@@ -211,6 +225,6 @@
   }
 
   const api = { plan, captions, graphics, hash };
-  api.PACES = PACES; api.speedPick = speedPick; api.ARRANGE = ARRANGE; api.arrange = arrange; api.arrFor = arrFor;
+  api.altOf = altOf; api.PACES = PACES; api.speedPick = speedPick; api.ARRANGE = ARRANGE; api.arrange = arrange; api.arrFor = arrFor;
   if (typeof module !== "undefined") module.exports = api; else root.ReelCore = api;
 })(this);

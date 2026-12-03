@@ -318,3 +318,24 @@ test("a pace and a speed picked for 1 reel change the cut, the fingerprint and e
   c.imp({}); assert.equal(read(c.reel, "edl.json").speed, read(c.reel, "review_reel.json").speed, "taking the pick back puts the draft's own speed in edl.json (0.55.0: always written, so a later change to the brand's speed can't pull the cut and the captions apart)"); assert.ok(read(c.reel, "edit.json").captions.at(-1).end > end, "and the reel is longer again");
   const server = fs.readFileSync(path.join(skill, "review", "editor-server.mjs"), "utf8"); assert.match(server, /const speedOf = \(brand, edl\) => \(Number\(edl && edl\.speed\) >= 0\.8/);
 });
+
+// Added by By Mel Ross (0.57.0): "Try another". A graphic's alternates travel from proposal.json to the page, and the
+// one picked takes its place at the same words.
+test("try another: alternates are cleaned on export, swapped in by the pick, and built as an ordinary card", { skip: skipReason }, () => {
+  const C = createRequire(import.meta.url)(path.join(skill, "review", "core.js"));
+  const g = { id: "g1", type: "note", text: "a / b", w0: 2, w1: 4, sfx: { name: "swish", db: -13 }, place: [1, 2, 3, 4], alts: [{ type: "tag", name: "Small label", text: "a b", id: "zz", w0: 9 }, { type: "note", text: "other words" }] };
+  assert.equal(C.altOf(g, null), g); assert.equal(C.altOf(g, 7), g, "a number with no alternate changes nothing");
+  assert.deepEqual(C.altOf(g, 0), { id: "g1", w0: 2, alts: g.alts, alt: 0, w1: 4, type: "tag", name: "Small label", text: "a b" }, "same id and words; no sound or box from another type");
+  assert.deepEqual(C.altOf(g, 1).sfx, { name: "swish", db: -13 }, "the same type keeps its sound");
+  const c = makeReel(), prop = read(c.reel, "proposal.json");
+  prop.cards[0].alts = [{ type: "title", name: "Big headline", text: "hello / there", id: "x9", anchor: "alpha", w0: 0 }, "junk", { text: "no type" }, { type: "note", text: "hello" }, { type: "stat", value: "1" }, { type: "tag", text: "a 4th" }];
+  write(prop, c.reel, "proposal.json");
+  const ex = py("review_sync.py", ["export", c.reel, path.join(c.reel, "proposal.json"), c.out], c.env); assert.equal(ex.status, 0, ex.stdout + ex.stderr);
+  const board = read(c.reel, "review_reel.json").board[0];
+  assert.deepEqual(board.alts, [{ type: "title", name: "Big headline", text: "hello / there" }, { type: "note", text: "hello" }, { type: "stat", value: "1" }], "3 at most, each with a type, none with an id, anchor or words of its own");
+  c.imp({}); const was = read(c.reel, "edit.json").cards.find((x) => x.id === "g1"); assert.equal(was.type, "tag");
+  c.imp({ board: { g1: { alt: 0, state: "k" } } }); const now = read(c.reel, "edit.json").cards.find((x) => x.id === "g1");
+  assert.deepEqual([now.type, now.text, now.start, "alts" in now, "name" in now, "alt" in now], ["title", "hello / there", was.start, false, false, false]);
+  c.imp({ board: { g1: { state: "k" } } }); assert.equal(read(c.reel, "edit.json").cards.find((x) => x.id === "g1").type, "tag", "As drafted puts the first one back");
+  assert.notEqual(C.hash({ board: { g1: { alt: 0 } } }), C.hash({ board: { g1: {} } }), "the pick is part of the fingerprint");
+});
