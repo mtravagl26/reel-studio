@@ -6,28 +6,30 @@ edit.json "layout": "split" turns it on (the home page's Talking head > Split sc
 
   "split": {"zoom": "auto" | 0.8-1.6,   how close the bottom half is cropped (auto: head about a third of the width)
             "face_y": 520,               where the eyes sit in the original frame, when the head can't be found
-            "header": "BY MEL ROSS",     the small words in the panel's header strip (default: brand.json "handle" or "name")
-            "bg": "#hex"}                the panel's colour (default: the brand's light colour)
+            "header": "HARBOR & CO",     the small words in the panel's header strip (default: brand.json "handle" or "name")
+            "bg": "#hex",                the panel's colour (default: the brand's light colour)
+            "bar": "#hex" | false}       the bar over the panel (default: the brand's main colour; false: none)
 
 build_reel.py does the drawing with the split-screen parts that already exist in roundup.py (the presenter's video crop and
 the picture panel); this module only decides where things go:
 
   prepare()      moves every card into the top panel (default heights, smaller titles), turns full-frame kinds into ones
                  that fit the panel, and holds each graphic until the next one starts so the panel is never empty
-  seam_chunks()  splits captions into labels of at most 3 words
+  seam_chunks()  splits captions into labels of 2 or 3 words that are whole phrases
   crop()         how the presenter's clip is cropped into the bottom half
   crop_check()   whether a clip's framing can give a usable face-and-shoulders bottom half (framing_check.py shows it)
 """
-
-import math
 
 W, H = 1080, 1920
 SEAM = 960  # the line between the top panel and the presenter
 PANEL_TOP = 270  # graphics start under Instagram's top bar (220 px) and the panel's header strip
 PANEL_BOTTOM = 900  # and stop above the seam label
+HOOK_BY = 1.0  # a first graphic that starts within this many seconds is on screen from frame 1
+BAR_H = 204  # the bar over the panel: the stretch Instagram's own buttons cover
 CAP_PX = 50  # the seam label's text size
 CAP_BOX_H = 74  # its height with the box
 
+TITLE_SCALE = 1.2  # a title with no size of its own: big enough to fill the panel's width
 # where each kind sits in the top panel when the card doesn't say ("y" set by hand always wins)
 PANEL_Y = {
     "title": 300,
@@ -109,16 +111,21 @@ def convert(c):
     }, f"{t} card at {_num(c.get('start'), 0):.1f}s drawn as a title in the top half"
 
 
+def _title_scale(c):
+    """A title with no size of its own: 1 or 2 lines are made bigger to fill the panel, 3 or more keep to its height."""
+    return TITLE_SCALE if len(str(c.get("text", "")).split("/")) <= 2 else SHRINK
+
+
 def place(c):
     """Default spot in the top panel for a card with none of its own. Changes the card in place."""
     t = c.get("type")
-    if t in PANEL_Y and "y" not in c and t != "title":
+    if t in PANEL_Y and "y" not in c and t not in ("title", "tiles"):
         c["y"] = PANEL_Y[t]
     if t == "title":
         # titles are fitted for the full frame; the panel is a third of its height. With no height of their own they are
         # centred in the panel once their size is known (build_reel.py)
         if "scale" not in c:
-            c["scale"] = 0.85
+            c["scale"] = _title_scale(c)
         if "y" not in c:
             c["_panel_center"] = True
         txt = str(c.get("text", ""))
@@ -135,15 +142,32 @@ def place(c):
         c.pop("layout", None)
         c.pop("side", None)
         c.pop("y", None)
-        c["y"] = PANEL_Y["tiles"]
+    if t == "tiles" and "y" not in c:
+        c["_panel_center"] = True  # the block is centred once its size is known (build_reel.py)
     if t == "popup" and not ("x" in c and "y" in c):
         pos = c.get("pos") or "center"
         col = 280 if "left" in pos else 800 if "right" in pos else 540
         size = _num(
             c.get("size"), 440 if str(c.get("src", "")).lower().endswith((".mp4", ".mov", ".m4v", ".webm")) else 360
         )
-        c.update(pos="custom", x=col, y=585, size=int(min(max(size, 420), 440 if col != 540 else 600)))
+        c.update(pos="custom", x=col, y=585, size=int(min(max(size, 460), 480 if col != 540 else 600)))
     return c
+
+
+def tile_grid(n, label_h, gap):
+    """(columns, tile size, top) for n tiles in the top panel: the biggest tiles that fit under the label, in as few rows
+    as that takes (a 2nd row only when it makes them clearly bigger), with the whole block centred in the panel."""
+    best = (n, 0)
+    for cols in range(n, 0, -1):
+        rows = -(-n // cols)
+        wide = (W - 140 - gap * (cols - 1)) / cols
+        tall = (PANEL_BOTTOM - PANEL_TOP - label_h - gap * (rows - 1)) / rows / 1.08
+        size = int(min(wide, tall, 330))
+        if size > best[1] * 1.15:
+            best = (cols, size)
+    cols, size = best
+    rows = -(-n // cols)
+    return cols, size, center_y(label_h + rows * int(size * 1.08) + gap * (rows - 1))
 
 
 def center_y(height):
@@ -227,7 +251,7 @@ def prepare(cards, dur, phrase_end):
                 if c.get("type") == "popup" and c.get("size"):
                     c["size"] = int(_num(c["size"], 360) * SHRINK)
                 if c.get("type") == "title" and "scale" not in c:
-                    c["scale"] = SHRINK
+                    c["scale"] = _title_scale(c)
             # then the group as a whole is centred in the panel
             ext = [_extent(c) for c in ys]
             top, bottom = min(e[0] for e in ext), max(e[1] for e in ext)
@@ -241,6 +265,12 @@ def prepare(cards, dur, phrase_end):
             c.setdefault("auto_accent", False)
     for c in out:
         place(c)
+    # the first graphic is up from the first frame, already drawn: a panel that fills in half a second late reads as empty
+    if groups and min(_num(c.get("start"), 0) for c in groups[0]) <= HOOK_BY:
+        for c in groups[0]:
+            if _num(c.get("start"), 0) <= HOOK_BY:
+                c["start"] = 0.0
+                c["_instant"] = True
     for k, g in enumerate(groups):
         a = min(_num(c.get("start"), 0) for c in g)
         ends = [
@@ -264,34 +294,120 @@ def prepare(cards, dur, phrase_end):
     return out, notes, gaps
 
 
-def seam_chunks(captions, most=3):
-    """Captions as labels of at most `most` words, split evenly (4 words = 2 + 2, 5 = 3 + 2), each starting on its first
-    word and ending where the next starts."""
-    out = []
-    for c in captions:
-        ws = c.get("words") or []
-        if len(ws) <= most:
-            out.append(c)
-            continue
-        n = math.ceil(len(ws) / most)
-        size = [len(ws) // n + (1 if j < len(ws) % n else 0) for j in range(n)]
+# Words a label must not end on, or be all by itself: they belong to what comes next ("the", "of", "that", "now search the").
+_OPEN = set(
+    "a an the this that these those my your our his her its their some any no every each "
+    "of to in on at by for with from into onto over under about after before between through without than as like "
+    "and or but so if when while because that which who whose where "
+    "is are was were am be been being do does did has have had will would can could should may might must "
+    "i you we they he she it there here "
+    "not just very really also then now once most more less all both".split()
+)
+
+
+def _bare(w):
+    return str(w.get("text", "")).strip().lower().strip(".,!?;:\"'()[]…-")
+
+
+def _stops(w):
+    """The word ends a sentence or a clause (the transcript's own punctuation)."""
+    return str(w.get("text", "")).strip()[-1:] in ".!?;:,…"
+
+
+_SOFT = set(
+    "i you we they he she it there here then now also really just very not once had has have did do does".split()
+)
+_STARTS = _OPEN | set("one so every let once first next".split())
+
+
+def _opens(w):
+    """The word starts a sentence: it has a capital and is an everyday word, not a name ("And", "So", "One"; not "I")."""
+    t = str(w.get("text", "")).strip()
+    b = _bare(w)
+    return t[:1].isupper() and b in _STARTS and b != "i" and not b.startswith("i'")
+
+
+def _label_cost(ws, last):
+    """How badly these words read as one seam label. `last`: they end the sentence, where any ending is a natural one."""
+    n, end = len(ws), ws[-1]
+    cost = {1: 6.0, 2: 0.0, 3: 0.0, 4: 5.0}[n]
+    if n == 1 and _bare(end) in _OPEN:
+        cost += 100  # "that" alone
+    if not last and not _stops(end) and _bare(end) in _OPEN:
+        # "now search the": the article belongs to the next label. "and then I" reads less broken, so it costs less
+        cost += 5 if _bare(end) in _SOFT else 12
+    if _stops(end):
+        cost -= 1.5  # ends where the speaker pauses
+    if any(_stops(w) and str(w.get("text", "")).strip()[-1:] in ".!?" for w in ws[:-1]):
+        cost += 20  # a sentence end in the middle of a label
+    if n > 1 and _bare(ws[0]) in _OPEN:
+        cost -= 0.5  # "of the team", "and it works": starts where a phrase starts
+    return cost
+
+
+def _phrases(ws):
+    """One sentence's words as labels of 2 or 3 words (1 or 4 only where nothing else reads right), each a whole phrase:
+    none ends on an article, a preposition or another word that belongs to what follows."""
+    n = len(ws)
+    best = [(0.0, 0)] + [(float("inf"), 0)] * n
+    for j in range(1, n + 1):
+        for size in (1, 2, 3, 4):
+            i = j - size
+            if i < 0 or best[i][0] == float("inf"):
+                continue
+            cost = best[i][0] + _label_cost(ws[i:j], j == n)
+            if cost < best[j][0]:
+                best[j] = (cost, i)
+    out, j = [], n
+    while j > 0:
+        i = best[j][1]
+        out.append(ws[i:j])
+        j = i
+    return out[::-1]
+
+
+def seam_chunks(captions, most=3, pause=0.45):
+    """Captions as seam labels: whole phrases of 2 or 3 words that end on a natural break. The caption lines are joined back
+    into sentences first (a line ends a sentence when its last word has a full stop, or the speaker pauses for `pause` s
+    before the next line), then each sentence is cut where it reads best. A label starts on its first word and ends where
+    the next starts."""
+    caps = [c for c in captions if c.get("words")]
+    rest = [c for c in captions if not c.get("words")]
+    runs = []
+    for c in caps:
+        prev = runs[-1][-1] if runs else None
+        last = prev["words"][-1] if prev else None
+        joined = (
+            prev is not None
+            and str(last.get("text", "")).strip()[-1:] not in ".!?"
+            and c["start"] - prev["end"] < pause
+            and prev.get("pos") == c.get("pos")
+        )
+        if joined:
+            runs[-1].append(c)
+        else:
+            runs.append([c])
+    out = list(rest)
+    for run in runs:
+        ws = [(w, c) for c in run for w in c["words"]]
+        # a transcript without full stops still shows where a sentence starts: a capital on an everyday word ("And", "So")
+        cuts = [0] + [k for k in range(1, len(ws)) if _opens(ws[k][0]) and not _stops(ws[k - 1][0])] + [len(ws)]
+        parts = [p for a_, b_ in zip(cuts, cuts[1:]) for p in _phrases([w for w, _ in ws[a_:b_]])]
         k = 0
-        parts = []
-        for s in size:
-            parts.append(ws[k : k + s])
-            k += s
         for j, part in enumerate(parts):
-            a = c["start"] if j == 0 else part[0]["t"]
-            b = parts[j + 1][0]["t"] if j + 1 < len(parts) else c["end"]
+            src = ws[k][1]
+            k += len(part)
+            a = run[0]["start"] if j == 0 else part[0]["t"]
+            b = parts[j + 1][0]["t"] if j + 1 < len(parts) else run[-1]["end"]
             out.append(
                 {
-                    **{k_: v for k_, v in c.items() if k_ not in ("words", "start", "end")},
+                    **{k_: v for k_, v in src.items() if k_ not in ("words", "start", "end")},
                     "start": a,
                     "end": max(b, a + 0.2),
                     "words": part,
                 }
             )
-    return out
+    return sorted(out, key=lambda c: c["start"])
 
 
 def crop(head, zoom="auto", face_y=520):
@@ -349,13 +465,16 @@ def crop_check(head):
     return {"state": "pass", "detail": "Your face and shoulders crop well into the bottom half."}
 
 
-def frame_html(bg, line, header, header_font, header_color, face):
+def frame_html(bg, line, header, header_font, header_color, face, bar=None):
     """The panel behind every graphic (its colour, a thin frame and a header strip) and the presenter in the bottom half.
-    `face` is roundup.face_video's html for the bottom half."""
+    `face` is roundup.face_video's html for the bottom half. `bar`: the colour of the bar over the panel. Instagram draws
+    its own buttons over the top 220 px, so no graphic can go there; the bar makes that stretch part of the design
+    instead of a blank band."""
+    top = f'<div class="sft" style="background:{bar}"></div>' if bar else ""
     hdr = f'<div class="sfh" style="{header_font};color:{header_color}">{header}</div>' if header else ""
     return (
         f'<div id="splitf" class="splitf" style="background:{bg}">'
-        f'<div class="sfr" style="border-color:{line}"></div>{hdr}'
+        f'{top}<div class="sfr" style="border-color:{line}"></div>{hdr}'
         f'<div class="sfl" style="background:{line}"></div>'
         f'<div class="spb">{face}</div></div>'
     )
@@ -377,6 +496,7 @@ def seam_label(cid, words_html, font_css, bg, color):
 CSS = f"""
 .splitf {{ position: absolute; inset: 0; overflow: hidden; }}
 .splitf .spb {{ position: absolute; left: 0; top: {SEAM}px; width: 1080px; height: {H - SEAM}px; overflow: hidden; background: #000; }}
+.sft {{ position: absolute; left: 0; right: 0; top: 0; height: {BAR_H}px; }}
 .sfr {{ position: absolute; left: 28px; right: 28px; top: 236px; height: {SEAM - 236 - 28}px; border: 3px solid; border-radius: 26px; opacity: .35; }}
 .sfh {{ position: absolute; left: 60px; top: 222px; padding: 0 14px; letter-spacing: .16em; text-transform: uppercase; line-height: 28px; }}
 .sfl {{ position: absolute; left: 0; right: 0; top: {SEAM - 3}px; height: 6px; }}

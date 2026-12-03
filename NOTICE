@@ -481,3 +481,9 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   scripts/build_reel.py, scripts/roundup.py, scripts/framing_check.py, scripts/review_sync.py, assets/formats.json,
   review/home.html, review/studio.js, review/studio.html, review/editor.js, review/editor-server.mjs, SKILL.md,
   references/home-and-framing.md; tests).
+- Review fixes before release: seam labels are whole phrases (caption lines are joined back into sentences and cut so no
+  label ends on an article, a preposition or another word that belongs to what follows, and no such word stands alone);
+  a bar in the brand's main colour covers the stretch above the panel that Instagram's own buttons cover; titles of 1 or
+  2 lines and tiles are sized to fill the panel; a first graphic that starts in the first second is on screen from the
+  first frame; the header example in the docs is a made-up name (scripts/split_style.py, scripts/build_reel.py,
+  SKILL.md; tests).

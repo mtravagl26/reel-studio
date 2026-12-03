@@ -29,16 +29,29 @@ test("formats: Talking head offers Split screen, with the words for the request;
   assert.ok(!formats.some((f) => f.id === "split"), "the old not-built split format was renamed, not duplicated");
 });
 
-test("split style: captions become labels of at most 3 words, split evenly, each starting on its first word", () => {
+test("split style: seam labels are whole phrases of 2 or 3 words that end on a natural break", () => {
   const w = (text, t) => ({ text, t });
-  const out = call("seam_chunks", [
-    { start: 0, end: 2, words: [w("ask", 0), w("AI", 0.3)] },
-    { start: 2, end: 4.5, words: [w("about", 2), w("last", 2.4), w("week's", 2.8), w("news", 3.3), w("today", 3.9)] },
-    { start: 5, end: 6, words: [w("a", 5), w("b", 5.2), w("c", 5.4), w("d", 5.6)], pos: "top" },
-  ]);
-  assert.deepEqual(out.map((c) => c.words.map((x) => x.text).join(" ")), ["ask AI", "about last week's", "news today", "a b", "c d"]);
-  assert.deepEqual(out.map((c) => [c.start, c.end]), [[0, 2], [2, 3.3], [3.3, 4.5], [5, 5.4], [5.4, 6]]);
-  assert.equal(out[4].pos, "top", "a caption's own settings carry over to its parts");
+  const line = (words, t0, extra = {}) => ({ start: t0, end: +(t0 + words.length * 0.3).toFixed(2), words: words.map((x, i) => w(x, +(t0 + i * 0.3).toFixed(2))), ...extra });
+  const labels = (caps) => call("seam_chunks", caps).map((c) => c.words.map((x) => x.text).join(" "));
+  const OPEN = ["a", "an", "the", "of", "to", "in", "on", "for", "with", "and", "or", "but", "that", "which", "my", "your", "is", "are"];
+  const sound = (list, why) => { for (const l of list) { const ws = l.toLowerCase().replace(/[.,!?]/g, "").split(" "); assert.ok(!(ws.length === 1 && OPEN.includes(ws[0])), `${why}: "${l}" is a word that can't stand alone`); assert.ok(ws.length <= 4, `${why}: "${l}" is too long`); } };
+  // the 2 breaks seen on a real reel: "that" alone, and "now search the" cut off from its noun
+  let out = labels([line(["You", "can", "do", "all", "of"], 0), line(["that"], 1.5), line(["now", "search", "the"], 1.8), line(["web", "for", "a", "tool."], 2.7)]);
+  assert.ok(!out.includes("that"), `"that" is never a label by itself: ${out.join(" | ")}`); assert.ok(!out.includes("now search the"), `"now search the" is kept with its noun: ${out.join(" | ")}`);
+  sound(out, "real reel"); assert.ok(out.every((l) => !/ (the|a|of|for)$/i.test(l)), `no label ends on an article or a preposition: ${out.join(" | ")}`);
+  assert.equal(out.join(" "), "You can do all of that now search the web for a tool.", "every word is still there, in order");
+  // caption lines that were cut mid-phrase upstream are joined back and cut where they read
+  out = labels([line(["paying", "for", "the"], 0), line(["most", "expensive", "AI"], 0.9), line(["model"], 1.8), line(["to", "do", "jobs"], 2.1)]);
+  assert.deepEqual(out, ["paying", "for the most expensive", "AI model", "to do jobs"]); sound(out, "joined lines");
+  assert.ok(out.every((l) => !/ (the|for|most)$/i.test(l)) && !out.includes("model"), `phrases keep their noun: ${out.join(" | ")}`);
+  // a full stop, a pause, or a capital on an everyday word starts a new sentence, and a label never runs across it
+  out = labels([line(["It", "works."], 0), line(["Try", "it", "today"], 0.6), line(["and", "save"], 3), line(["time", "And", "then", "rest"], 3.6)]);
+  assert.deepEqual(out, ["It works.", "Try it today", "and save time", "And then rest"]);
+  // times: a label starts on its first word and ends where the next starts; a line's own settings carry over
+  const timed = call("seam_chunks", [line(["ask", "AI", "about", "last", "week's", "news"], 0, { pos: "top" })]);
+  assert.deepEqual(timed.map((c) => c.words.map((x) => x.text).join(" ")), ["ask AI", "about last", "week's news"]);
+  assert.deepEqual(timed.map((c) => [c.start, c.end]), [[0, 0.6], [0.6, 1.2], [1.2, 1.8]]); assert.ok(timed.every((c) => c.pos === "top"));
+  assert.deepEqual(labels([line(["fine"], 0)]), ["fine"], "a 1-word sentence stays as it is");
 });
 
 test("split style: every graphic goes in the top half, held until the next, full-frame kinds converted, gaps reported", () => {
@@ -53,8 +66,8 @@ test("split style: every graphic goes in the top half, held until the next, full
   ], 30);
   assert.deepEqual(cards.map((c) => c.type), ["title", "title", "popup", "panel", "stat", "tiles"]);
   // held: each ends where the next starts; the last one runs to the end of the reel
-  assert.deepEqual(cards.map((c) => [c.start, c.end]), [[0.5, 5], [5, 9], [9, 12], [12, 20], [20, 25], [25, 30]]);
-  assert.deepEqual(gaps, [], "graphics all the way through after 0.5 s");
+  assert.deepEqual(cards.map((c) => [c.start, c.end]), [[0, 5], [5, 9], [9, 12], [12, 20], [20, 25], [25, 30]]);
+  assert.deepEqual(gaps, [], "graphics all the way through: the hook that starts at 0.5 s is up from the first frame");
   assert.equal(cards[0].text, "AI might / have *amnesia*", "1 accent word, the last, when the title marks none");
   assert.equal(cards[0]._panel_center, true, "a title with no height is centred in the panel by the build");
   assert.equal(cards[1].text, "Demystifying *AI*");
@@ -123,7 +136,7 @@ test("split style: the build draws one split screen for the whole reel, a panel 
   assert.match(html, /class="pnl" style="left:70px;top:280px;width:940px;height:620px[^"]*"><video id="k1m"/, "the recording fills the top half's frame");
   assert.doesNotMatch(html, /tl\.to\("#cam,#trail",\{scale/, "no camera zooms");
   const labels = [...html.matchAll(/class="cap seam" style="top:923px"><span class="sb" style="[^"]*background:#C9663D;color:#1f1a17">([^<]*)</g)].map((m) => m[1]);
-  assert.deepEqual(labels, ["ask ai about", "last week"], "2-3 word labels (in the brand's caption case) in the pop colour on the seam");
+  assert.deepEqual(labels, ["ask ai", "about last week"], "2-3 word labels (in the brand's caption case) in the pop colour on the seam");
   assert.match(html, /\.cap\.seam \.sb \{/);
   // without "layout": "split" nothing changes
   fs.writeFileSync(path.join(reel, "edit.json"), JSON.stringify({ punch: [], captions: [], cards: [] }));

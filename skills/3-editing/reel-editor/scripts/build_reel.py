@@ -782,10 +782,12 @@ for i, c in enumerate(edit.get("cards", [])):
             + "</div>"
         )
         show(f"#{cid}", a, b)
-        js.append(
-            f'tl.fromTo("#{cid} .tl",{{clipPath:"inset(-40% 100% -40% 0%)",x:-30}},{{clipPath:"inset(-40% 0% -40% 0%)",x:0,duration:0.34,ease:"power3.out",stagger:0.25}},{q(a)});'
-        )
-        sfx("snap", a + 0.03, -11)
+        # 0.61.0: a split screen's first title is on screen, fully drawn, from the first frame (split_style.prepare)
+        if not c.get("_instant"):
+            js.append(
+                f'tl.fromTo("#{cid} .tl",{{clipPath:"inset(-40% 100% -40% 0%)",x:-30}},{{clipPath:"inset(-40% 0% -40% 0%)",x:0,duration:0.34,ease:"power3.out",stagger:0.25}},{q(a)});'
+            )
+            sfx("snap", a + 0.03, -11)
     elif kind == "arctitle":
         # Added by By Mel Ross (0.23.0): a headline arched over the head with a few stars, and a heavy line under it.
         # {type:"arctitle", text:"Demystifying AI", sub:"part one", y?: 150, size?, sub_size?, sub_y?: 1180, color?, shadow?, trail?: true | {seconds, joint, side}}
@@ -1679,6 +1681,11 @@ for i, c in enumerate(edit.get("cards", [])):
         cols = 1 if column else n if n <= 4 else 3 if n <= 6 else 4
         gap = 26
         ts = int(min(230, (900 - gap * (cols - 1)) / cols))
+        if SPLIT and not column:
+            # 0.61.0: in a split screen the tiles are the whole graphic, so they are as big as the top half allows
+            cols, ts, _ty0 = _split.tile_grid(n, 110 if c.get("label") else 0, gap)
+            if c.pop("_panel_center", False):
+                c["y"] = _ty0
         th = int(ts * 1.08)
         if column:
             n = min(n, 5)
@@ -1719,10 +1726,11 @@ for i, c in enumerate(edit.get("cards", [])):
                 glyph = f'<img src="{img(ic)}" style="width:{int(ts * 0.4)}px;height:{int(ts * 0.4)}px;object-fit:contain" />'
             else:
                 glyph = f'<span style="{font("head", int(ts * 0.3))};color:{MAIN}">{esc(ic or t_.get("label", "?")[:1].upper())}</span>'
+            _lmax = int(30 * max(1.0, ts / 230)) if SPLIT else 30  # 0.61.0: bigger tiles carry bigger words
             lpx = (
-                int(min(30, ts * 0.9 / max(len(t_.get("label", "")) * 0.52, 1) * 1.6))
+                int(min(_lmax, ts * 0.9 / max(len(t_.get("label", "")) * 0.52, 1) * 1.6))
                 if len(t_.get("label", "")) > 10
-                else 30
+                else _lmax
             )
             cells.append(
                 f'<div id="{cid}t{j}" class="tile" style="left:{left}px;top:{top}px;width:{ts}px;height:{th}px"><div class="ti" style="background:{mix_hex(POP, "#ffffff", 0.55)}">{glyph}</div>'
@@ -1979,6 +1987,7 @@ if SPLIT:
             font("body", 24) + f";background:{_bg}",
             MAIN,
             _face,
+            None if _sp.get("bar") is False else (_sp.get("bar") or MAIN),
         ),
     )
     # everything in a layer starts hidden; the panel is up from the first frame to the last
