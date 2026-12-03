@@ -21,7 +21,7 @@ The workspace is `~/reels/` unless `REELS_HOME` is set.
 
 ## Check the tools (once per machine)
 
-`bash scripts/doctor.sh` - checks ffmpeg, Node, the HyperFrames skills and (if the brand file says CapCut) the CapCut connector. Fix anything it flags before editing. Install steps are in the repo README.
+`bash scripts/doctor.sh` - checks ffmpeg, Node, the HyperFrames guides (optional: a warning, never a stop) and (if the brand file says CapCut) the CapCut connector. Fix anything it flags before editing. Install steps are in the repo README.
 
 ## Starting from a long recording
 
