@@ -433,3 +433,15 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   until Claude adds them. The idea of offering alternates is common to many editors; the data shape, the tiles and
   the wording are our own (review/core.js `altOf`; review/studio.js `tryAnother`; review/studio.html;
   scripts/review_sync.py; references/review.md, references/editor-page.md; tests).
+- A 6th shipped look, Lamplight (0.58.0): a soft dark halo across the top, captions in rounded bars in the accent
+  color, a bold-then-italic opening title, check-mark labels, and 1 accent word alone drawn big in italic. 3 new
+  graphics come with it and work in any look: "statement" (the video goes soft and dim behind a handwritten lead-in, a
+  bold line and big accent lines; captions step aside), "search" (a search bar with the words typed in and an optional
+  handwritten note) and "formula" (2 to 4 parts joined by plus signs, the first ones filled and checked, the rest
+  dashed). brand.json "look_colors": {"<look>": {"pop": "#RRGGBB"}} gives 1 look its own colors while the others keep
+  the brand's. The look was designed after looking at warm talking-head reels in general; no footage, words, artwork or
+  code came from any of them, the halo, bars, bar glyph and chips are drawn in our own CSS, and the look's colors come
+  from each person's brand. Fonts added to themes/_fonts with their licences: Poppins Bold and SemiBold (Copyright 2020
+  The Poppins Project Authors, SIL Open Font License 1.1, OFL-Poppins.txt) and Instrument Serif Italic (SIL Open Font
+  License 1.1, OFL-InstrumentSerif.txt, already shipped for the Regular) (themes/lamplight/theme.json,
+  assets/theme-thumbs/lamplight.jpg, scripts/build_reel.py, scripts/theme.py, review/core.js, review/studio.js; tests).

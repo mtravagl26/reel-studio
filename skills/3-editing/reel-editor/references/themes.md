@@ -94,3 +94,25 @@ the look's `title_outline`; a missing key changes nothing (titles follow the loo
 the stroke the build already drew for big headline type; captions get an 8 px stroke with `paint-order: stroke fill`.
 The color is picked from the text's own lightness: dark (`#141414`) around light words, white around dark words.
 `title_outline` (a color) and `title_outline_px` still set the title's color and width when you want something else.
+
+## Lamplight (0.58.0)
+
+Calm and warm, for talking to the camera. A soft dark halo sits across the top so anything placed there reads on any wall.
+Captions are short phrases in rounded bars in the accent color with dark words, at y 1180. A caption that is 1 word marked
+`"accent": true` is drawn alone, big, in italic serif. The opening title is a bold white line, and its last line turns
+italic in the accent color. A `tag` is a light pill with a check mark. The camera does not push in.
+
+3 graphics came with this look and work in every look:
+
+- `{"type": "statement", "over": "remember:", "text": "a bold line", "accent": "big line / second line"}`: the video goes
+  soft and dim and the lines sit in the middle. Captions are hidden while it is up. Use it for the 1 or 2 lines a reel is
+  built around, 3 to 4 seconds each.
+- `{"type": "search", "text": "what they typed", "note": "a short note"}`: a search bar near the top; the words type in.
+- `{"type": "formula", "parts": ["who", "want", "believe"], "done": 1}`: parts joined by plus signs. Put 1 on screen per
+  part, each with `done` 1 higher, to fill the row in as the points are made.
+
+## A look's own colors (0.58.0)
+
+`brand.json` `"look_colors": {"lamplight": {"pop": "#F2A541"}}` lays those colors over the brand's 3 while that look is in
+use. Other looks keep the brand's. Colors set for 1 reel still win. Keys: `main`, `pop`, `light`, each `#RRGGBB`.
+

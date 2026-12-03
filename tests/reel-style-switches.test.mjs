@@ -46,7 +46,7 @@ test("a tag can set its text colour; without it the style carries no colour of i
 test("the dot in a list header: off by default in every theme (0.34.5); a card's dot or brand.json list_dot brings it back", { skip: skipReason }, () => {
   const card = (title, extra = {}) => ({ type: "card", title, rows: ["a", "b"], start: 0.5, end: 3, ...extra });
   const header = (html, title) => html.match(new RegExp(`<div class="ch"[^>]*>((?:<i></i>)?)${title}</div>`))[1];
-  for (const theme of [undefined, "editorial", "bold", "handwritten", "whimsical", "minimal"]) {
+  for (const theme of [undefined, "editorial", "bold", "handwritten", "whimsical", "minimal", "lamplight"]) {
     const html = makeReel({ brand: theme ? { theme } : {}, cards: [card("plain"), card("cardon", { dot: true })] });
     assert.equal(header(html, "plain"), "", `no dot by default (${theme || "no theme"})`);
     assert.equal(header(html, "cardon"), "<i></i>", `a card can still ask for it (${theme || "no theme"})`);

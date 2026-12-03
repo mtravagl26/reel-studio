@@ -896,6 +896,59 @@ for i, c in enumerate(edit.get("cards", [])):
         js.append(
             f'tl.fromTo("#{cid} .stin > div",{{y:26,opacity:0}},{{y:0,opacity:1,duration:0.4,ease:"power2.out",stagger:0.14}},{q(a + 0.1)});'
         )
+    elif kind == "search":
+        # Added by By Mel Ross (0.58.0, with the Lamplight look; works in any look): a search bar near the top with the words
+        # typed into it, and an optional handwritten note under it. {type:"search", text:"what they typed", note?: "a short
+        # note", y?}. The bar is drawn here in CSS (a circle and a line for the glass); nothing is a screenshot.
+        y_ = int(numf(c.get("y"), 250))
+        txt_, note_ = str(c.get("text", "")).strip(), str(c.get("note", "")).strip()
+        spx = max(26, min(46, int(1500 / max(len(txt_), 1))))
+        front.append(
+            f'<div id="{cid}" class="srw" style="top:{y_}px"><div class="srb"><i class="srg"></i>'
+            f'<span class="srt" style="{font("body", spx)};color:#1c1c1c">{esc(txt_)}</span></div>'
+            + (
+                f'<div class="srn" style="{font("hand", 58)};color:{c.get("color", POP)}">{esc(note_)}</div>'
+                if note_
+                else ""
+            )
+            + "</div>"
+        )
+        show(f"#{cid}", a, b)
+        js.append(
+            f'tl.fromTo("#{cid} .srb",{{scale:0.9,y:-18,opacity:0}},{{scale:1,y:0,opacity:1,duration:0.32,ease:"back.out(1.6)"}},{q(a)});'
+            f'tl.fromTo("#{cid} .srt",{{clipPath:"inset(0% 100% 0% 0%)"}},{{clipPath:"inset(0% 0% 0% 0%)",duration:{min(1.1, max(0.4, len(txt_) * 0.035)):.2f},ease:"none"}},{q(a + 0.25)});'
+            + (
+                f'tl.fromTo("#{cid} .srn",{{opacity:0,y:10}},{{opacity:1,y:0,duration:0.3}},{q(a + 0.9)});'
+                if note_
+                else ""
+            )
+        )
+        sfx("pop", a, -15)
+    elif kind == "formula":
+        # Added by By Mel Ross (0.58.0, with the Lamplight look; works in any look): a row of 2 to 4 short parts joined by
+        # plus signs. The first "done" parts are filled in your accent color with a check; the rest are dashed outlines
+        # still to come. {type:"formula", parts:["who","want","believe"], done: 1, y?}. Put 1 on screen per part, each
+        # with "done" 1 higher, to fill the row in as the points are made.
+        y_ = int(numf(c.get("y"), 250))
+        parts_ = [str(x).strip() for x in (c.get("parts") or []) if str(x).strip()][:4] or [""]
+        done_ = max(0, min(int(numf(c.get("done"), 1)), len(parts_)))
+        _n = sum(len(x) for x in parts_) + 5 * len(parts_)
+        fpx = 44 if _n <= 30 else 36 if _n <= 38 else 30
+        front.append(
+            f'<div id="{cid}" class="fmw" style="top:{y_}px">'
+            + '<span class="fmp">+</span>'.join(
+                f'<span class="fmc{" on" if k_ < done_ else ""}" style="{font("body", fpx)};'
+                + (f"background:{c.get('color', POP)};color:{MAIN}" if k_ < done_ else "color:#FFFFFF")
+                + f'">{esc(p_)}</span>'
+                for k_, p_ in enumerate(parts_)
+            )
+            + "</div>"
+        )
+        show(f"#{cid}", a, b)
+        js.append(
+            f'tl.fromTo("#{cid} .fmc",{{scale:0.7,opacity:0}},{{scale:1,opacity:1,duration:0.3,ease:"back.out(2)",stagger:0.08}},{q(a)});'
+        )
+        sfx("pop", a, -15)
     elif kind == "tag":
         cover(a, b, c.get("y", 300), c.get("y", 300) + 140)  # 0.26.0: captions under it move to the other zone
         # a theme's tag color does not block the kit; "kit": false does
@@ -2368,6 +2421,17 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 .cr b {{ width: 26px; height: 26px; border-radius: 50%; flex: none; }}
 .tagw, .ctaw {{ position: absolute; left: 0; right: 0; text-align: center; }}
 .quotew {{ position: absolute; left: 70px; right: 70px; text-align: center; }}
+.srw, .fmw {{ position: absolute; left: 0; width: 1080px; text-align: center; }}
+.srb {{ display: inline-flex; align-items: center; gap: 22px; background: #fff; border-radius: 22px; padding: 20px 40px 20px 32px; box-shadow: 0 10px 30px rgba(0,0,0,.28); max-width: 900px; box-sizing: border-box; }}
+.srg {{ position: relative; flex: none; width: 30px; height: 30px; border: 5px solid #8a8a8a; border-radius: 50%; box-sizing: border-box; margin-right: 8px; }}
+.srg::after {{ content: ""; position: absolute; left: 22px; top: 22px; width: 16px; height: 5px; background: #8a8a8a; border-radius: 3px; transform: rotate(45deg); transform-origin: 0 50%; }}
+.srt {{ white-space: nowrap; letter-spacing: -.01em; }}
+.srn {{ margin-top: 14px; -webkit-text-stroke: .7px currentColor; text-shadow: 0 1px 2px rgba(0,0,0,.5); }}
+.fmw {{ display: flex; justify-content: center; align-items: center; gap: 14px; }}
+.fmc {{ display: inline-block; padding: 12px 34px; border-radius: 18px; border: 3px dashed rgba(255,255,255,.9); letter-spacing: -.01em; text-shadow: 0 2px 8px rgba(0,0,0,.35); }}
+.fmc.on {{ border: 3px solid transparent; text-shadow: none; box-shadow: 0 6px 18px rgba(0,0,0,.22); }}
+.fmc.on::before {{ content: "\\2713"; margin-right: .35em; font-weight: 700; }}
+.fmp {{ color: #fff; font: 700 44px/1 sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,.4); }}
 .stmt {{ position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: rgba(34,26,20,.46); -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); }}
 .stin {{ padding: 0 70px; transform: translateY(-9%); }}
 .stmt .so {{ line-height: 1.1; margin-bottom: 6px; text-shadow: 0 2px 10px rgba(0,0,0,.35); }}
