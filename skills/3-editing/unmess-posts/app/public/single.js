@@ -54,7 +54,7 @@ function snLayout(l) {
   if (l === "quote" && !s.quote) s.quote = CS.plain(s.headline || "") || "A line worth quoting";
   if (l === "quote" && !s.by) s.by = S.brand.name || "";
   if (l === "stat" && !s.stat) { const m = CS.plain([s.headline, ...(s.points || [])].join(" ")).match(/[$€£]?\d[\d,.]*\s?(%|k|m|min|hours?|days?|x)?/i); s.stat = m ? m[0].trim() : "3x"; s.label = s.label || "what this number counts"; }
-  if (l === "points" && !(s.points || []).length) s.points = ["First point", "Second point", "Third point"];
+  if (l === "points" && !(s.points || []).length) { const t = $("g-script").value.trim(), d = t ? CD.singleLocal(t, gAnswers(), S.brand.name) : null; s.points = d && d.points.length >= 3 ? d.points : ["First point", "Second point", "Third point"]; if (!s.headline && d) s.headline = d.headline; }
   snRender(); changed();
 }
 function snSize(v) { if (!S.single) return; snSnap(); S.single.size = v; snPreview(); changed(); }

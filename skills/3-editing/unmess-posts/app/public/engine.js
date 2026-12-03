@@ -27,7 +27,8 @@
       cta: [{ x: 740, y: 60, w: 260 }, { x: 110, y: 1000, w: 170 }],
       keyword: [{ x: 740, y: 60, w: 240 }]
     }[type] || [];
-    return slots.slice(0, n).map((s, k) => {
+    // A built-in icon sits top right, so no sticker goes there too (0.59.0).
+    return slots.filter(s => !ctx.hasIcon || s.y > 320 || s.x < 600).slice(0, n).map((s, k) => {
       s = Object.assign({}, s);
       if (flow && s.y > 300) { if (s.y < flow.end + 30) s.y = flow.end + 30; }
       s.w = Math.min(s.w, 1210 - s.y);
@@ -217,7 +218,7 @@ function hsize(t) { const l = String(t || "").replace(/\*/g, "").length; return 
     const ic = !img && (type === "point" || type === "cta") ? (slide.iconSvg || (slide.icon && g.CI ? g.CI.svg(slide.icon) : "")) : "";
     if (ic) inner += `<div class="ic" style="position:absolute;right:80px;top:${type === "cta" ? 120 : 110}px;width:170px;height:170px;color:${dark || accentBg ? c.soft : c.accent};z-index:6;${as("stickers", .9)}">${ic.replace("<svg ", '<svg style="width:100%;height:100%" ')}</div>`;
     const foot = `<div class="foot" style="left:80px">${esc((b.handle || "").toUpperCase())}</div><div class="foot" style="right:80px">${i} / ${total}</div>`;
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><div class="s"><div class="c" data-lim="1225">${stickers(Object.assign({}, ctx, { as, hasImage: !!img }), type, i, flow)}${inner}${foot}</div></div><script>${FIT}</script></body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><div class="s"><div class="c" data-lim="1225">${stickers(Object.assign({}, ctx, { as, hasImage: !!img, hasIcon: !!ic }), type, i, flow)}${inner}${foot}</div></div><script>${FIT}</script></body></html>`;
   }
   g.CS = { render, md, esc, lint, lintScript, words, plain, sentences };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -127,6 +127,7 @@ async function refreshKit() {
   const r = await api("/api/kit?brand=" + S.slug); S.kit = r.kit || []; S.kitInfo = r;
   const e = $("kitBox"); if (!e) return;
   const miss = S.kit.filter(i => !i.done);
+  if ($("b-name")) { $("b-name").disabled = !!r.linked; $("b-name").title = r.linked ? "From your Unmess Reels brand file" : ""; }
   e.innerHTML = `<h2>Brand kit</h2>${r.linked ? `<p class="note">Name, colors, fonts and your call to action come from your Unmess Reels brand file (${CS.esc(r.reelsFile)}). What you change here is saved in its "posts" section, which the reel editor ignores.</p>` : S.slug === "harbor-co" ? `<p class="note">This is the made-up sample brand. Set up your brand with the reel editor (it writes ~/reels/brand.json) and it shows up here, or press New brand.</p>` : ""}
     <ul class="kit">${S.kit.map(i => `<li class="${i.done ? "ok" : i.skipped ? "skip" : "miss"}">${i.done ? "✓" : i.skipped ? "–" : "○"} ${i.label}${i.skipped ? " <span class='note'>(skipped)</span>" : ""}</li>`).join("")}</ul>
     ${miss.length ? `<button class="p" onclick="setupStart(true)">${miss.some(i => !i.skipped) ? "Fill in what's missing" : "Go through the skipped ones"}</button>` : `<p class="note">Your kit is complete.</p>`}${r.cta ? `<p class="note">Call to action from your brand file: “${CS.esc(r.cta)}”</p>` : ""}`;
