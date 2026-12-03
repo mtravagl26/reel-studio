@@ -55,7 +55,8 @@ function hsize(t) { const l = String(t || "").replace(/\*/g, "").length; return 
     return { url, shot: !!a.shot || /^shot\//.test(file) };
   }
   // Runs inside each slide page: stacks blocks top to bottom, shrinks text until everything fits above the footer,
-  // sizes the picture into the space left, and moves or hides stickers that would cover text.
+  // sizes the picture into the space left, and moves or hides stickers that would cover text. Text never goes below
+  // half its start size (0.59.0); if it still doesn't fit, the page is flagged and the Checks panel says so.
   const FIT = `(function(){
   function q(s){return [].slice.call(document.querySelectorAll(s))}
   function fit(){
@@ -70,6 +71,7 @@ function hsize(t) { const l = String(t || "").replace(/\*/g, "").length; return 
     for(var k=0;k<30;k++){
       y=null;fl.forEach(function(e){if(e===fill)return;if(y!==null&&+e.dataset.flow>1)e.style.top=(y+ +(e.dataset.gap||40))+'px';y=Math.max(y||0,e.offsetTop+e.offsetHeight)});
       if(y+(fill&&!side?(+fill.dataset.gap||50)+minImg:0)<=LIM&&!wide())break;
+      if(txt.some(function(e){return parseFloat(e.style.fontSize)*0.94<e.dataset.fs0*0.5}))break;
       txt.forEach(function(e){e.style.fontSize=(parseFloat(e.style.fontSize)*0.94)+'px'});
     }
     document.body.dataset.over=(y+minImg>LIM||wide())?'1':'0';

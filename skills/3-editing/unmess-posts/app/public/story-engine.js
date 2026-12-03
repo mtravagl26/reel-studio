@@ -5,10 +5,22 @@
   const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
   const SAFE_TOP = 250, SAFE_BOT = 1580;
   const MARK = { link: "Link sticker goes here", poll: "Poll or question sticker goes here", question: "Question sticker goes here" };
-  // Shrinks each [data-box] until its text fits its height, then flags the page as ready for export.
-  const FIT = `(function(){function fit(){[].slice.call(document.querySelectorAll('[data-box]')).forEach(function(e){if(!e.dataset.fs0)e.dataset.fs0=parseFloat(getComputedStyle(e).fontSize);var fs=+e.dataset.fs0;e.style.paddingTop='0px';e.style.height='auto';e.style.fontSize=fs+'px';var mh=+e.dataset.box;for(var k=0;k<40&&e.offsetHeight>mh+2;k++){fs*=0.95;e.style.fontSize=fs+'px'}var free=Math.max(0,mh-e.offsetHeight),al=e.dataset.align;e.style.paddingTop=(al==='end'?free:al==='center'?free/2:0)+'px';e.style.height=mh+'px'});
-  var over=[].slice.call(document.querySelectorAll('[data-f]')).some(function(e){var r=e.getBoundingClientRect();return r.height&&(r.top<${SAFE_TOP}-2||r.bottom>${SAFE_BOT}+2)});document.body.dataset.over=over?'1':'0';document.body.dataset.fit='1'}
-  window.__fit=fit;fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);window.addEventListener('load',fit)})();`;
+  // Fits each [data-box]: the largest font size (binary search, never below data-min, default 46% of the start size)
+  // at which the text fits the box's height AND width (a long word or web address must not be cut off). Then sticker
+  // boxes (.mark) are moved clear of the text and the footer, and the page is flagged ready for export.
+  // Fixed 0.59.0: the old loop shrank 40 times by 5% while the measured height stayed too tall, which could leave a
+  // line at about 15 px, and a link box could sit on the footer.
+  const FIT = `(function(){function fits(e,mh){return e.offsetHeight<=mh+2&&e.scrollWidth<=e.clientWidth+2}
+function fitBox(e){if(!e.dataset.fs0)e.dataset.fs0=parseFloat(e.style.fontSize||getComputedStyle(e).fontSize);var f0=+e.dataset.fs0,mh=+e.dataset.box,min=+(e.dataset.min||f0*.46);
+e.style.paddingTop='0px';e.style.height='auto';e.style.fontSize=f0+'px';if(!fits(e,mh)){var lo=min,hi=f0;for(var k=0;k<14;k++){var m=(lo+hi)/2;e.style.fontSize=m+'px';if(fits(e,mh))lo=m;else hi=m}e.style.fontSize=lo+'px';e.dataset.small=fits(e,mh)?'0':'1'}
+e.dataset.th=e.offsetHeight;var free=Math.max(0,mh-e.offsetHeight),al=e.dataset.align;e.style.paddingTop=(al==='end'?free:al==='center'?free/2:0)+'px';e.style.height=mh+'px'}
+function textBottom(e){var r=e.getBoundingClientRect();return e.dataset.box?r.top+(parseFloat(e.style.paddingTop)||0)+(+e.dataset.th||r.height):r.bottom}
+function clearMarks(){var foot=document.querySelector('.foot'),fr=foot&&foot.textContent.trim()?foot.getBoundingClientRect():null;[].slice.call(document.querySelectorAll('.mark')).forEach(function(mk){mk.style.top=mk.dataset.top+'px';mk.style.height=mk.dataset.h+'px';var r=mk.getBoundingClientRect(),above=0;
+[].slice.call(document.querySelectorAll('[data-f]')).forEach(function(e){if(mk.contains(e))return;var b=e.getBoundingClientRect();if(b.height&&b.top<r.top+4)above=Math.max(above,textBottom(e))});
+var top=Math.max(+mk.dataset.top,above+28),bottom=fr?fr.top-24:${SAFE_BOT},h=Math.min(+mk.dataset.h,bottom-top);if(h<96){top=Math.max(above+16,bottom-96);h=bottom-top}mk.style.top=top+'px';mk.style.height=Math.max(60,h)+'px'})}
+function fit(){[].slice.call(document.querySelectorAll('[data-box]')).forEach(fitBox);clearMarks();
+var over=[].slice.call(document.querySelectorAll('[data-f]')).some(function(e){var r=e.getBoundingClientRect();return r.height&&(r.top<${SAFE_TOP}-2||r.bottom>${SAFE_BOT}+2)});document.body.dataset.over=over?'1':'0';document.body.dataset.fit='1'}
+window.__fit=fit;fit();if(document.fonts){if(document.fonts.ready)document.fonts.ready.then(fit);if(document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fit)}window.addEventListener('load',fit)})();`;
   function fontCss(b) {
     const f = b.fonts || {}, base = b.__base || ""; let css = "";
     const fam = [f.heading, f.body].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i), files = { [f.heading]: f.headingFile, [f.body]: f.bodyFile };
@@ -36,7 +48,7 @@
     const F = f => ` data-f="${f}"`;
     const mark = (kind, top, h) => {
       const show = ctx.marks !== false;
-      return `<div class="mark" style="top:${top}px;height:${h}px;${show ? "" : "border-color:transparent"}">${show ? `<span>${MARK[kind] || "Sticker goes here"}</span>${kind === "poll" && st.options ? `<small${F("options")}>${esc(st.options)}</small>` : ""}` : ""}</div>`;
+      return `<div class="mark" data-top="${top}" data-h="${h}" style="top:${top}px;height:${h}px;${show ? "" : "border-color:transparent"}">${show ? `<span>${MARK[kind] || "Sticker goes here"}</span>${kind === "poll" && st.options ? `<small${F("options")}>${esc(st.options)}</small>` : ""}` : ""}</div>`;
     };
     const kicker = st.kicker ? `<div class="kick"${F("kicker")} style="${anim(ctx, "text", 0)}">${md(st.kicker)}</div>` : "";
     let inner = "";

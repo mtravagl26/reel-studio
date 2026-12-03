@@ -62,7 +62,7 @@ function claudeErrorText(msg) {
   const code = claudeErrorCode(msg);
   if (code === "signin") return CLAUDE_SIGNIN;
   if (code === "limit") return "Claude is busy or out of usage for now. Try again later, or continue without AI.";
-  return "Claude didn't finish (" + (withoutWarnings(msg) || String(msg || "").trim() || "no answer").replace(/\s+/g, " ").slice(0, 200) + "). Try again, or continue without AI.";
+  return "Claude didn't finish (" + (withoutWarnings(msg) || "no answer came back").replace(/\s+/g, " ").slice(0, 200) + "). Try again, or continue without AI.";
 }
 // Mac-only helpers (Apple Vision) are compiled from their .swift file on first use. Elsewhere they report why not.
 async function swiftTool(src, bin) {

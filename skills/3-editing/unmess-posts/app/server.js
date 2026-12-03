@@ -27,7 +27,7 @@ function runClaude(prompt) {
     let out = "", err = ""; const t = setTimeout(() => { pr.kill(); rej(Object.assign(new Error("Claude took longer than 3 minutes."), { code: "timeout" })); }, +(process.env.UNMESS_CLAUDE_TIMEOUT_MS || 180000));
     pr.stdout.on("data", d => out += d); pr.stderr.on("data", d => err += d);
     pr.on("error", e => { clearTimeout(t); rej(Object.assign(e, { code: "missing" })); });
-    pr.on("close", code => { clearTimeout(t); if (code === 0 && out.trim()) return res(out); const msg = (err || out || "Claude exited " + code).trim(); rej(Object.assign(new Error(CFG.claudeErrorText(msg)), { code: CFG.claudeErrorCode(msg) })); });
+    pr.on("close", code => { clearTimeout(t); if (code === 0 && out.trim()) return res(out); const msg = (err || out || "Claude exited " + code).trim(); console.error("claude -p exited " + code + ": " + msg.slice(0, 600)); rej(Object.assign(new Error(CFG.claudeErrorText(msg)), { code: CFG.claudeErrorCode(msg) })); });
     pr.stdin.end(prompt);
   });
 }
@@ -49,11 +49,14 @@ async function withChrome(w, h, fn) {
     return await fn((m, p) => cdp(m, p, sid));
   } finally { proc.kill(); }
 }
-const WAIT_FIT = "new Promise(r=>{let n=0;(function w(){if((document.readyState==='complete'&&document.body&&document.body.dataset.fit)||n++>80){document.fonts.ready.then(()=>{window.__fit&&window.__fit();setTimeout(r,250)})}else setTimeout(w,100)})()})";
+// Waits for THIS page (not the one before it: navigation is not instant) to load and fit its text. 0.59.0.
+const WAIT_FIT = url => "new Promise(r=>{let n=0;(function w(){if((location.href===" + JSON.stringify(url) + "&&document.readyState==='complete'&&document.body&&document.body.dataset.fit)||n++>80){document.fonts.ready.then(()=>{window.__fit&&window.__fit();setTimeout(r,250)})}else setTimeout(w,100)})()})";
+// The evaluation can land while the old page is being replaced; then it is tried again.
+async function waitFit(cdp, url) { for (let k = 0; k < 4; k++) { const r = await cdp("Runtime.evaluate", { expression: WAIT_FIT(url), awaitPromise: true, returnByValue: true }); if (r && r.result && !r.error && !r.result.exceptionDetails) return; await sleep(300); } }
 async function renderFrames(url, w, h, times, dir) {
   return withChrome(w, h, async cdp => {
     await cdp("Page.navigate", { url }); await sleep(1800);
-    await cdp("Runtime.evaluate", { expression: WAIT_FIT, awaitPromise: true });
+    await waitFit(cdp, url);
     let n = 0;
     for (const t of times) { await cdp("Runtime.evaluate", { expression: `document.documentElement.style.setProperty('--t','${t}s')` }); const r = await cdp("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(dir, `f-${String(++n).padStart(4, "0")}.png`), Buffer.from(r.result.data, "base64")); }
   });
@@ -63,7 +66,7 @@ async function renderStills(jobs, w, h) {
   return withChrome(w, h, async cdp => {
     for (const jb of jobs) {
       await cdp("Page.navigate", { url: jb.url }); await sleep(600);
-      await cdp("Runtime.evaluate", { expression: WAIT_FIT, awaitPromise: true });
+      await waitFit(cdp, jb.url);
       const r = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); fs.writeFileSync(jb.out, Buffer.from(r.result.data, "base64"));
     }
   });
