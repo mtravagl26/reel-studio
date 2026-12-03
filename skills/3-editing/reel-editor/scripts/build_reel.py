@@ -871,6 +871,31 @@ for i, c in enumerate(edit.get("cards", [])):
             )
             sfx("pop", t, -16, "lots")
         sfx("swish", a - 0.05, -13)
+    elif kind == "statement":
+        # Added by By Mel Ross (0.58.0, Style Menu L29): a statement screen. The video goes soft and dim and up to 3 kinds of
+        # line sit in the middle: a small handwritten lead-in, a bold line, and big lines in the look's accent font and
+        # your accent color. {type:"statement", over?: "remember:", text?: "bold line", accent?: "big line / second line"}.
+        # Captions step aside while it is up. The drawing and the layout are our own.
+        over_, text_ = str(c.get("over", "")).strip(), str(c.get("text", "")).strip()
+        acc_ = [l.strip() for l in str(c.get("accent", "")).split("/") if l.strip()][:3]
+        tpx = fit(text_, 96, 40) if text_ else 0
+        # the accent font is usually narrower than the headline font the fit is tuned for, so its lines can run larger
+        apx = min(170, int(min([fit(l, 150, 40) for l in acc_] or [0]) * 1.45))
+        quiet.append((a, b))
+        front.append(
+            f'<div id="{cid}" class="stmt"><div class="stin">'
+            + (f'<div class="so" style="{font("hand", 54)};color:#FFFFFF">{esc(over_)}</div>' if over_ else "")
+            + (f'<div class="st" style="{font("head", tpx)};color:#FFFFFF">{esc(case(text_))}</div>' if text_ else "")
+            + "".join(
+                f'<div class="sa" style="{font("accent", apx)};color:{c.get("color", POP)}">{esc(l)}</div>'
+                for l in acc_
+            )
+            + "</div></div>"
+        )
+        show(f"#{cid}", a, b, 0.25)
+        js.append(
+            f'tl.fromTo("#{cid} .stin > div",{{y:26,opacity:0}},{{y:0,opacity:1,duration:0.4,ease:"power2.out",stagger:0.14}},{q(a + 0.1)});'
+        )
     elif kind == "tag":
         cover(a, b, c.get("y", 300), c.get("y", 300) + 140)  # 0.26.0: captions under it move to the other zone
         # a theme's tag color does not block the kit; "kit": false does
@@ -2343,6 +2368,11 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 .cr b {{ width: 26px; height: 26px; border-radius: 50%; flex: none; }}
 .tagw, .ctaw {{ position: absolute; left: 0; right: 0; text-align: center; }}
 .quotew {{ position: absolute; left: 70px; right: 70px; text-align: center; }}
+.stmt {{ position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: rgba(34,26,20,.46); -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); }}
+.stin {{ padding: 0 70px; transform: translateY(-9%); }}
+.stmt .so {{ line-height: 1.1; margin-bottom: 6px; text-shadow: 0 2px 10px rgba(0,0,0,.35); }}
+.stmt .st {{ line-height: 1.06; letter-spacing: -.03em; text-shadow: 0 3px 14px rgba(0,0,0,.35); }}
+.stmt .sa {{ line-height: 1.02; letter-spacing: -.01em; text-shadow: 0 3px 18px rgba(0,0,0,.35); }}
 .quote {{ display: inline-block; background: #fff; border-radius: 34px; padding: 30px 44px; line-height: 1.08; letter-spacing: -.02em; text-align: left; box-shadow: 0 24px 60px rgba(0,0,0,.25); }}
 .colw {{ position: absolute; left: 90px; width: 900px; display: flex; border-radius: 26px; padding: 26px 0 30px; box-shadow: 0 30px 70px rgba(0,0,0,.25); text-align: center; }}
 .colc {{ box-sizing: border-box; }}
