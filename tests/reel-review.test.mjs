@@ -315,6 +315,6 @@ test("a pace and a speed picked for 1 reel change the cut, the fingerprint and e
   assert.equal(new Set([C.hash({}), C.hash({ pace: "fast" }), C.hash({ speed: 1.2 }), C.hash({ pace: "fast", speed: 1.2 })]).size, 4); assert.equal(C.hash({ pace: null, speed: null }), C.hash({}), "no pick keeps the older fingerprint");
   const c = makeReel();
   c.imp({ speed: 1.2, pace: "fast" }); const edl = read(c.reel, "edl.json"), end = read(c.reel, "edit.json").captions.at(-1).end; assert.equal(edl.speed, 1.2);
-  c.imp({}); assert.equal("speed" in read(c.reel, "edl.json"), false, "taking the pick back takes it out of edl.json"); assert.ok(read(c.reel, "edit.json").captions.at(-1).end > end, "and the reel is longer again");
+  c.imp({}); assert.equal(read(c.reel, "edl.json").speed, read(c.reel, "review_reel.json").speed, "taking the pick back puts the draft's own speed in edl.json (0.55.0: always written, so a later change to the brand's speed can't pull the cut and the captions apart)"); assert.ok(read(c.reel, "edit.json").captions.at(-1).end > end, "and the reel is longer again");
   const server = fs.readFileSync(path.join(skill, "review", "editor-server.mjs"), "utf8"); assert.match(server, /const speedOf = \(brand, edl\) => \(Number\(edl && edl\.speed\) >= 0\.8/);
 });
