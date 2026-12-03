@@ -9,52 +9,29 @@ function stSnap() { stHist.push(JSON.stringify(S.stories || [])); if (stHist.len
 function stUndo() { if (!stHist.length) return toast("Nothing to undo"); S.stories = JSON.parse(stHist.pop()); stCur = Math.min(stCur, Math.max(0, S.stories.length - 1)); stRender(); changed(); }
 
 // ---------- build ----------
-const words12 = t => { const w = CS.plain(t).replace(/\s+/g, " ").trim().split(" "); return w.length <= 12 ? t.trim() : w.slice(0, 12).join(" ").replace(/[,;:]$/, "") + "…"; };
+const words12 = t => CD.words12(t);
 function stCoverPic() { const c = G.pics.find(p => p.place === "cover") || G.pics.find(p => p.fromReel); if (c) return c.item.file; const s0 = (S.slides || [])[0]; return s0 && s0.image || ""; }
-function stLocal(script, A) {
-  const P = paras(script || ""), se = CS.sentences(P.join(" ")), hook = (CS.sentences(P[0] || "")[0] || P[0] || "").replace(/[.]$/, "");
-  const pts = (S.slides || []).filter(s => s.type === "point" || s.type === "screen");
-  const mid = se.slice(1, -1).filter(x => { const n = CS.words(x); return n >= 5 && n <= 12; });
-  const key = pts[0] ? CS.plain(pts[0].headline) : mid[0] || se[1] || hook;
-  const ask = askStory(A);
-  return [
-    { type: "teaser", kicker: G.reel && G.reel.kind !== "pasted" ? "New reel" : "New post", headline: words12(hook), image: stCoverPic() },
-    { type: "point", kicker: "The short version", headline: words12(key.replace(/[.]$/, "")) },
-    { type: "poll", kicker: "Quick poll", headline: "Have you run into *this*?", options: "Yes / Not yet" },
-    ask
-  ];
-}
-function askStory(A) {
-  A = A || gAnswers();
-  if (A.goal === "comments") return { type: "ask", kicker: "Want it?", headline: A.get ? `Get ${A.get}` : "Want the *guide*?", keyword: A.keyword || "YES", body: "DM me the word and I'll send it." };
-  if (A.goal === "link" || A.goal === "calls") return { type: "ask", kicker: "Next step", headline: A.ask, sticker: "link" };
-  return { type: "ask", kicker: "Before you go", headline: A.ask || "Save the post for *later*" };
-}
-function stParseAI(txt) {
-  try { const m = String(txt || "").replace(/```json|```/g, "").match(/\{[\s\S]*\}/); const j = JSON.parse(m[0]); return (j.stories || []).filter(s => s && STF[s.type]).map(s => ({ ...s, headline: words12(String(s.headline || "")) })); } catch { return null; }
-}
-function stFinish(list, A) {
-  list = list.slice(0, 6); const t = list.find(s => s.type === "teaser"); if (t && !t.image) t.image = stCoverPic();
-  const k = list.findIndex(s => s.type === "ask"), mine = askStory(A);
-  if (k >= 0) { const ai = list[k]; list[k] = Object.assign(mine, A.goal === "comments" ? {} : { headline: ai.headline || mine.headline }, ai.kicker ? { kicker: ai.kicker } : {}); } else list.push(mine);
-  return list;
-}
+function stLocal(script, A) { return CD.storiesLocal(script, A, S.slides, stCoverPic(), !!(G.reel && G.reel.kind !== "pasted")); }
+function askStory(A) { return CD.askStory(A || gAnswers()); }
+function stParseAI(txt) { return CD.parseStories(txt); }
+function stFinish(list, A) { return CD.storiesFinish(list, A, stCoverPic()); }
+// What to make: any mix of carousel, single post and stories (0.59.0). "both" | "carousel" | "stories" | "none" for the carousel and stories steps.
+function makeSet() { const c = id => { const e = $(id); return e ? e.checked : id !== "q-mk-single"; }; return { carousel: c("q-mk-carousel"), single: c("q-mk-single"), stories: c("q-mk-stories") }; }
+function mkValue() { const m = makeSet(); return m.carousel && m.stories ? "both" : m.carousel ? "carousel" : m.stories ? "stories" : "none"; }
 
 // ---------- AI prompt: story rules ----------
 const _gPromptSt = gPrompt;
 gPrompt = function () {
-  let p = _gPromptSt(); const mk = ($("q-make") || {}).value || "both"; if (mk === "carousel") return p;
-  const rules = `\nSTORIES (Instagram, 1080x1920)\n- Also write 4 story frames: "teaser" (her hook, announcing the new ${G.reel ? "reel" : "post"}), "point" (the one line people should remember), "poll" (a yes/no or this-or-that question her audience can answer, with 2 short options), "ask" (the same single ask as the carousel).\n- One line per frame, about 12 words max. Use her words. A "kicker" is an optional 1 to 3 word label.\n`;
-  p = p.replace("\nHER SCRIPT", rules + "\nHER SCRIPT");
-  return p.replace(/\]\}\s*$/, `],"stories":[{"type":"teaser","kicker":"New reel","headline":"..."},{"type":"point","kicker":"...","headline":"..."},{"type":"poll","kicker":"Quick poll","headline":"...?","options":"Yes / Not yet"},{"type":"ask","kicker":"...","headline":"...","keyword":"(only for comment-a-word asks)"}]}`);
+  const p = _gPromptSt(); return makeSet().stories ? CD.addStories(p, !!G.reel) : p;
 };
 const _apiSt = api;
 api = async function (p, o) { const r = await _apiSt(p, o); if (p === "/api/ai" && o && o.method === "POST" && r) window._lastAI = r.text || ""; return r; };
 const _gBuildSt = gBuild;
 gBuild = async function () {
-  const mk = ($("q-make") || {}).value || "both", mode = (document.querySelector("input[name=q-ai]:checked") || {}).value, A = gAnswers(), keep = S.slides, keepSrc = S.source;
+  const mk = mkValue(), mode = (document.querySelector("input[name=q-ai]:checked") || {}).value, A = gAnswers(), keep = S.slides, keepSrc = S.source;
   window._lastAI = ""; await _gBuildSt();
   const built = S.slides !== keep; if (!built) return;
+  if (mk === "none") { S.slides = keep; S.source = keepSrc; renderSlides(); changed(); return; }
   if (mk === "carousel") return;
   const ai = mode === "claude" ? stParseAI(window._lastAI) : mode === "paste" ? stParseAI($("g-answer").value) : null;
   if (mk === "stories") { S.slides = keep; S.source = keepSrc; stOnly = true; renderSlides(); } else stOnly = false;

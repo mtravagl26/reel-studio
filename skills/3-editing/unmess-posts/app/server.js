@@ -3,12 +3,13 @@
 // Data lives in $UNMESS_POSTS_HOME (default <REELS_HOME or ~/reels>/posts): brands/, exports/, renders/ (working files), bin/.
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), { execFile, spawn } = require("child_process");
 const CFG = require("./config.js");
+const { pdfFromPngs, renderFrames, renderStills, sleep } = require("./render.js");
+const BRAND = require("./brand.js");
 const PORT = +(process.env.PORT || 4310), APP = __dirname, PUB = path.join(APP, "public");
 const DATA = CFG.dataDir(), BR = path.join(DATA, "brands"), EX = path.join(DATA, "renders"), BIN = path.join(DATA, "bin"), OUT = CFG.exportDir();
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf", ".pdf": "application/pdf", ".mp4": "video/mp4" };
 const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "brand";
 const safe = s => path.basename(String(s || "")).replace(/[^\w.\- ()]/g, "_");
-const defaultBrand = n => ({ name: n, handle: "yourwebsite.com", colors: { paper: "#F7F3EA", surface: "#ECE6D6", ink: "#222A22", accent: "#C8664A", accent2: "#9DB58A", soft: "#F2D4C4" }, fonts: { heading: "Instrument Serif", body: "Libre Franklin", headingStyle: "italic-mix" }, logo: "", voice: { tone: "Warm, plain, confident.", rules: "Short sentences. Say what to do and what you get. No hype words.", avoid: "unlock, elevate, supercharge, game-changer" }, look: "paper" });
 const MAX_JSON = 30 << 20, MAX_UPLOAD = 2 << 30;
 function body(req, max = MAX_JSON) { return new Promise((r, j) => { const c = []; let n = 0; req.on("data", d => { n += d.length; if (n > max) { req.destroy(); j(Object.assign(new Error("That is too big."), { code: 413 })); } else c.push(d); }); req.on("end", () => r(Buffer.concat(c))); req.on("error", j); }); }
 function send(res, code, data, type = "application/json") { res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" }); res.end(type === "application/json" && typeof data !== "string" ? JSON.stringify(data) : data); }
@@ -17,60 +18,10 @@ function readJSON(f, dflt) { try { return JSON.parse(fs.readFileSync(f, "utf8"))
 function serveFile(res, f) { if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return send(res, 404, "not found", "text/plain"); res.writeHead(200, { "Content-Type": MIME[path.extname(f).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store" }); fs.createReadStream(f).pipe(res); }
 const chromePath = CFG.chromePath, claudePath = CFG.claudePath;
 function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
-// The first run gets the made-up sample brand, so the page has something to show.
-function seed() { if (fs.existsSync(BR) && fs.readdirSync(BR).some(n => fs.existsSync(path.join(BR, n, "brand.json")))) return; fs.mkdirSync(BR, { recursive: true }); fs.cpSync(path.join(APP, "sample-brands", "harbor-co"), path.join(BR, "harbor-co"), { recursive: true }); }
 // Runs the person's own signed-in Claude Code CLI in print mode with no tools. Nothing is stored; the prompt goes in on stdin.
-function runClaude(prompt) {
-  return new Promise((res, rej) => {
-    const bin = claudePath(); if (!bin) return rej(Object.assign(new Error(CFG.CLAUDE_MISSING), { code: "missing" }));
-    const pr = spawn(bin, ["-p", "--output-format", "text", "--tools", "", "--no-session-persistence"], { cwd: os.tmpdir(), env: process.env });
-    let out = "", err = ""; const t = setTimeout(() => { pr.kill(); rej(Object.assign(new Error("Claude took longer than 3 minutes."), { code: "timeout" })); }, +(process.env.UNMESS_CLAUDE_TIMEOUT_MS || 180000));
-    pr.stdout.on("data", d => out += d); pr.stderr.on("data", d => err += d);
-    pr.on("error", e => { clearTimeout(t); rej(Object.assign(e, { code: "missing" })); });
-    pr.on("close", code => { clearTimeout(t); if (code === 0 && out.trim()) return res(out); const msg = (err || out || "Claude exited " + code).trim(); console.error("claude -p exited " + code + ": " + msg.slice(0, 600)); rej(Object.assign(new Error(CFG.claudeErrorText(msg)), { code: CFG.claudeErrorCode(msg) })); });
-    pr.stdin.end(prompt);
-  });
-}
-function pdfFromPngs(pngs, w, h, out) { const html = `<!doctype html><html><head><style>@page{size:${w}px ${h}px;margin:0}html,body{margin:0;padding:0}img{display:block;width:${w}px;height:${h}px;page-break-after:always;break-after:page}</style></head><body>${pngs.map(f => `<img src="file://${encodeURI(f)}">`).join("")}</body></html>`; const hf = path.join(path.dirname(pngs[0]), "_pdf.html"); fs.writeFileSync(hf, html); return new Promise(r => execFile(chromePath(), ["--headless=new", "--disable-gpu", "--allow-file-access-from-files", `--user-data-dir=${path.join(os.tmpdir(), "unmess-posts-chrome-pdf")}`, "--no-pdf-header-footer", "--virtual-time-budget=8000", `--print-to-pdf=${out}`, "file://" + encodeURI(hf)], () => { fs.rmSync(hf, { force: true }); r(fs.existsSync(out)); })); }
+const runClaude = CFG.runClaude;
 function outDir(name) { const d = path.join(OUT, safe(name || today() + "-carousel")); fs.mkdirSync(d, { recursive: true }); return d; }
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-// One headless Chrome over its DevTools pipe; used for stills and for animation frames.
-async function withChrome(w, h, fn) {
-  const proc = spawn(chromePath(), ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-pipe", `--user-data-dir=${path.join(os.tmpdir(), `unmess-posts-cdp-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`)}`, `--window-size=${w},${h}`, "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
-  try {
-    const to = proc.stdio[3], from = proc.stdio[4]; let buf = "", id = 0; const pend = {};
-    from.on("data", d => { buf += d.toString(); let k; while ((k = buf.indexOf("\0")) >= 0) { const m = JSON.parse(buf.slice(0, k)); buf = buf.slice(k + 1); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; } } });
-    const cdp = (method, params = {}, sessionId) => new Promise(r => { const i = ++id; pend[i] = r; to.write(JSON.stringify({ id: i, method, params, sessionId }) + "\0"); });
-    await sleep(1200);
-    const ct = await cdp("Target.createTarget", { url: "about:blank" }); if (!ct.result) throw new Error("Chrome did not start");
-    const sid = (await cdp("Target.attachToTarget", { targetId: ct.result.targetId, flatten: true })).result.sessionId;
-    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }, sid); await cdp("Page.enable", {}, sid);
-    return await fn((m, p) => cdp(m, p, sid));
-  } finally { proc.kill(); }
-}
-// Waits for THIS page (not the one before it: navigation is not instant) to load and fit its text. 0.59.0.
-const WAIT_FIT = url => "new Promise(r=>{let n=0;(function w(){if((location.href===" + JSON.stringify(url) + "&&document.readyState==='complete'&&document.body&&document.body.dataset.fit)||n++>80){document.fonts.ready.then(()=>{window.__fit&&window.__fit();setTimeout(r,250)})}else setTimeout(w,100)})()})";
-// The evaluation can land while the old page is being replaced; then it is tried again.
-async function waitFit(cdp, url) { for (let k = 0; k < 4; k++) { const r = await cdp("Runtime.evaluate", { expression: WAIT_FIT(url), awaitPromise: true, returnByValue: true }); if (r && r.result && !r.error && !r.result.exceptionDetails) return; await sleep(300); } }
-async function renderFrames(url, w, h, times, dir) {
-  return withChrome(w, h, async cdp => {
-    await cdp("Page.navigate", { url }); await sleep(1800);
-    await waitFit(cdp, url);
-    let n = 0;
-    for (const t of times) { await cdp("Runtime.evaluate", { expression: `document.documentElement.style.setProperty('--t','${t}s')` }); const r = await cdp("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(dir, `f-${String(++n).padStart(4, "0")}.png`), Buffer.from(r.result.data, "base64")); }
-  });
-}
-// Renders slide pages to PNG: waits for fonts, pictures and the fit script before each capture.
-async function renderStills(jobs, w, h) {
-  return withChrome(w, h, async cdp => {
-    for (const jb of jobs) {
-      await cdp("Page.navigate", { url: jb.url }); await sleep(600);
-      await waitFit(cdp, jb.url);
-      const r = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); fs.writeFileSync(jb.out, Buffer.from(r.result.data, "base64"));
-    }
-  });
-}
 function ffmpegEncode(dir, fps, out) { return new Promise((res, rej) => execFile("ffmpeg", ["-y", "-framerate", String(fps), "-i", path.join(dir, "f-%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-movflags", "+faststart", out], e => e ? rej(e) : res())); }
 const R = require("./reels.js");
 async function openReel(reel, brand, opts = {}) {
@@ -98,31 +49,43 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/reel-upload" && req.method === "POST") { const dir = path.join(R.TMP, "uploads"); fs.mkdirSync(dir, { recursive: true }); const name = safe(u.searchParams.get("name") || "reel.mp4"), f = path.join(dir, Date.now() + "-" + name); fs.writeFileSync(f, await body(req, MAX_UPLOAD));
       try { const r = { id: "upload", kind: "upload", dir, title: name.replace(/\.[^.]+$/, ""), date: today(), mp4: f }; return send(res, 200, await openReel(r, u.searchParams.get("brand"), { transcribe: u.searchParams.get("transcribe") !== "0" })); } finally { fs.rmSync(f, { force: true }); } }
     if (p === "/api/reel-text" && req.method === "POST") { const j = await json(req); return send(res, 200, { script: R.textToScript(String(j.text || "")) }); }
-    if (p === "/api/brands" && req.method === "GET") { const l = fs.existsSync(BR) ? fs.readdirSync(BR).filter(n => fs.existsSync(path.join(BR, n, "brand.json"))) : []; return send(res, 200, l.map(n => ({ slug: n, name: readJSON(path.join(BR, n, "brand.json"), {}).name || n }))); }
-    if (p === "/api/brand" && req.method === "GET") { const s = slug(u.searchParams.get("brand")); const d = bdir(s); const f = path.join(d, "brand.json"); if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(defaultBrand(s), null, 2)); return send(res, 200, { slug: s, brand: readJSON(f, {}), library: readJSON(path.join(d, "library.json"), []), ...(() => { const sj = readJSON(path.join(d, "slides.json"), null); return sj && !Array.isArray(sj) ? { slides: sj.slides || null, source: sj.source || null, stories: sj.stories || null } : { slides: sj }; })() }); }
-    if (p === "/api/brand" && req.method === "POST") { const s = slug(u.searchParams.get("brand")); const d = bdir(s); const j = await json(req); fs.writeFileSync(path.join(d, "brand.json"), JSON.stringify(j, null, 2)); return send(res, 200, { ok: true }); }
+    if (p === "/api/brands" && req.method === "GET") { const l = BRAND.list(); const pk = BRAND.pick(); return send(res, 200, l.map(b => Object.assign(b, { start: b.slug === pk.slug, note: b.slug === pk.slug ? pk.note : "" }))); }
+    if (p === "/api/brand" && req.method === "GET") { const s = slug(u.searchParams.get("brand")); const b = BRAND.load(s); return send(res, 200, { slug: b.slug, brand: b.brand, library: b.library, recent: b.recent, kit: BRAND.kit(b.brand, b.library), slides: b.slides, source: b.source || null, stories: b.stories || null, single: b.single || null }); }
+    if (p === "/api/brand" && req.method === "POST") { const s = slug(u.searchParams.get("brand")); BRAND.saveBrand(s, await json(req)); return send(res, 200, { ok: true }); }
     if (p === "/api/slides" && req.method === "POST") { const s = slug(u.searchParams.get("brand")); const d = bdir(s); const t = (await body(req)).toString(); JSON.parse(t); fs.writeFileSync(path.join(d, "slides.json"), t); return send(res, 200, { ok: true }); }
-    if (p === "/api/library" && req.method === "POST") { const s = slug(u.searchParams.get("brand")); const d = bdir(s); const t = (await body(req)).toString(); JSON.parse(t); fs.writeFileSync(path.join(d, "library.json"), t); return send(res, 200, { ok: true }); }
-    if (p === "/api/asset" && req.method === "POST") { const s = slug(u.searchParams.get("brand")), kind = ["sticker", "photo", "icon", "logo", "font", "pic", "shot"].includes(u.searchParams.get("kind")) ? u.searchParams.get("kind") : "sticker"; const d = bdir(s); const name = safe(u.searchParams.get("name") || "file"); const dir = path.join(d, "assets", kind); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name), await body(req, 200 << 20)); return send(res, 200, { file: `${kind}/${name}`, url: `/brands/${s}/assets/${kind}/${name}` }); }
+    if (p === "/api/library" && req.method === "POST") { const s = slug(u.searchParams.get("brand")); const r = BRAND.saveLibrary(s, await json(req)); return send(res, 200, { ok: true, library: r.library.length, recent: r.recent }); }
+    if (p === "/api/kit" && req.method === "GET") { const s = slug(u.searchParams.get("brand")); const b = BRAND.brandOf(s); const lib = BRAND.libraryOf(s); return send(res, 200, { kit: BRAND.kit(b, lib), linked: b.from === "reels", reelsFile: b.reelsFile || "", cta: b.cta || "", assets: BRAND.assetsFolder(b).dir }); }
+    if (p === "/api/assets-folder" && req.method === "GET") { const s = slug(u.searchParams.get("brand")); const a = BRAND.assetsFolder(BRAND.brandOf(s)); return send(res, 200, { dir: a.dir, files: a.files.map(f => ({ name: path.basename(f), id: Buffer.from(f).toString("base64url") })) }); }
+    if (p === "/api/assets-folder-file" && req.method === "GET") { const s = slug(u.searchParams.get("brand")); const a = BRAND.assetsFolder(BRAND.brandOf(s)); const f = Buffer.from(String(u.searchParams.get("id") || ""), "base64url").toString(); return a.files.includes(f) ? serveFile(res, f) : send(res, 404, "not found", "text/plain"); }
+    if (p === "/api/assets-folder-import" && req.method === "POST") { const s = slug(u.searchParams.get("brand")); const a = BRAND.assetsFolder(BRAND.brandOf(s)); const j = await json(req); const f = Buffer.from(String(j.id || ""), "base64url").toString(); if (!a.files.includes(f)) return send(res, 404, { error: "Not in the assets folder." }); const kind = ["sticker", "icon", "graphic", "logo", "me", "photo"].includes(j.kind) ? j.kind : "graphic"; const dir = path.join(bdir(s), "assets", kind); fs.mkdirSync(dir, { recursive: true }); const name = safe(path.basename(f)); fs.copyFileSync(f, path.join(dir, name)); return send(res, 200, { file: `${kind}/${name}`, saved: BRAND.defaultSaved(kind) }); }
+    if (p === "/api/asset" && req.method === "POST") { const s = slug(u.searchParams.get("brand")), kind = ["sticker", "photo", "icon", "logo", "font", "pic", "shot", "graphic", "me", "cutout"].includes(u.searchParams.get("kind")) ? u.searchParams.get("kind") : "sticker"; const d = bdir(s); const name = safe(u.searchParams.get("name") || "file"); const dir = path.join(d, "assets", kind); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name), await body(req, 200 << 20)); return send(res, 200, { file: `${kind}/${name}`, url: `/brands/${s}/assets/${kind}/${name}`, saved: BRAND.defaultSaved(kind) }); }
     if (p === "/api/asset" && req.method === "DELETE") { const s = slug(u.searchParams.get("brand")); const f = path.join(BR, s, "assets", safe(path.dirname(u.searchParams.get("file") || "")), safe(path.basename(u.searchParams.get("file") || ""))); if (fs.existsSync(f)) fs.unlinkSync(f); return send(res, 200, { ok: true }); }
     if (p === "/api/reveal" && req.method === "POST") { const j = await json(req); const f = path.resolve(String(j.path || "")); if (CFG.inside(OUT, f) || CFG.inside(EX, f)) { const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open"; execFile(opener, [f], () => {}); } return send(res, 200, { ok: true }); }
     if (p === "/api/info") return send(res, 200, { app: "unmess-posts", exportLabel: process.env.UNMESS_EXPORT_LABEL || "", exportDir: CFG.tilde(OUT) });
     if (p === "/api/ai" && req.method === "GET") { const bin = claudePath(); if (!bin) return send(res, 200, { claude: false, signedIn: false, note: CFG.CLAUDE_MISSING }); const si = await CFG.claudeSignedIn(bin); return send(res, 200, { claude: true, signedIn: si, note: si === false ? CFG.CLAUDE_SIGNIN : "" }); }
     if (p === "/api/ai" && req.method === "POST") { const j = await json(req); try { const text = await runClaude(String(j.prompt || "")); return send(res, 200, { text }); } catch (e) { return send(res, 200, { error: String(e.message || e), code: e.code || "failed" }); } }
     if (p === "/api/slides-backup" && req.method === "POST") { const s = slug(u.searchParams.get("brand")); const d = bdir(s); const f = path.join(d, "slides.json"); if (fs.existsSync(f)) { const hd = path.join(d, "history"); fs.mkdirSync(hd, { recursive: true }); fs.copyFileSync(f, path.join(hd, `slides-${Date.now()}.json`)); } return send(res, 200, { ok: true }); }
+    if (p === "/api/export-html" && req.method === "POST") {
+      const j = await json(req); const out = path.join(EX, slug(j.brand || "posts"), "html-" + Date.now()); fs.mkdirSync(out, { recursive: true });
+      const name = safe(j.name || "posts.html").replace(/\.html?$/i, "") + ".html"; fs.writeFileSync(path.join(out, name), String(j.html || ""));
+      const saved = outDir(j.folderName); fs.copyFileSync(path.join(out, name), path.join(saved, name));
+      return send(res, 200, { url: `/renders/${slug(j.brand || "posts")}/${path.basename(out)}/${name}`, saved: path.join(saved, name) });
+    }
     if (p === "/api/export" && req.method === "POST") {
       const j = await json(req); const out = path.join(EX, slug(j.brand), String(Date.now())); fs.mkdirSync(out, { recursive: true });
-      const story = j.kind === "stories", pre = story ? "story" : "slide";
+      // kind: carousel (default), "stories" (into <folder>/stories/) or "single" (a single post, into <folder>/single/).
+      const story = j.kind === "stories" || j.kind === "single", pre = j.kind === "stories" ? "story" : j.kind === "single" ? "single" : "slide", sub = j.kind === "single" ? "single" : "stories";
       const chrome = chromePath(); if (!chrome) return send(res, 500, { error: "Chrome not found. Install Google Chrome, or set CHROME=/path/to/chrome." });
       const files = [], jobs = j.pages.map((h, k) => { const n = `${pre}-${String(k + 1).padStart(2, "0")}`; fs.writeFileSync(path.join(out, n + ".html"), h); files.push(`/renders/${slug(j.brand)}/${path.basename(out)}/${n}.png`); return { url: `http://localhost:${PORT}/renders/${slug(j.brand)}/${path.basename(out)}/${n}.html`, out: path.join(out, n + ".png") }; });
       await renderStills(jobs, j.w || 1080, j.h || 1350);
       const pngs = files.map((f, k) => path.join(out, `${pre}-${String(k + 1).padStart(2, "0")}.png`)).filter(f => fs.existsSync(f));
       if (pngs.length !== j.pages.length) return send(res, 500, { error: `Only ${pngs.length} of ${j.pages.length} ${story ? "stories" : "slides"} rendered. Try again.` });
       let pdf = null; if (!story && j.pdf !== false) { const pf = path.join(out, "carousel.pdf"); if (await pdfFromPngs(pngs, j.w || 1080, j.h || 1350, pf)) pdf = `/renders/${slug(j.brand)}/${path.basename(out)}/carousel.pdf`; }
-      let saved = null; if (j.save) { saved = outDir(j.folderName); const dest = story ? path.join(saved, "stories") : saved; fs.mkdirSync(dest, { recursive: true }); fs.readdirSync(dest).filter(f => new RegExp(`^${pre}-\\d+\\.(png|mp4)$`).test(f)).forEach(f => fs.rmSync(path.join(dest, f))); pngs.forEach(f => fs.copyFileSync(f, path.join(dest, path.basename(f)))); if (pdf) fs.copyFileSync(path.join(out, "carousel.pdf"), path.join(saved, "carousel (LinkedIn).pdf"));
-        if (story) fs.writeFileSync(path.join(dest, "stories.json"), JSON.stringify({ source: j.source || null, stories: j.stories || [] }, null, 2));
-        else fs.writeFileSync(path.join(saved, "slides.json"), JSON.stringify(j.source || j.stories ? { source: j.source || null, slides: j.slides || [], stories: j.stories || undefined } : (j.slides || []), null, 2)); }
-      return send(res, 200, { files, pdf, folder: out, saved: saved && story ? path.join(saved, "stories") : saved });
+      let saved = null; if (j.save) { saved = outDir(j.folderName); const dest = story ? path.join(saved, sub) : saved; fs.mkdirSync(dest, { recursive: true }); fs.readdirSync(dest).filter(f => new RegExp(`^${pre}-\\d+\\.(png|mp4)$`).test(f)).forEach(f => fs.rmSync(path.join(dest, f))); pngs.forEach(f => fs.copyFileSync(f, path.join(dest, path.basename(f)))); if (pdf) fs.copyFileSync(path.join(out, "carousel.pdf"), path.join(saved, "carousel (LinkedIn).pdf"));
+        if (j.kind === "single") fs.writeFileSync(path.join(dest, "single.json"), JSON.stringify({ source: j.source || null, single: j.single || null }, null, 2));
+        else if (story) fs.writeFileSync(path.join(dest, "stories.json"), JSON.stringify({ source: j.source || null, stories: j.stories || [] }, null, 2));
+        else fs.writeFileSync(path.join(saved, "slides.json"), JSON.stringify(j.source || j.stories || j.single ? { source: j.source || null, slides: j.slides || [], stories: j.stories || undefined, single: j.single || undefined } : (j.slides || []), null, 2)); }
+      return send(res, 200, { files, pdf, folder: out, saved: saved && story ? path.join(saved, sub) : saved });
     }
     if (p === "/api/video" && req.method === "POST") {
       const j = await json(req); const base = path.join(EX, slug(j.brand), "v" + Date.now()); fs.mkdirSync(base, { recursive: true });
@@ -149,8 +112,8 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { send(res, e.code === 413 ? 413 : 500, { error: String(e.message || e) }); }
 });
 if (require.main === module) {
-  seed();
+  BRAND.list();
   server.on("error", e => { console.error(e.code === "EADDRINUSE" ? `Port ${PORT} is in use. Unmess Posts may already be open: http://localhost:${PORT}/  (or set PORT)` : String(e)); process.exit(1); });
   server.listen(PORT, "127.0.0.1", () => console.log(`Unmess Posts: http://localhost:${PORT}\nBrands and working files: ${DATA}\nExports go to: ${OUT}`));
 }
-module.exports = { server, seed, trusted, runClaude };
+module.exports = { server, trusted, runClaude };

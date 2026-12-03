@@ -213,8 +213,11 @@ function hsize(t) { const l = String(t || "").replace(/\*/g, "").length; return 
       inner += H(80, 420, 900) + (slide.button ? `<div class="card"${F("button")} data-flow="2" data-gap="70" style="${as("text", .7)}left:80px;top:880px;width:800px;padding:36px 44px;font-weight:800;font-size:44px;line-height:1.3;color:${c.ink}">${esc(slide.button)}</div>` : "") + IMG(3, 50, false);
       if (b.logo) inner += `<img class="logo" src="${ctx.assetBase}/assets/${b.logo}" style="left:80px;right:auto;top:100px">`;
     }
+    // A built-in icon (0.59.0) for a point or ask slide with no picture: top right, in the accent color.
+    const ic = !img && (type === "point" || type === "cta") ? (slide.iconSvg || (slide.icon && g.CI ? g.CI.svg(slide.icon) : "")) : "";
+    if (ic) inner += `<div class="ic" style="position:absolute;right:80px;top:${type === "cta" ? 120 : 110}px;width:170px;height:170px;color:${dark || accentBg ? c.soft : c.accent};z-index:6;${as("stickers", .9)}">${ic.replace("<svg ", '<svg style="width:100%;height:100%" ')}</div>`;
     const foot = `<div class="foot" style="left:80px">${esc((b.handle || "").toUpperCase())}</div><div class="foot" style="right:80px">${i} / ${total}</div>`;
     return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><div class="s"><div class="c" data-lim="1225">${stickers(Object.assign({}, ctx, { as, hasImage: !!img }), type, i, flow)}${inner}${foot}</div></div><script>${FIT}</script></body></html>`;
   }
   g.CS = { render, md, esc, lint, lintScript, words, plain, sentences };
-})(window);
+})(typeof window !== "undefined" ? window : globalThis);

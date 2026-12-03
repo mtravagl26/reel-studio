@@ -8,7 +8,7 @@ function undo() { if (!HIST.length) return toast("Nothing to undo"); S.slides = 
 document.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.shiftKey) { const a = document.activeElement; if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA")) return; e.preventDefault(); undo(); } });
 
 // ---------- slide list (editor on the left) ----------
-const PICS = () => S.library.filter(a => a.kind === "pic" || a.kind === "shot" || a.kind === "photo");
+let PICS = () => S.library.filter(a => a.kind === "pic" || a.kind === "shot" || a.kind === "photo");
 function picSelect(i, s) {
   return `<label>Picture</label><div class="row"><select onchange="setPic(${i},this.value)"><option value="">No picture</option>${PICS().map(a => `<option value="${CS.esc(a.file)}" ${a.file === s.image ? "selected" : ""}>${CS.esc(a.name)}${a.shot ? " (screenshot)" : ""}</option>`).join("")}</select><button class="s" style="flex:none" onclick="uploadPicFor(${i})">Upload new</button></div>`;
 }
@@ -140,63 +140,15 @@ $("q-goal").onchange = gGoal;
 document.querySelectorAll("input[name=q-ai]").forEach(r => r.onchange = gAiMode);
 function gAiMode() { const m = document.querySelector("input[name=q-ai]:checked").value; $("g-paste").style.display = m === "paste" ? "" : "none"; if (m === "paste") $("g-prompt").textContent = gPrompt(); }
 function gAnswers() { return { goal: $("q-goal").value, keyword: $("q-keyword").value.trim().toUpperCase(), get: $("q-get").value.trim(), ask: $("q-ask").value.trim() || $("q-ask").placeholder, len: $("q-len").value }; }
-function askSlide(A) {
-  if (A.goal === "comments") return { type: "keyword", headline: "Comment the word below", keyword: A.keyword || "YES", body: A.get ? `and I'll send you ${A.get}.` : "" };
-  return { type: "cta", headline: { saves: "**Save** this for *later*", link: "Want the *next step*?", calls: "Want a hand with *this*?" }[A.goal], button: A.ask };
-}
+// Drafting lives in draft.js (CD), shared with the command line (0.59.0).
+function askSlide(A) { return CD.askSlide(A); }
 function gPrompt() {
-  const b = S.brand, A = gAnswers(), n = { "5-6": "5 to 6", "7-9": "7 to 9", "10": "up to 10" }[A.len];
   const pics = G.pics.filter(p => p.place !== "none").map((p, k) => `PIC${k + 1}: "${p.item.name}" (${p.item.shot ? "screenshot" : "photo"})`).join("\n");
-  return `You are laying out an Instagram carousel for ${b.name} from her own script.
-
-KEEP HER WORDS. Use her sentences and phrasing. Cut and split; do not rewrite, polish or add new claims. Only shorten a sentence when it will not fit on a slide, and keep her wording when you do. Do not invent stories, quotes, numbers or results. If something is missing, write [FILL IN: what is missing].
-
-BRAND VOICE
-Tone: ${b.voice.tone}
-Rules:
-${b.voice.rules}
-Never use these words: ${b.voice.avoid}
-
-LAYOUT RULES
-- ${n} slides in total.
-- Slide 1 is a "cover": her hook in 12 words or fewer, plus an optional one-line "sub".
-- One idea per slide. Each "point" slide: a headline of 3 to 8 words and a body of 1 to 3 short sentences, 45 words max for the whole slide.
-- Write numbers as digits.
-- In headlines, wrap exactly one accent word in *single stars* (italic) and optionally one word in **double stars** (bold).
-- Use a "list" slide only when she lists 3 to 5 short items.
-- The last slide is the only ask. Use exactly this ask: ${A.goal === "comments" ? `a "keyword" slide where they comment ${A.keyword || "[KEYWORD]"} to get ${A.get || "[what they get]"}` : `a "cta" slide with button "${A.ask}"`}.
-${pics ? `\nPICTURES SHE ADDED (attach one to a slide by adding "image":"PIC1"; screenshots fit "point" or "screen" slides next to the step they show):\n${pics}\n` : ""}
-HER SCRIPT
-"""
-${$("g-script").value.trim()}
-"""
-
-Answer with JSON only, no other text:
-{"slides":[{"type":"cover","headline":"...","sub":"..."},{"type":"point","headline":"...","body":"..."},{"type":"list","headline":"...","title":"...","items":["..."]},{"type":"screen","headline":"...","body":"...","image":"PIC1"},{"type":"quote","text":"...","by":"${b.name}"},{"type":"cta","headline":"...","button":"..."},{"type":"keyword","headline":"...","keyword":"...","body":"..."}]}`;
+  return CD.carouselPrompt(S.brand, gAnswers(), $("g-script").value, pics);
 }
-function localSlides(t, A) {
-  let P = paras(t); if (P.length === 1) { const se = CS.sentences(P[0]); P = []; for (let k = 0; k < se.length; k += 2) P.push(se.slice(k, k + 2).join(" ")); }
-  const ASK = /\b(comment|save|share|follow|dm|click|tap|book|sign up|subscribe|download|grab|link in bio)\b/i;
-  if (P.length > 2 && ASK.test(P[P.length - 1])) P.pop();
-  const hookSe = CS.sentences(P[0]); const hook = (hookSe[0] || P[0]).replace(/[.]$/, ""); const rest = hookSe.slice(1).join(" ");
-  const hw = hook.split(" "); const out = [{ type: "cover", headline: hw.length > 1 ? hw.slice(0, -1).join(" ") + " *" + hw[hw.length - 1] + "*" : hook, sub: CS.words(rest) && CS.words(rest) <= 16 ? rest : "" }];
-  if (CS.words(rest) > 16) P.splice(1, 0, rest);
-  const max = { "5-6": 6, "7-9": 9, "10": 10 }[A.len] - 2;
-  P.slice(1).slice(0, max).forEach(p => {
-    const se = CS.sentences(p); let head = se[0] || p, body = se.slice(1).join(" ");
-    if (CS.words(head) > 9) { const m = head.match(/^(.{8,70}?)[:,—–-]\s+(.+)$/); if (m) { head = m[1]; body = (m[2].charAt(0).toUpperCase() + m[2].slice(1) + " " + body).trim(); } }
-    head = head.replace(/[.:]$/, ""); const w = head.split(" "); head = "**" + w[0] + "** " + w.slice(1).join(" ");
-    out.push({ type: "point", headline: head, body });
-  });
-  out.push(askSlide(A)); return out;
-}
-function parseSlides(txt) { const m = String(txt).replace(/```json|```/g, "").match(/\{[\s\S]*\}|\[[\s\S]*\]/); if (!m) throw new Error("No JSON in the answer"); const j = JSON.parse(m[0]); const a = Array.isArray(j) ? j : j.slides; if (!a || !a.length) throw new Error("No slides in the answer"); return a.filter(s => s && TYPES[s.type]); }
-function enforceAsk(sl, A) {
-  const asks = sl.filter(s => s.type === "cta" || s.type === "keyword"); const last = asks[asks.length - 1];
-  sl = sl.filter(s => !(s.type === "cta" || s.type === "keyword"));
-  const mine = askSlide(A); if (last && last.type === mine.type) { mine.headline = last.headline || mine.headline; if (mine.type === "keyword" && last.body && !A.get) mine.body = last.body; }
-  sl.push(mine); return sl;
-}
+function localSlides(t, A) { return CD.localSlides(t, A); }
+function parseSlides(txt) { return CD.parseSlides(txt); }
+function enforceAsk(sl, A) { return CD.enforceAsk(sl, A); }
 function placePics(sl) {
   const pts = sl.map((s, i) => [s, i]).filter(([s]) => s.type === "point" || s.type === "screen"), sug = gSuggest(pts.length);
   const used = G.pics.filter(p => p.place !== "none");
@@ -223,7 +175,7 @@ async function gBuild() {
   } catch (e) { btn.disabled = false; btn.textContent = "Build my slides"; toast(String(e.message || e).slice(0, 160)); return; }
   sl = placePics(enforceAsk(sl, A));
   await fetch("/api/slides-backup?brand=" + S.slug, { method: "POST" });
-  snap(true); S.slides = sl; S.brand.look = $("q-look").value; S.brand.size = $("q-size").value; fillBrand(); cur = 0; renderSlides(); changed();
+  window._lastBuildAt = Date.now(); snap(true); S.slides = sl; S.brand.look = $("q-look").value; S.brand.size = $("q-size").value; fillBrand(); cur = 0; renderSlides(); changed();
   document.querySelector("[data-t=car]").click(); toast(`Built ${sl.length} slides. Check the list under the preview.`);
 }
 

@@ -50,7 +50,7 @@ function rTick(k, on, quiet) {
   const f = G.frames[k]; if (!f) return;
   if (on) {
     let item = S.library.find(a => a.file === f.file);
-    if (!item) { item = { file: f.file, kind: "pic", name: `${(G.reel && G.reel.title || "Reel").slice(0, 40)} ${fmtT(f.t)}`, shot: false, fromReel: true }; S.library.push(item); renderLib(); changed(); }
+    if (!item) { item = { file: f.file, kind: "pic", saved: false, name: `${(G.reel && G.reel.title || "Reel").slice(0, 40)} ${fmtT(f.t)}`, shot: false, fromReel: true }; S.library.push(item); renderLib(); changed(); }
     if (!G.pics.some(p => p.frame === f.file)) G.pics.push({ item, place: f.cover ? "cover" : "auto", fromReel: true, frame: f.file });
   } else G.pics = G.pics.filter(p => p.frame !== f.file);
   if (!quiet) gPics();
@@ -79,8 +79,7 @@ function rPickMp4() { const el = $("file"); el.value = ""; el.accept = "video/*"
 // ---------- AI prompt: spoken reel text ----------
 const _gPrompt = gPrompt;
 gPrompt = function () {
-  let p = _gPrompt(); if (!G.reel) return p;
-  return p.replace("KEEP HER WORDS.", `SOURCE: this is spoken reel text, the transcript of her finished reel "${G.reel.title}". Tighten it into slides: drop spoken filler, repeats, false starts and "so"/"and" openers, but keep her words and phrasing. One idea per slide. A spoken sign-off like "follow for more" or "comment X" is the ask, not a point.\n\nKEEP HER WORDS.`);
+  const p = _gPrompt(); return G.reel ? CD.reelRule(p, G.reel.title) : p;
 };
 
 // ---------- record where a carousel came from ----------
@@ -88,7 +87,7 @@ function sourceRec() { const R = G.reel; if (!R) return null; return { type: R.k
 const _gBuild = gBuild;
 gBuild = async function () { const before = S.slides; await _gBuild(); if (S.slides !== before) { S.source = sourceRec(); changed(); } };
 save = async function () {
-  const sl = S.source || S.stories ? { source: S.source || null, slides: S.slides, ...(S.stories ? { stories: S.stories } : {}) } : S.slides;
+  const sl = S.source || S.stories || S.single ? { source: S.source || null, slides: S.slides, ...(S.stories ? { stories: S.stories } : {}), ...(S.single ? { single: S.single } : {}) } : S.slides;
   await fetch("/api/brand?brand=" + S.slug, { method: "POST", body: JSON.stringify(S.brand) }); await fetch("/api/slides?brand=" + S.slug, { method: "POST", body: JSON.stringify(sl) }); await fetch("/api/library?brand=" + S.slug, { method: "POST", body: JSON.stringify(S.library) }); $("saved").textContent = "saved"; loadBrandsKeep();
 };
 const _loadBrand = loadBrand;

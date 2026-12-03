@@ -27,10 +27,13 @@ pre{white-space:pre-wrap;background:#faf9f4;border:1px solid var(--line);border-
 .tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:12px}.tools .sep{width:14px}.slide.on{border-color:var(--acc);box-shadow:0 0 0 2px #2F6B4F33}.th.on{outline:3px solid var(--acc)}
 .sth{width:162px;height:288px;border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative;background:#fff;cursor:pointer}.sth iframe{width:1080px;height:1920px;border:0;transform:scale(.15);transform-origin:0 0;pointer-events:none}.sth.on{outline:3px solid var(--acc)}.sth.off{opacity:.35}
 .choice{cursor:pointer;padding:28px}.choice:hover{border-color:var(--acc)}.choice p{color:#555}.reels{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.reel{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fafaf6;cursor:pointer;font-size:13px}.reel:hover{border-color:var(--acc)}.reel img{width:100%;height:230px;object-fit:cover;display:block;background:#ddd}.reel div{padding:8px}.reel b{display:block;font-size:13.5px;line-height:1.3}.fr{position:relative}.fr .tag{position:absolute;left:12px;top:12px;background:var(--acc);color:#fff;border-radius:99px;padding:1px 8px;font-size:11px}
+#setup{position:fixed;inset:0;background:rgba(20,20,20,.45);display:none;align-items:center;justify-content:center;z-index:60}.setupcard{max-width:520px;width:92%}
+.kit{list-style:none;padding:0;margin:8px 0 12px;columns:2}.kit li{margin:4px 0}.kit .ok{color:#2F6B4F}.kit .miss{color:#9a4a2a}.kit .skip{color:#888}
+.need{padding:10px 0;border-top:1px solid var(--line)}.libtools{margin-bottom:12px;flex-wrap:wrap}.libtools input{max-width:300px}.libbar{display:flex;gap:6px;align-items:center;margin-top:6px}.libbar .on{color:#C8664A;border-color:#C8664A}.star.on{color:#C08A00;border-color:#C08A00}.item{position:relative}.item.sel{outline:3px solid var(--acc)}.pickbox{position:absolute;left:6px;top:6px;margin:0}.pickbox input{width:auto}.used{display:block;color:#777;margin-top:4px;font-size:11px}
 #toast{position:fixed;right:18px;bottom:18px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:50}
 </style></head><body>
-<header><h1>Unmess Posts</h1><select id="brandSel" style="width:220px"></select><button onclick="newBrand()">New brand</button><span class="note" id="saved"></span><span style="flex:1"></span><button onclick="undo()" id="undoBtn" title="Undo last change (Cmd+Z)">Undo</button><button class="p" onclick="doExport()">Export</button></header>
-<nav><button data-t="start" class="on">Start</button><button data-t="car">Carousel</button><button data-t="sto">Stories</button><button data-t="brand">Brand</button><button data-t="lib">Library</button></nav>
+<header><h1>Unmess Posts</h1><select id="brandSel" style="width:220px"></select><button onclick="newBrand()">New brand</button><span class="note" id="saved"></span><span class="note" id="brandNote" style="display:none;max-width:420px"></span><span style="flex:1"></span><button onclick="undo()" id="undoBtn" title="Undo last change (Cmd+Z)">Undo</button><button onclick="doExportHtml()" title="One .html file with every slide, the single post and the stories: editable, with a Save PNG button per frame">Export HTML</button><button class="p" onclick="doExport()">Export</button></header>
+<nav><button data-t="start" class="on">Start</button><button data-t="car">Carousel</button><button data-t="one">Single post</button><button data-t="sto">Stories</button><button data-t="brand">Brand</button><button data-t="lib">Library</button></nav>
 <main>
 <section class="tab on" id="t-start">
  <div class="steps"><span id="st0" class="on">Start</span><span id="st1">1. Script and pictures</span><span id="st2">2. A few questions</span><span id="st3">3. Your slides</span></div>
@@ -59,7 +62,7 @@ pre{white-space:pre-wrap;background:#faf9f4;border:1px solid var(--line);border-
    <label>3. Where should each picture go?</label><div id="q-pics" class="note">No pictures added. That's fine.</div>
    <div class="row"><div><label>4. Look</label><select id="q-look"><option value="paper">Paper (grid, hard shadows)</option><option value="clean">Clean (flat, thin lines)</option><option value="bold">Bold (color blocks)</option></select></div><div><label>Size</label><select id="q-size"><option value="4:5">4:5 feed (best)</option><option value="1:1">1:1 square</option><option value="3:4">3:4 tall</option></select></div></div>
    <label>5. How long?</label><select id="q-len"><option value="5-6">Short: 5 to 6 slides</option><option value="7-9" selected>Standard: 7 to 9 slides</option><option value="10">Long: up to 10 slides</option></select>
-   <label>6. What should I make?</label><select id="q-make"><option value="both" selected>Carousel and stories</option><option value="carousel">Carousel only</option><option value="stories">Stories only (keeps your current carousel)</option></select>
+   <label>6. What should I make? (any mix)</label><div class="radios" id="q-make"><label><input type="checkbox" id="q-mk-carousel" checked> Carousel</label><label><input type="checkbox" id="q-mk-single"> Single post (one image: a hook and 3 to 5 points, a quote or a stat)</label><label><input type="checkbox" id="q-mk-stories" checked> Stories</label><span class="note">Leaving one out keeps what you already have for it.</span></div>
    <label>Who writes the slides?</label>
    <div class="radios"><label><input type="radio" name="q-ai" value="claude" id="q-ai-claude"> Claude drafts them from your words <span class="note" id="q-ai-note"></span></label><span id="q-ai-fallbacks" style="display:none"><label><input type="radio" name="q-ai" value="local"> Without AI: split my script as written</label><label><input type="radio" name="q-ai" value="paste"> Copy a prompt for another AI and paste its answer back</label></span></div>
    <div id="g-aifail" class="flag" style="display:none" role="alert"></div>
@@ -68,6 +71,15 @@ pre{white-space:pre-wrap;background:#faf9f4;border:1px solid var(--line);border-
    <div style="text-align:right"><button class="p" id="g-build" onclick="gBuild()">Build my slides</button></div></div>
  </div>
 </section>
+<section class="tab" id="t-one"><div class="grid" style="grid-template-columns:480px 1fr">
+ <div><div class="card" style="margin-bottom:16px"><h2>Single post</h2><p class="note" style="margin-top:-4px">One image that stands alone: one idea in your words, about 40 words. Looks finished with no picture.</p>
+  <label>Layout</label><div class="row" id="sn-layouts"><button data-l="points" onclick="snLayout('points')">Hook and points</button><button data-l="quote" onclick="snLayout('quote')">Quote</button><button data-l="stat" onclick="snLayout('stat')">Stat</button></div>
+  <label>Size</label><select id="sn-size" onchange="snSize(this.value)"><option value="4:5">4:5 (1080x1350)</option><option value="1:1">1:1 (1080x1080)</option></select>
+  <div id="sn-fields"></div><div id="sn-needs" style="display:none;margin-top:12px"></div>
+  <div class="row" style="margin:12px 0"><button onclick="snMake()">Make a single post from my script</button><button class="p" onclick="snExport()">Export single post</button><button class="s" onclick="snDelete()">Delete it</button></div></div></div>
+ <div><div class="card" style="text-align:center"><p class="note" style="margin:0 0 8px">Click any text on the post to edit it. Use *stars* for an accent word, **double** for bold.</p><div class="big" id="sn-big"></div>
+  <div class="tools"><button class="s" onclick="snUndo()">Undo</button></div></div>
+  <div class="card" id="sn-checks" style="margin-top:16px;text-align:left"></div><div id="sn-exp" class="card" style="margin-top:16px;display:none"></div></div></div></section>
 <section class="tab" id="t-sto"><div class="grid" style="grid-template-columns:480px 1fr">
  <div><div class="card" style="margin-bottom:16px"><h2>Stories</h2><p class="note" style="margin-top:-4px">1080x1920 frames in your brand look. Text stays out of the top 250 px and bottom 340 px, where Instagram puts its buttons. A PNG can't carry Instagram's real link, poll or question stickers: the dashed box shows where to add one in Instagram.</p>
   <div class="row" style="margin:10px 0"><button onclick="stMake()">Make stories from my script</button><button class="p" onclick="stExport()">Export stories</button></div>
@@ -76,7 +88,7 @@ pre{white-space:pre-wrap;background:#faf9f4;border:1px solid var(--line);border-
   <div class="tools"><button class="s" onclick="stNav(-1)">‹ Prev</button><span id="st-pg"></span><button class="s" onclick="stNav(1)">Next ›</button><span class="sep"></span><button class="s" onclick="stMv(stCur,-1)">◀ Move</button><button class="s" onclick="stMv(stCur,1)">Move ▶</button><button class="s" onclick="stUndo()">Undo</button></div>
   <div class="tools"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;margin:0"><input type="checkbox" id="st-guides" checked style="width:auto" onchange="stPreview()"> Show what Instagram covers</label><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;margin:0"><input type="checkbox" id="st-marks" checked style="width:auto" onchange="S.brand.storyMarks=this.checked;changed();stPreview()"> Keep the dashed sticker boxes in the PNG</label></div></div>
   <div class="card" id="st-checks" style="margin-top:16px;text-align:left"></div><div class="strip" id="st-strip" style="margin-top:16px"></div><div id="st-exp" class="card" style="margin-top:16px;display:none"></div></div></div></section>
-<section class="tab" id="t-brand"><div class="grid">
+<section class="tab" id="t-brand"><div class="card" id="kitBox" style="margin-bottom:16px"></div><div class="grid">
  <div class="card"><h2>Who is this for</h2><label>Brand name</label><input type="text" id="b-name"><label>Handle or website (footer)</label><input type="text" id="b-handle">
   <label>Logo</label><div class="row"><div id="logoPrev" class="note">No logo yet</div><button class="s" onclick="pick('logo')">Upload logo</button></div>
   <h2 style="margin-top:20px">Colors</h2><div class="colors" id="colors"></div>
@@ -88,9 +100,9 @@ pre{white-space:pre-wrap;background:#faf9f4;border:1px solid var(--line);border-
   <label>Stickers per slide</label><select id="b-stick"><option>0</option><option>1</option><option selected>2</option><option>3</option></select>
   <p class="note">Everything saves automatically. Your brand lives in the <span class="pill">brands/</span> folder, so you can back it up or share it.</p></div></div></section>
 <section class="tab" id="t-lib"><div class="card"><h2>Library</h2><div class="drop" id="drop">Drop stickers, photos, icons or logos here, or <button class="s" onclick="pick('sticker')">choose files</button><br><span class="note">Transparent PNGs work best for stickers. Icons can be SVG.</span></div>
- <div class="row" style="max-width:520px;margin-bottom:12px"><div><label>Cut out from a photo</label><button class="s" onclick="pickCut()">Choose a photo or screenshot</button><span class="note" style="display:block">Finds the person or object and removes the background (Mac only).</span></div><div><label>Add as</label><select id="kind"><option value="sticker">Sticker (used to decorate slides)</option><option value="photo">Photo</option><option value="icon">Icon (library only)</option></select></div></div><div class="lib" id="libGrid"></div></div></section>
+ <div class="row" style="max-width:520px;margin-bottom:12px"><div><label>Cut out from a photo</label><button class="s" onclick="pickCut()">Choose a photo or screenshot</button><span class="note" style="display:block">Finds the person or object and removes the background (Mac only).</span></div><div><label>Add as</label><select id="kind"><option value="sticker">Sticker (used to decorate slides)</option><option value="graphic">Brand graphic</option><option value="icon">Icon</option><option value="logo">Logo</option><option value="me">Photo of you</option><option value="photo">Photo for one post (not saved unless you star it)</option></select></div></div><div class="lib" id="libGrid"></div></div></section>
 <section class="tab" id="t-car"><div class="grid" style="grid-template-columns:480px 1fr">
- <div><div class="card" style="margin-bottom:16px"><h2>Slides</h2><div class="row" style="margin-bottom:12px"><div><label>Size</label><select id="b-size"><option value="4:5">4:5 · 1080x1350 (feed, safe default)</option><option value="3:4">3:4 · 1080x1440 (taller, check your grid)</option><option value="1:1">1:1 · 1080x1080 (square)</option></select></div></div><div id="slides"></div><div class="row"><select id="addType"><option>cover</option><option selected>point</option><option>list</option><option>screen</option><option>quote</option><option>keyword</option><option>cta</option></select><button onclick="addSlide()">Add slide</button></div></div>
+ <div><div class="card" id="needs" style="margin-bottom:16px;display:none"></div><div class="card" style="margin-bottom:16px"><h2>Slides</h2><div class="row" style="margin-bottom:12px"><div><label>Size</label><select id="b-size"><option value="4:5">4:5 · 1080x1350 (feed, safe default)</option><option value="3:4">3:4 · 1080x1440 (taller, check your grid)</option><option value="1:1">1:1 · 1080x1080 (square)</option></select></div></div><div id="slides"></div><div class="row"><select id="addType"><option>cover</option><option selected>point</option><option>list</option><option>screen</option><option>quote</option><option>keyword</option><option>cta</option></select><button onclick="addSlide()">Add slide</button></div></div>
   <div class="card" style="margin-bottom:16px"><h2>Animation</h2><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:#333"><input type="checkbox" id="an-on" style="width:auto"> Animate my slides (exports as short videos)</label>
  <div class="row"><div><label>Headline</label><select id="an-headline"></select></div><div><label>Text blocks</label><select id="an-text"></select></div><div><label>Stickers</label><select id="an-stickers"></select></div></div>
  <div class="row"><div><label>Length</label><select id="an-dur"><option value="3">3 seconds</option><option value="4" selected>4 seconds</option><option value="5">5 seconds</option></select></div><div><button onclick="playAnim()">Play preview</button></div><div><button class="p" onclick="doVideo()">Export videos</button></div></div><div id="vexp" style="margin-top:10px"></div></div>
@@ -99,6 +111,10 @@ pre{white-space:pre-wrap;background:#faf9f4;border:1px solid var(--line);border-
 </main><div id="toast"></div><input type="file" id="file" multiple style="display:none">
 <script src="engine.js"></script>
 <script src="story-engine.js"></script>
+<script src="single-engine.js"></script>
+<script src="draft.js"></script>
+<script src="html-export.js"></script>
+<script src="icons.js"></script>
 <script>
 let S={slug:"",brand:null,library:[],slides:[]},cur=0,pickCtx=null,tmr;
 const $=id=>document.getElementById(id),COL=[["paper","Page"],["surface","Soft page"],["ink","Text and lines"],["accent","Accent"],["accent2","Second accent"],["soft","Pastel"]];
@@ -157,4 +173,6 @@ $("brandSel").onchange=e=>loadBrand(e.target.value);
 </script>
 <script src="unmess.js"></script>
 <script src="reel.js"></script>
-<script src="stories.js"></script></body></html>
+<script src="stories.js"></script>
+<script src="single.js"></script>
+<script src="brandkit.js"></script><div id="setup"></div></body></html>

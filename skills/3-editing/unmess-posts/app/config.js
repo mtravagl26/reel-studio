@@ -73,4 +73,17 @@ async function swiftTool(src, bin) {
   if (err || !exists(bin)) return { error: "Couldn't build the Apple Vision helper (needs the Xcode command line tools: xcode-select --install)." };
   return { path: bin };
 }
-module.exports = { HOME, reelsHome, dataDir, exportDir, tilde, inside, within, onPath, chromePath, claudePath, CLAUDE_MISSING, CLAUDE_SIGNIN, claudeSignedIn, claudeErrorCode, claudeErrorText, swiftTool };
+// Runs the person's own signed-in Claude Code CLI in print mode with no tools; the prompt goes in on stdin, nothing is saved.
+function runClaude(prompt) {
+  return new Promise((res, rej) => {
+    const bin = claudePath(); if (!bin) return rej(Object.assign(new Error(CLAUDE_MISSING), { code: "missing" }));
+    const pr = require("child_process").spawn(bin, ["-p", "--output-format", "text", "--tools", "", "--no-session-persistence"], { cwd: os.tmpdir(), env: process.env });
+    let out = "", err = ""; const t = setTimeout(() => { pr.kill(); rej(Object.assign(new Error("Claude took longer than 3 minutes."), { code: "timeout" })); }, +(process.env.UNMESS_CLAUDE_TIMEOUT_MS || 180000));
+    pr.stdout.on("data", d => out += d); pr.stderr.on("data", d => err += d);
+    pr.on("error", e => { clearTimeout(t); rej(Object.assign(e, { code: "missing" })); });
+    pr.on("close", code => { clearTimeout(t); if (code === 0 && out.trim()) return res(out); const msg = (err || out || "Claude exited " + code).trim(); console.error("claude -p exited " + code + ": " + msg.slice(0, 600)); rej(Object.assign(new Error(claudeErrorText(msg)), { code: claudeErrorCode(msg) })); });
+    pr.stdin.end(prompt);
+  });
+}
+
+module.exports = { runClaude, HOME, reelsHome, dataDir, exportDir, tilde, inside, within, onPath, chromePath, claudePath, CLAUDE_MISSING, CLAUDE_SIGNIN, claudeSignedIn, claudeErrorCode, claudeErrorText, swiftTool };
