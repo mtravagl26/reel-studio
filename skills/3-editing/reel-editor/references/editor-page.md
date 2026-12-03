@@ -51,6 +51,15 @@ After a cut change the next Re-render runs `cut.py` again (it rebuilds `master.m
 
 Runs `cut.py` (only when the cuts changed), `render.sh` (preview quality, same as a draft: build, HyperFrames render, `mix_audio.py`, -16 LUFS), `qa.py`, then makes `renders/vNNN.mp4` (a clone of `final.mp4`) and `renders/vNNN-phone.mp4` (H.264 CRF 26, same as `deliver.sh`'s phone copy). Previous renders stay; the page has a version picker to compare. The page shows queued / cutting / rendering / checks / done or failed with the reason (full log: `editor/render.log`). One render at a time; edits are paused while it runs. It never delivers: copying to the delivery folder stays a separate step (`deliver.sh`, and archive older versions into `Archive`, never delete).
 
+## Optional: Make a carousel (Unmess Posts, 0.59.0)
+
+Unmess Posts is an optional companion app that runs on the same computer and turns a reel into a carousel. Nothing here needs it, and without it the Edit page looks and works exactly as before.
+
+- When the page opens, this server asks `<url>/api/health` once (under a second, no error shown if nothing answers; the answer is kept 15 s). Only when it answers `{"app":"unmess-posts","ok":true}` does the Finish tab show a **Make a carousel** button beside **Next: 2 Cover**.
+- The button opens `<url>/?reel=<this reel's folder>` in a new tab: the absolute path of the reel folder (the one this server was started with, holding `master_transcript.json`, `edit.json`, `final.mp4` and `renders/`). Nothing is uploaded; Unmess Posts reads the folder on this computer.
+- `<url>` is `UNMESS_POSTS_URL`, default `http://localhost:4310`. Set it before starting the server: `export UNMESS_POSTS_URL=http://localhost:4310`.
+- On a phone over Wi-Fi the button isn't shown: the companion app answers only on the computer. Code: `review/companion.mjs`, `/api/companion`.
+
 ## Safety
 
 Every change first copies `edit.json`, `edl.json`, `master_transcript.json`, `expected.txt` and `editor/state.json` (and `brand.json` when it is about to change) to `editor/history/<timestamp>-<what>/`. **Undo** restores the newest snapshot and moves it to `editor/history/undone/`. Quick repeated tweaks of the same field within 30 s share one snapshot. The first time the page opens a reel it adds a short `id` to each card and sound in `edit.json` (the build ignores it) and keeps the file as it was in `editor/edit.json.before-editor`.

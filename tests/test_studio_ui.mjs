@@ -9,6 +9,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
+import http from "node:http";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), ".."), SKILL = join(ROOT, "skills/3-editing/reel-editor");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -25,7 +26,10 @@ ff(["-i", join(reel, "raw.mp4"), "-ac", "1", "-ar", "48000", join(reel, "voice.w
 const NAMES = ["alpha", "beta", "gamma.", "delta", "epsilon", "zeta."];
 writeFileSync(join(reel, "transcript.json"), JSON.stringify(NAMES.map((text, i) => ({ text, start: i * 1.5 + 0.2, end: i * 1.5 + 0.6 }))));
 writeFileSync(join(reel, "proposal.json"), JSON.stringify({ title: "Studio test reel", proposedCut: [[0, 10]], accentWords: [], cards: [{ id: "g1", type: "tag", kind: "Pill", what: "Pill: hello", text: "hello", anchor: "gamma", after: 0, place: [240, 130, 600, 110] }] }));
-const env = { ...process.env, REELS_HOME: home };
+// 0.59.0: a stand-in for the optional Unmess Posts app, so the Finish tab shows "Make a carousel"
+const posts = await new Promise((ok) => { const s = http.createServer((q, r) => { r.writeHead(200, { "Content-Type": "application/json" }); r.end(JSON.stringify({ app: "unmess-posts", ok: true })); }).listen(0, "127.0.0.1", () => ok(s)); });
+const postsUrl = `http://127.0.0.1:${posts.address().port}`;
+const env = { ...process.env, REELS_HOME: home, UNMESS_POSTS_URL: postsUrl };
 const py = (...a) => execFileSync("python3", [join(SKILL, "scripts/review_sync.py"), ...a], { env, encoding: "utf8" });
 py("export", reel, join(reel, "proposal.json"), join(tmp, "out"));
 const data = read(tmp, "out", "reel.json"); data.srcUrl = "/files/raw.mp4";
@@ -221,6 +225,10 @@ try {
   await waitSaved((d) => d.brandRequest === "use my new colors", "the brand note");
   assert.equal(await js(`document.querySelector('.steps [aria-current="step"]').textContent`), "1 Edit");
   await until(`!document.querySelector('[data-p="wrap"]').hidden`, "the Wrap up tab");
+  await until(`!document.querySelector("#tocarousel").hidden`, "Make a carousel, with Unmess Posts running");
+  assert.equal(await js(`document.querySelector("#tocarousel").href`), `${postsUrl}/?reel=${encodeURIComponent(reel)}`);
+  assert.equal(await js(`document.querySelector("#tocarousel").target`), "_blank");
+  assert.notEqual(await js(`getComputedStyle(document.querySelector("#tocarousel")).display`), "none", "really on screen");
   assert.equal(await js(`document.querySelector("#build").textContent`), "Build my reel without those");
   assert.equal(await js(`document.querySelector("#buildmsg").textContent`), "Not built yet.");
 
@@ -394,6 +402,6 @@ try {
     writeFileSync(process.env.REEL_SHOT, Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64")); }
   console.log("PASS: /studio (4 tabs, your site's look, Trim end to end, saved and shared with the current Edit page)");
 } finally {
-  ws?.close(); chrome.kill(); server.kill();
+  ws?.close(); chrome.kill(); server.kill(); posts.close();
   await sleep(300); rmSync(tmp, { recursive: true, force: true });
 }

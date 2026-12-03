@@ -22,6 +22,7 @@ import { recommender } from "./recommend.mjs";
 import * as MUSIC from "./music.mjs";
 import { fileURLToPath } from "node:url";
 import * as core from "./editor-core.mjs";
+import { postsWatcher } from "./companion.mjs";
 
 const args = process.argv.slice(2);
 const REEL = path.resolve(args.find((a, i) => !a.startsWith("--") && !(i > 0 && ["--port", "--review-url", "--cover-url"].includes(args[i - 1]))) || ".");
@@ -49,6 +50,7 @@ const P = {
 // Unmess Reels on one link (Added by By Mel Ross, 0.6.0): this server also serves the review page, so it can start before the reel is
 // built. Touch-ups need edit.json + edl.json; until they exist the touch-ups page says so and points back to the review step.
 const REVIEW_DB = path.join(REEL, "review_db");
+const POSTS = postsWatcher(REEL);   // 0.59.0: "Make a carousel" when Unmess Posts runs on this computer (UNMESS_POSTS_URL)
 const built = () => fs.existsSync(P.edit) && fs.existsSync(P.edl);
 const hasReview = () => fs.existsSync(path.join(REVIEW_DB, "reel", "current.json"));
 
@@ -1114,6 +1116,12 @@ const server = http.createServer(async (req, res) => {
     if (p === "/steps.js") return sendFile(req, res, path.join(HERE, "steps.js"));   // 0.38.2: greyed steps explain themselves
     if (p === "/review.js" || p === "/editor.js") return sendFile(req, res, path.join(HERE, p.slice(1)));   // 0.30.0: the pages' code
     if (p === "/core.mjs") return sendFile(req, res, path.join(HERE, "editor-core.mjs"));
+    // Added by By Mel Ross (0.59.0): the optional Unmess Posts app (companion.mjs). Only on this computer: the link points at an app
+    // on the Mac, which a phone on the Wi-Fi can't open. Always 200, so a page with no companion app logs nothing.
+    if (p === "/api/companion" && req.method === "GET") {
+      const local = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host || "");
+      return json(res, 200, { ok: true, posts: local ? await POSTS() : null });
+    }
     if (p === "/api/stage" && req.method === "GET") return json(res, 200, { reel: path.basename(REEL), built: built(), review: hasReview(), storyboardDone: built() ? SB().done() : false });
     // 0.35.0: the storyboard, scene by scene after each render
     if (p === "/storyboard") return sendFile(req, res, path.join(HERE, "storyboard.html"));
