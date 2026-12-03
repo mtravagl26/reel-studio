@@ -589,7 +589,9 @@ def do_import(reel, review):
         # sizes the kinds in SIZABLE by itself; any other kind is yours to resize.
         _sc = _b.get("scale")
         if isinstance(_sc, (int, float)) and abs(_sc - 1) > 0.01:
-            _sc = max(0.55, min(1.75, float(_sc)))
+            _sc = max(
+                0.5, min(2.0, float(_sc))
+            )  # 0.61.1: the slider goes from 75% to 200%; older picks down to 55% keep
             if spec.get("type") in SIZABLE:
                 spec["scale"] = round(_sc, 2)
             else:

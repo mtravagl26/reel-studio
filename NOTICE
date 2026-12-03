@@ -487,3 +487,11 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   2 lines and tiles are sized to fill the panel; a first graphic that starts in the first second is on screen from the
   first frame; the header example in the docs is a made-up name (scripts/split_style.py, scripts/build_reel.py,
   SKILL.md; tests).
+- One player, sliders for size, and several pictures on a changed graphic (0.61.1), added by By Mel Ross. On the
+  Finish tab a scene, or Play all, plays in the main player and nowhere else: the strip's own player and the player in
+  the scene box are gone. On the Scenes tab a tapped scene plays that scene only, then the player goes back to it. A
+  graphic's size is a slider from 75% to 200% in place of the Smaller and Bigger buttons, and the caption size slider
+  goes down to 36. 2 or more of the person's own pictures on a graphic set to Change take its place as a "several
+  pictures" scene they arrange, time and size on the page, where it used to wait for Claude. A tap on a graphic on the
+  video selects it (review/studio.js, review/studio.html, review/editor.js, scripts/review_sync.py,
+  references/editor-page.md; tests/test_studio_ui.mjs).

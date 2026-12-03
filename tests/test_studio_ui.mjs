@@ -155,9 +155,14 @@ try {
   assert.equal(await js(`!!document.querySelector("#gdetail [data-back]")`), true, "a way back to its planned time and place");
   // 0.46.2: bigger or smaller, on the card; the outline follows, and "As planned" puts it back
   const w0 = await js(`parseFloat(document.querySelector("#gsel").style.width)`);
-  await click('#gdetail [data-size="Bigger"]'); await waitSaved((d) => d.board?.g1?.scale === 1.15, "the bigger size");
+  // 0.61.1: size is a slider from 75% to 200%; the label follows the thumb and letting go saves it
+  assert.deepEqual(await js(`(() => { const r = document.querySelector('#gdetail input[type=range][data-size="g1"]'); return [r.min, r.max, r.value, document.querySelectorAll('#gdetail [data-size="Bigger"], #gdetail [data-size="Smaller"]').length]; })()`), ["75", "200", "100", 0]);
+  const slide = (v) => js(`(() => { const r = document.querySelector('#gdetail input[type=range][data-size="g1"]'); r.value = ${v}; r.dispatchEvent(new Event("input", { bubbles: true })); const t = r.closest("label").querySelector("b").textContent; r.dispatchEvent(new Event("change", { bubbles: true })); return t; })()`);
+  assert.equal(await slide(200), "Size 200%"); await waitSaved((d) => d.board?.g1?.scale === 2, "200%, the top of the slider");
   await until(`parseFloat(document.querySelector("#gsel").style.width) > ${w0} + 0.5`, "the outline grown");
-  await click('#gdetail [data-size="As planned"]'); await waitSaved((d) => d.board?.g1 && !("scale" in d.board.g1), "the planned size again");
+  assert.equal(await slide(75), "Size 75%"); await waitSaved((d) => d.board?.g1?.scale === 0.75, "75%, the bottom");
+  await click('#gdetail [data-size100="g1"]'); await waitSaved((d) => d.board?.g1 && !("scale" in d.board.g1), "the planned size again");
+  assert.equal(await js(`document.querySelector("#csize").min`), "36", "captions go smaller than 60 now");
   // GIPHY search lives on a graphic's card now: off until a key is saved, with the warning shown first
   await click('#gdetail [data-state="c"]'); await until(`!!document.querySelector("#gdetail [data-giphy]")`, "the GIPHY button on the card");
   assert.equal(await js(`document.querySelector("#gdetail [data-giphy]").textContent`), "Search online");
@@ -303,9 +308,22 @@ try {
   await until(`document.querySelectorAll("#sbstrip .sbf").length === 3 && !document.querySelector("#sbstrip").hidden`, "the strip of 3 scenes");
   assert.match(await js(`document.querySelector("#sbhead").textContent`), /Build 3 · 3 scenes · 0:06/);
   assert.deepEqual(await js(`[...document.querySelectorAll("#sbstrip .tm")].map((x) => x.textContent)`), ["0:00", "0:02", "0:04"]);
-  assert.equal(await js(`document.querySelector("#sbbig").hidden`), true, "the larger view stays shut until asked for");
-  await click('#sbstrip .sbf[data-n="2"] .big');
-  await until(`!document.querySelector("#sbbig").hidden && document.querySelector("#sbname").textContent === "Scene 2"`, "scene 2 opened larger");
+  assert.equal(await js(`document.querySelector("#sbbig").hidden`), true, "the scene box stays shut until a scene is tapped");
+  // 0.61.1: a scene plays in the main player and nowhere else. The page has 1 video, and it plays the build from the
+  // scene's start to its end.
+  await click('#sbstrip .sbf[data-n="2"] .fr');
+  await until(`!document.querySelector("#sbbig").hidden && document.querySelector("#sbname").textContent === "Scene 2"`, "scene 2 opened");
+  assert.equal(await js(`document.querySelectorAll("video").length`), 1, "the main player is the only video on the page");
+  assert.equal(await js(`document.querySelectorAll("#sbstrip .big, #sbbigv").length`), 0, "no 2nd player in the strip or the scene box");
+  await until(`document.querySelector("#v").getAttribute("src") === "/files/raw.mp4" && document.querySelector("#v").currentTime >= 1.9 && document.querySelector("#v").currentTime < 4.3`, "the main player is on the build, inside scene 2");
+  assert.match(await js(`document.querySelector("#pnote").textContent`), /^Your last build, scene by scene/);
+  assert.equal(await js(`document.querySelector('#sbstrip .sbf[data-n="2"]').classList.contains("playing") || document.querySelector("#v").paused`), true, "the strip marks the scene while it plays");
+  await until(`document.querySelector("#v").paused && document.querySelector("#v").currentTime >= 3.9 && document.querySelector("#v").currentTime < 4.6 && !document.querySelector("#sbstrip .sbf.playing")`, "it stops at the end of the scene", 9000);
+  await click('#sbstrip .sbf[data-n="1"] .fr'); await until(`document.querySelector("#sbname").textContent === "Scene 1" && !document.querySelector("#v").paused`, "scene 1 plays");
+  await click('#sbstrip .sbf[data-n="1"] .fr'); await until(`document.querySelector("#v").paused`, "a 2nd tap stops it");
+  await click("#sbplayall"); await until(`/Pause/.test(document.querySelector("#sbplayall").textContent) && !document.querySelector("#v").paused`, "Play all plays in the main player");
+  await click("#sbplayall"); await until(`document.querySelector("#v").paused && /Play all/.test(document.querySelector("#sbplayall").textContent)`, "and pauses there");
+  await click('#sbstrip .sbf[data-n="2"] .fr'); await until(`document.querySelector("#sbname").textContent === "Scene 2"`, "back on scene 2");
   assert.match(await js(`document.querySelector("#sbon").textContent`), /On screen: Title: hello/);
   await js(`(() => { const n = document.querySelector("#sbnote"); n.value = "bigger title"; n.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await until(`window.__sb.some((b) => b.n === 2 && b.note === "bigger title" && b.v === 3)`, "the scene note saved");
@@ -315,6 +333,7 @@ try {
   if (process.env.REEL_SHOT_WRAP) { await js(`window.scrollTo(0, 0)`); await sleep(500); writeFileSync(process.env.REEL_SHOT_WRAP, Buffer.from((await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).data, "base64")); }
   await click("#sbsend"); await until(`/^Sent/.test(document.querySelector("#sbtally").textContent)`, "notes sent");
   await click("#sbedit"); await until(`document.querySelector('.tab[data-tab="style"]').getAttribute("aria-selected") === "true"`, "Edit this scene opens Style");
+  await until(`!/^Your last build, scene by scene/.test(document.querySelector("#pnote").textContent) && document.querySelector("#v").paused`, "leaving the Finish tab hands the player back to the preview");
   await click('.tab[data-tab="wrap"]');
   await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), false, "Show opens it");
   await click("#wraptoggle"); assert.equal(await js(`document.querySelector("#wrapbody").hidden`), true, "Hide folds it");
@@ -384,6 +403,40 @@ try {
       await click('#gdetail [data-alt="0"]'); await waitSaved((d) => d.board[tg.id].alt === 0, "the alternate"); await until(`/^Title at/.test(document.querySelector("#gdetail h3").textContent)`, "the card is the headline now");
       assert.equal(await js(`document.querySelector('#gdetail [data-alt="0"]').getAttribute("aria-pressed")`), "true");
       await click('#gdetail [data-alt="-1"]'); await waitSaved((d) => !("alt" in d.board[tg.id]), "back to the draft's own"); } else assert.fail("no graphic left to try alternates on"); }
+  // 0.61.1: 2 pictures on a graphic set to Change become a "several pictures" scene the page arranges (they used to go to
+  // Claude, with no way to place or time each one). A tap on the video selects the picture under it.
+  { const RR = JSON.parse(readFileSync(join(reel, "review_db", "reel", "current.json"), "utf8")), dd = JSON.parse(file());
+    const tg = [...RR.board].reverse().find((x) => ((dd.board || {})[x.id] || {}).state !== "d" && !((dd.board || {})[x.id] || {}).files && !x.mine);
+    assert.ok(tg, "a graphic to put 2 pictures on");
+    {
+      await click('.tab[data-tab="style"]');
+      // 0.61.1: tapping a scene plays that scene and nothing more, then the player is back on it
+      const scn = `#scenes .scn[data-scene="${tg.id}"]`, at = () => js(`+document.querySelector("#scrub").value`);
+      await click(scn); await until(`!document.querySelector("#v").paused`, "a tapped scene plays");
+      await click(scn); await until(`document.querySelector("#v").paused`, "a 2nd tap stops it"); const pose = await at();
+      await click(scn); await until(`!document.querySelector("#v").paused`, "it plays again");
+      await until(`document.querySelector("#v").paused`, "it stops by itself at the end of the scene", 12000);
+      assert.equal(await at(), pose, "and the player is back on the scene, not further down the reel");
+      assert.equal(await js(`document.querySelector(${JSON.stringify(scn)}).getAttribute("aria-pressed")`), "true", "the scene is still the one selected");
+      await until(`!!document.querySelector('#gdetail [data-state="c"]')`, "the graphic's card");
+      await click('#gdetail [data-state="c"]'); await until(`!!document.querySelector("#gdetail .upl input[type=file]")`, "the upload button under Change");
+      await js(`(async () => { const mk = (c) => new Promise((r) => { const cv = document.createElement("canvas"); cv.width = cv.height = 120; const x = cv.getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 120, 120); cv.toBlob(r, "image/png"); });
+        const dt = new DataTransfer(); dt.items.add(new File([await mk("red")], "two-a.png", { type: "image/png" })); dt.items.add(new File([await mk("navy")], "two-b.png", { type: "image/png" }));
+        const inp = document.querySelector("#gdetail .upl input[type=file]"); inp.files = dt.files; inp.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+      await waitSaved((d) => d.board?.[tg.id]?.state === "d" && (d.wanted || []).some((w) => w.self === "picture" && (w.files || []).length === 2 && Number.isInteger(w.word)), "the graphic replaced by a scene of 2 pictures");
+      await until(`/^2 pictures at/.test((document.querySelector("#gdetail .gd h3") || {}).textContent || "") && document.querySelectorAll("#gdetail .pth").length === 2`, "the several-pictures card, with both pictures");
+      assert.equal(await js(`document.querySelectorAll("#gdetail [data-arr]").length`), 4, "the arrangements to pick from");
+      assert.match(await js(`[...document.querySelectorAll("#gdetail h3.stp")].map((h) => h.textContent).join("|")`), /When each one pops in.*Move or resize picture 1/, "the timing step and the move step");
+      assert.deepEqual(await js(`(() => { const r = document.querySelector("#gdetail .sizer input[type=range]"); return [r.min, r.max]; })()`), ["75", "200"], "the selected picture has its own size slider");
+      // each picture can be picked on the video itself
+      await click('#gdetail .pth[data-pic="1"]'); await until(`document.querySelector('#gdetail .pth[data-pic="1"]').getAttribute("aria-pressed") === "true" && !document.querySelector("#gsel").hidden`, "picture 2 selected, its box on the video");
+      const spot = await js(`(() => { const r = document.querySelector("#gsel").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      await click('#gdetail .pth[data-pic="0"]'); await until(`document.querySelector('#gdetail .pth[data-pic="0"]').getAttribute("aria-pressed") === "true"`, "picture 1 selected");
+      await js(`document.querySelector("#v").pause()`); await sleep(300);
+      await js(`(() => { const p = document.querySelector("#player"), o = { bubbles: true, clientX: ${spot[0]}, clientY: ${spot[1]}, button: 0 }; (document.elementFromPoint(${spot[0]}, ${spot[1]}) || p).dispatchEvent(new PointerEvent("pointerdown", o)); })()`);
+      await until(`document.querySelector('#gdetail .pth[data-pic="1"]').getAttribute("aria-pressed") === "true"`, "a tap on picture 2 on the video selects it");
+    }
+  }
   // 0.54.0: pacing and speed for this reel, on the Cut tab
   await click('.tab[data-tab="trim"]'); await until(`document.querySelectorAll("#pace [data-pace]").length === 3 && document.querySelectorAll("#pace [data-speed]").length >= 3`, "the Pace box");
   const runs = () => js(`document.querySelector("#pace .hint").textContent.match(/runs ([0-9:]+)/)[1]`), paceWas = await js(`(document.querySelector('#pace [data-pace][aria-pressed="true"]') || { dataset: {} }).dataset.pace || ""`), spWas = await js(`document.querySelector('#pace [data-speed][aria-pressed="true"]').dataset.speed`);
