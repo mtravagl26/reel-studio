@@ -1,0 +1,6 @@
+interface:
+  display_name: "Unmess Posts"
+  short_description: "Turn a finished reel or a script into an on-brand carousel and stories"
+  default_prompt: "Use $unmess-posts to make a carousel and stories from my latest finished reel."
+policy:
+  allow_implicit_invocation: true

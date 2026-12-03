@@ -1,5 +1,5 @@
 {
-  "_note": "Added by By Mel Ross (0.12.0). The kinds of reel the home page offers. Only formats with \"status\": \"ready\" are shown: a format appears on the page the day it is built, never as 'coming soon'. 'ask' is what the copied request says; SKILL.md says how each one is carried out.",
+  "_note": "Added by By Mel Ross (0.12.0). The kinds of reel the home page offers. Only formats with \"status\": \"ready\" are shown: a format appears on the page the day it is built, never as 'coming soon'. 'ask' is what the copied request says ('say', when set, replaces the whole request: carousel and stories go to the unmess-posts skill, 0.60.0); SKILL.md says how each one is carried out.",
   "formats": [
     { "id": "talking-head", "name": "Talking head", "status": "ready",
       "does": "You, talking to the camera. Pauses and filler cut, captions on, a title in the first seconds.",
@@ -10,6 +10,16 @@
     { "id": "b-roll", "name": "Talking head with B-roll", "status": "not-built", "does": "Your own clips laid over your voice." },
     { "id": "split", "name": "Split screen", "status": "not-built", "does": "Two clips at once, one above the other." },
     { "id": "to-the-beat", "name": "Clips cut to music", "status": "not-built", "does": "Short clips cut on the beat of a song, with your lines on screen." },
-    { "id": "carousel", "name": "Carousel", "status": "not-built", "does": "Slides made from your photos and words." }
+    { "id": "carousel", "name": "Carousel or single post", "status": "ready", "skill": "unmess-posts", "link": "http://localhost:4310", "posts": true,
+      "does": "Slides or one post from a finished reel or a script, made in Unmess Posts (a separate page on this computer).",
+      "styles": [
+        { "id": "from-reel", "name": "From my finished reel", "does": "The reel's words and frames become slides. You edit every line, then export PNGs and a PDF.", "ask": "into a carousel with Unmess Posts", "say": "Open Unmess Posts (the unmess-posts skill) and give me the link, so I can make a carousel from my latest finished reel." },
+        { "id": "from-script", "name": "From a script", "does": "Paste a script, add your pictures, get slides or a single post in your brand.", "ask": "into a carousel with Unmess Posts", "say": "Open Unmess Posts (the unmess-posts skill) and give me the link, so I can make a carousel or a single post from a script." }
+      ] },
+    { "id": "stories", "name": "Instagram stories", "status": "ready", "skill": "unmess-posts", "link": "http://localhost:4310", "posts": true,
+      "does": "4 story frames to announce a reel: a teaser, a key point, a poll and an ask, made in Unmess Posts.",
+      "styles": [
+        { "id": "stories", "name": "Stories for my new reel", "does": "1080x1920 frames that keep the text clear of Instagram's bars, with boxes where your stickers go.", "ask": "into Instagram stories with Unmess Posts", "say": "Open Unmess Posts (the unmess-posts skill) and give me the link, so I can make stories for my latest finished reel." }
+      ] }
   ]
 }

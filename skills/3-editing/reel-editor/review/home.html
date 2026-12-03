@@ -249,6 +249,8 @@ async function seeThemes() {
 }
 function ask() {
   if (!pickStyle) return "";
+  // 0.60.0: carousels and stories are made in Unmess Posts, so their request replaces the reel one.
+  if (pickStyle.say) return pickStyle.say;
   const clip = saved ? `the clip ${saved}` : "my clip";
   return `Edit ${clip} ${pickStyle.ask}.${lookWords()} Give me the Unmess Reels link to review the cut, and wait for my yes before you build.`;
 }
@@ -256,6 +258,8 @@ function refresh() {
   document.querySelectorAll(".style").forEach((b) => b.setAttribute("aria-pressed", String(pickStyle && b.dataset.id === pickFormat.id + "/" + pickStyle.id)));
   $("#step3").hidden = !pickStyle; $("#say").textContent = ask(); $("#brandnote").hidden = !!D.brand;
   showLooks(); showMusic();
+  // 0.60.0: looks and music are for reels; a carousel or stories request skips them.
+  if (pickFormat && pickFormat.posts) { $("#steplook").hidden = true; $("#stepmusic").hidden = true; }
   document.querySelectorAll("[data-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === (LP.theme || ""))));
   $("#h20").setAttribute("aria-pressed", String((LP.ids || []).includes("H20")));
   document.querySelectorAll("[data-rec]").forEach((b) => { const p = (REC || []).find((x) => x.kind + ":" + x.id === b.dataset.rec); if (p) b.setAttribute("aria-pressed", String(recOn(p))); });

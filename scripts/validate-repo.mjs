@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Modified by By Mel Ross: also expects the reel-editor skill, checks its sound-effects manifest and that no media is committed.
+// Modified by By Mel Ross: also expects the reel-editor and unmess-posts skills, checks its sound-effects manifest and that no media is committed.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -14,6 +14,7 @@ const expectedSkills = [
   "2-scripting/write-script",
   "3-editing/edit-video",
   "3-editing/reel-editor",
+  "3-editing/unmess-posts",
   "3-editing-styles/adaptive-glass",
   "3-editing-styles/breakout-card",
   "3-editing-styles/motion-effects",

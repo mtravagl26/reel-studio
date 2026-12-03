@@ -1,0 +1,26 @@
+{
+  "name": "Harbor & Co (sample)",
+  "handle": "harborco.example",
+  "colors": {
+    "paper": "#F3EFE6",
+    "surface": "#E4DCCB",
+    "ink": "#1B2B3A",
+    "accent": "#D1633E",
+    "accent2": "#7FA6B5",
+    "soft": "#F4D9C6"
+  },
+  "fonts": {
+    "heading": "Playfair Display",
+    "body": "Work Sans",
+    "headingStyle": "italic-mix"
+  },
+  "logo": "",
+  "voice": {
+    "tone": "Calm, practical, a little dry humor.",
+    "rules": "Plain words.\nLead with the result.\nNo jargon.",
+    "avoid": "synergy, leverage, best-in-class"
+  },
+  "look": "clean",
+  "stickersPerSlide": 2,
+  "size": "3:4"
+}

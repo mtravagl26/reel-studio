@@ -121,6 +121,7 @@ sends off the computer before installing it:
 | --- | --- | --- |
 | FavStash editing styles: a second editor for reels that are not one person talking, and five finished looks | `--skill edit-video --skill adaptive-glass --skill paper-grid --skill breakout-card --skill product-motion-ads --skill text-over-footage` | Only when given a reference link (`yt-dlp` downloads it) |
 | Named motion effects for `edit-video` | `--skill motion-effects` (needs `edit-video`) | No |
+| Unmess Posts: carousels, single posts and Instagram stories from a finished reel or a script, in the same brand file | `--skill unmess-posts` | No (Claude drafts with the user's own Claude Code sign-in; brand fonts load from Google Fonts unless the font files are in `~/reels/fonts/`) |
 | Publishing: covers, hook variants, scheduling, results | `--skill publish-and-analyze` | Yes: scheduling and results go through FavStash, which the user connects and approves per post |
 
 The extras do not use the reel editor's themes, review page or touch-ups page.
