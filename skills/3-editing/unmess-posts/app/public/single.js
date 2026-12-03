@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts: the Single post tab (one image: a hook and 3 to 5 points, a quote or a
+// Added by By Mel Ross (0.60.0). Unmess Posts: the Single post tab (one image: a hook and 3 to 5 points, a quote or a
 // stat), "What to make" as any mix of carousel, single post and stories, and "Export HTML" for everything at once.
 S.single = S.single || null;
 let snHist = [], snEditing = false;

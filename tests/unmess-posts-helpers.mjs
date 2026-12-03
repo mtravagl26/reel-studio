@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Shared helpers for the Unmess Posts tests: a stand-in Claude CLI, a made-up reel folder,
+// Added by By Mel Ross (0.60.0). Shared helpers for the Unmess Posts tests: a stand-in Claude CLI, a made-up reel folder,
 // a server on a free port with its own home folder, and a headless Chrome driven over its DevTools pipe.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";

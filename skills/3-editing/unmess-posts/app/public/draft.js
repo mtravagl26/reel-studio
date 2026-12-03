@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts drafting: the prompt Claude gets, reading its answer, and the no-AI drafts
+// Added by By Mel Ross (0.60.0). Unmess Posts drafting: the prompt Claude gets, reading its answer, and the no-AI drafts
 // for a carousel, a single post and stories. Pure functions, used by the page and by cli.js, so both draft the same way.
 // Needs engine.js loaded first (CS.sentences, CS.words, CS.plain).
 (function (g) {

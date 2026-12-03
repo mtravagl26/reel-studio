@@ -70,7 +70,7 @@ test("home server: checks an uploaded clip, keeps it in the inbox, lists reels, 
   try {
     assert.match(out, /Unmess Reels home:/, "server started: " + out);
     const data = JSON.parse(/window\.REEL_HOME = (.*);\n/.exec(await (await fetch(base + "/")).text())[1]);
-    assert.deepEqual(data.formats.map((f) => f.id), ["talking-head", "carousel", "stories"], "only what is built (carousel and stories go to Unmess Posts, 0.59.0)");
+    assert.deepEqual(data.formats.map((f) => f.id), ["talking-head", "carousel", "stories"], "only what is built (carousel and stories go to Unmess Posts, 0.60.0)");
     assert.deepEqual(data.reels.map((r) => [r.name, r.state]), [["2026-11-01-old", "in progress"]]); assert.equal(data.brand, false);
     const body = fs.readFileSync(c.clip);
     const j = await (await fetch(base + "/api/check?name=" + encodeURIComponent("My take (1).MOV"), { method: "POST", body })).json();

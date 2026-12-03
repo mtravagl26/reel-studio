@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts: "Start from a reel". Finds finished reels on this computer, reads their
+// Added by By Mel Ross (0.60.0). Unmess Posts: "Start from a reel". Finds finished reels on this computer, reads their
 // words, pulls still frames. READ ONLY on reel folders: nothing in a reel folder is ever written, moved or deleted.
 const fs = require("fs"), path = require("path"), os = require("os"), { execFile } = require("child_process");
 const CFG = require("./config.js"), HOME = CFG.HOME;

@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts: the brand kit checklist and first-run setup (one question at a time,
+// Added by By Mel Ross (0.60.0). Unmess Posts: the brand kit checklist and first-run setup (one question at a time,
 // only for what's missing, every step skippable), "Needs a graphic" cards after drafting, and the opt-in library
 // (nothing is saved unless its star is on; recently used pictures are listed without keeping copies).
 S.recent = S.recent || []; S.kit = S.kit || [];

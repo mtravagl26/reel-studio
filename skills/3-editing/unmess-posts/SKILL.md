@@ -5,7 +5,7 @@ description: "Use when someone wants an Instagram or LinkedIn carousel, a single
 
 # Unmess Posts
 
-> Added by By Mel Ross (0.59.0). Local only: it reads reels and writes files on this computer and never posts, schedules or uploads.
+> Added by By Mel Ross (0.60.0). Local only: it reads reels and writes files on this computer and never posts, schedules or uploads.
 
 Carousels (4:5, 3:4 or 1:1 slides), a **single post** (one 1080x1350 or 1080x1080 image) and Instagram **stories** (1080x1920) in the person's brand. It starts from a **finished reel** (its words become the script, its frames the pictures) or from a **pasted script**. Claude drafts; the person edits each line on the preview, then exports.
 

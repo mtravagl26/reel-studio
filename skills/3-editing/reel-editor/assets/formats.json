@@ -1,5 +1,5 @@
 {
-  "_note": "Added by By Mel Ross (0.12.0). The kinds of reel the home page offers. Only formats with \"status\": \"ready\" are shown: a format appears on the page the day it is built, never as 'coming soon'. 'ask' is what the copied request says ('say', when set, replaces the whole request: carousel and stories go to the unmess-posts skill, 0.59.0); SKILL.md says how each one is carried out.",
+  "_note": "Added by By Mel Ross (0.12.0). The kinds of reel the home page offers. Only formats with \"status\": \"ready\" are shown: a format appears on the page the day it is built, never as 'coming soon'. 'ask' is what the copied request says ('say', when set, replaces the whole request: carousel and stories go to the unmess-posts skill, 0.60.0); SKILL.md says how each one is carried out.",
   "formats": [
     { "id": "talking-head", "name": "Talking head", "status": "ready",
       "does": "You, talking to the camera. Pauses and filler cut, captions on, a title in the first seconds.",

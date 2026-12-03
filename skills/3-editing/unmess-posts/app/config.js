@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts: where things live, which tools are on this computer, and safe paths.
+// Added by By Mel Ross (0.60.0). Unmess Posts: where things live, which tools are on this computer, and safe paths.
 // Every location can be set with an environment variable; none of the defaults point at anyone's own folders.
 const fs = require("fs"), path = require("path"), os = require("os"), { execFile } = require("child_process");
 const HOME = os.homedir();

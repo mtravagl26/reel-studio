@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts: carousels and stories from a finished reel or a script, on this computer.
+// Added by By Mel Ross (0.60.0). Unmess Posts: carousels and stories from a finished reel or a script, on this computer.
 // Zero dependencies (Node 22+, Chrome for exports, ffmpeg for frames and videos).  node server.js  ->  http://localhost:4310
 // Data lives in $UNMESS_POSTS_HOME (default <REELS_HOME or ~/reels>/posts): brands/, exports/, renders/ (working files), bin/.
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), { execFile, spawn } = require("child_process");

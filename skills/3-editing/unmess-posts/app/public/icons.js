@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts built-in icons: 24 simple line icons drawn for this project (original
+// Added by By Mel Ross (0.60.0). Unmess Posts built-in icons: 24 simple line icons drawn for this project (original
 // work, no outside icon set; Apache-2.0 with the rest of the repository). They take the brand's accent color. Each has
 // tags, so a slide's "visual" hint from Claude ("calendar", "phone screenshot", "money") can be matched to one.
 (function (g) {

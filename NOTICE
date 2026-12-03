@@ -451,7 +451,7 @@ Added by By Mel Ross in 0.19.0 (November 2026), in skills/3-editing/reel-editor.
   absolute path> in a new tab; nothing is uploaded or sent. Without the app the page is unchanged. No new dependencies
   (review/companion.mjs, review/editor-server.mjs, review/studio.html, review/studio.js, references/editor-page.md; tests).
 
-Changes made by By Mel Ross in Unmess Reels 0.59.0 (December 2026).
+Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
 - A new skill, skills/3-editing/unmess-posts ("Unmess Posts"), written for this project: a local page (Node, no npm
   packages) that turns a finished reel or a pasted script into a carousel, a single post and Instagram stories in the
   person's brand, with in-place editing, checks and export to PNG, PDF and a self-contained HTML file, plus a headless
@@ -464,3 +464,7 @@ Changes made by By Mel Ross in Unmess Reels 0.59.0 (December 2026).
   unmess-posts; review/home.html uses their request and skips the look and music steps for them.
 - scripts/validate-repo.mjs expects the new skill; AGENTS.md, README.md, INSTALL_FOR_AGENTS.md, skills/README.md,
   .gitignore and tests updated (tests/unmess-posts-*.test.mjs added).
+- Review fixes before release: saving a brand that comes from Unmess Reels changes only the "posts" section of
+  brand.json and writes nothing when that section is unchanged; with a comment keyword set, the keyword ask is always
+  the last story; a slide body that repeats its headline loses that line; a sticker whose name or tags match a word on
+  the slide goes first (app/brand.js, app/public/draft.js, app/public/engine.js; tests).

@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts stories: text stays readable and inside Instagram's safe zone, and a
+// Added by By Mel Ross (0.60.0). Unmess Posts stories: text stays readable and inside Instagram's safe zone, and a
 // sticker box never sits on the text or the footer, with lines written the way Claude writes them.
 import test from "node:test";
 import assert from "node:assert/strict";

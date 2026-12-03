@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts single post: one image (1080x1350, or 1080x1080) in the brand look.
+// Added by By Mel Ross (0.60.0). Unmess Posts single post: one image (1080x1350, or 1080x1080) in the brand look.
 // Layouts: "points" (a hook and 3 to 5 points), "quote" and "stat". Designed to look finished with no picture at all;
 // a picture or a built-in icon is optional. Text fits itself (never below half its size) and stays clear of the footer.
 (function (g) {

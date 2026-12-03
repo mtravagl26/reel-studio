@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Added by By Mel Ross (0.59.0). Unmess Posts without the page: a script in, a carousel, a single post and stories out,
+// Added by By Mel Ross (0.60.0). Unmess Posts without the page: a script in, a carousel, a single post and stories out,
 // as PNGs, a PDF, slides.json and one editable posts.html. Claude drafts by default (the person's own signed-in CLI);
 // --no-ai splits the script as written.
 //

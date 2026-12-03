@@ -15,7 +15,7 @@ function stLocal(script, A) { return CD.storiesLocal(script, A, S.slides, stCove
 function askStory(A) { return CD.askStory(A || gAnswers()); }
 function stParseAI(txt) { return CD.parseStories(txt); }
 function stFinish(list, A) { return CD.storiesFinish(list, A, stCoverPic()); }
-// What to make: any mix of carousel, single post and stories (0.59.0). "both" | "carousel" | "stories" | "none" for the carousel and stories steps.
+// What to make: any mix of carousel, single post and stories (0.60.0). "both" | "carousel" | "stories" | "none" for the carousel and stories steps.
 function makeSet() { const c = id => { const e = $(id); return e ? e.checked : id !== "q-mk-single"; }; return { carousel: c("q-mk-carousel"), single: c("q-mk-single"), stories: c("q-mk-stories") }; }
 function mkValue() { const m = makeSet(); return m.carousel && m.stories ? "both" : m.carousel ? "carousel" : m.stories ? "stories" : "none"; }
 

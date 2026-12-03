@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts "Export HTML": one self-contained .html file with every slide, the single
+// Added by By Mel Ross (0.60.0). Unmess Posts "Export HTML": one self-contained .html file with every slide, the single
 // post and the stories. CSS is inline and pictures are data URIs (the caller inlines them first); fonts stay linked to
 // Google Fonts. Every line can be edited in the file, and each frame has a "Save PNG" button that draws it in the browser
 // (no upload, no library: the frame is drawn through an SVG image onto a canvas, with its fonts fetched and inlined).

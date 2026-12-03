@@ -8,7 +8,7 @@
   // Fits each [data-box]: the largest font size (binary search, never below data-min, default 46% of the start size)
   // at which the text fits the box's height AND width (a long word or web address must not be cut off). Then sticker
   // boxes (.mark) are moved clear of the text and the footer, and the page is flagged ready for export.
-  // Fixed 0.59.0: the old loop shrank 40 times by 5% while the measured height stayed too tall, which could leave a
+  // Fixed 0.60.0: the old loop shrank 40 times by 5% while the measured height stayed too tall, which could leave a
   // line at about 15 px, and a link box could sit on the footer.
   const FIT = `(function(){function fits(e,mh){return e.offsetHeight<=mh+2&&e.scrollWidth<=e.clientWidth+2}
 function fitBox(e){if(!e.dataset.fs0)e.dataset.fs0=parseFloat(e.style.fontSize||getComputedStyle(e).fontSize);var f0=+e.dataset.fs0,mh=+e.dataset.box,min=+(e.dataset.min||f0*.46);

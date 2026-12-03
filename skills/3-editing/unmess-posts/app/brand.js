@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts brands and the picture library.
+// Added by By Mel Ross (0.60.0). Unmess Posts brands and the picture library.
 // - The base is the Unmess Reels brand: <REELS_HOME>/brand.json + brand.md (written by the reel editor's setup
 //   interview): name, main/pop/light colors, head/body fonts (and their files), call to action, word list, assets folder.
 // - Posts-only extras (logo, handle, look, voice and words to avoid, stickers per slide, setup answers, color or font

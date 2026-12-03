@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts in a real (headless) Chrome, on a made-up home folder:
+// Added by By Mel Ross (0.60.0). Unmess Posts in a real (headless) Chrome, on a made-up home folder:
 // 1. a new person whose Unmess Reels brand has only a name and colors: the setup asks one thing at a time, skips work;
 // 2. the sample brand and a synthetic reel (a short ffmpeg video and a fake transcript), Claude replaced by a stand-in:
 //    carousel + single post + stories, "Needs a graphic", inline edits, export (PNGs, PDF, single/, stories/) and the

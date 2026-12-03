@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts: pages to PNG, PDF and video frames in one headless Chrome. Used by
+// Added by By Mel Ross (0.60.0). Unmess Posts: pages to PNG, PDF and video frames in one headless Chrome. Used by
 // server.js and cli.js. Chrome is found by config.js (CHROME to override).
 const fs = require("fs"), path = require("path"), os = require("os"), { execFile, spawn } = require("child_process");
 const CFG = require("./config.js"), chromePath = CFG.chromePath;
@@ -19,7 +19,7 @@ async function withChrome(w, h, fn) {
     return await fn((m, p) => cdp(m, p, sid));
   } finally { proc.kill(); }
 }
-// Waits for THIS page (not the one before it: navigation is not instant) to load and fit its text. 0.59.0.
+// Waits for THIS page (not the one before it: navigation is not instant) to load and fit its text. 0.60.0.
 const WAIT_FIT = url => "new Promise(r=>{let n=0;(function w(){if((location.href===" + JSON.stringify(url) + "&&document.readyState==='complete'&&document.body&&document.body.dataset.fit)||n++>80){document.fonts.ready.then(()=>{window.__fit&&window.__fit();setTimeout(r,250)})}else setTimeout(w,100)})()})";
 // The evaluation can land while the old page is being replaced; then it is tried again.
 async function waitFit(cdp, url) { for (let k = 0; k < 4; k++) { const r = await cdp("Runtime.evaluate", { expression: WAIT_FIT(url), awaitPromise: true, returnByValue: true }); if (r && r.result && !r.error && !r.result.exceptionDetails) return; await sleep(300); } }

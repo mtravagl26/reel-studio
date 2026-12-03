@@ -1,4 +1,4 @@
-// Added by By Mel Ross (0.59.0). Unmess Posts unit tests: paths stay inside the home folder, the health check and who
+// Added by By Mel Ross (0.60.0). Unmess Posts unit tests: paths stay inside the home folder, the health check and who
 // may call the server, transcript cleanup, the single post, the command line, the brand from Unmess Reels (and the
 // sample when there is none), "needs a graphic" hints, and the library (unsaved pictures never reach library.json).
 import test from "node:test";

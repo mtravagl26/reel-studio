@@ -140,7 +140,7 @@ $("q-goal").onchange = gGoal;
 document.querySelectorAll("input[name=q-ai]").forEach(r => r.onchange = gAiMode);
 function gAiMode() { const m = document.querySelector("input[name=q-ai]:checked").value; $("g-paste").style.display = m === "paste" ? "" : "none"; if (m === "paste") $("g-prompt").textContent = gPrompt(); }
 function gAnswers() { return { goal: $("q-goal").value, keyword: $("q-keyword").value.trim().toUpperCase(), get: $("q-get").value.trim(), ask: $("q-ask").value.trim() || $("q-ask").placeholder, len: $("q-len").value }; }
-// Drafting lives in draft.js (CD), shared with the command line (0.59.0).
+// Drafting lives in draft.js (CD), shared with the command line (0.60.0).
 function askSlide(A) { return CD.askSlide(A); }
 function gPrompt() {
   const pics = G.pics.filter(p => p.place !== "none").map((p, k) => `PIC${k + 1}: "${p.item.name}" (${p.item.shot ? "screenshot" : "photo"})`).join("\n");
