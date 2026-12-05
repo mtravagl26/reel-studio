@@ -554,3 +554,6 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   accent box (scripts/theme.py, scripts/build_reel.py, scripts/review_sync.py, review/editor-core.mjs,
   review/editor-server.mjs, review/editor.js, review/studio.js, review/my-style.html, references/look-settings.md,
   references/themes.md; tests/reel-look-settings.test.mjs, tests/reel-editor-page.test.mjs).
+- Minimal theme text that reads, added by By Mel Ross. The Minimal look's captions go from 54 to 84 px in a bolder face with
+  a wider line and a firmer edge, titles get a stronger edge, and the arched title and its "part" line get a dark outline,
+  so cream text no longer disappears into a light wall or a cream sweater (themes/minimal/theme.json).
