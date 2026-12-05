@@ -205,9 +205,9 @@ const FIELDS = {
   columns: [...COMMON, "y", "layer"],
   note: [...COMMON, "text", "y", "rotate", "size", "layer", "color", "shadow"],   // Modified by By Mel Ross: "color" and "shadow" (a hex color or "none") on a title, note and arched title   // Added by By Mel Ross (0.11.0): taped paper note
   card: [...COMMON, "title", "rows", "layer", "glass"],
-  popup: [...COMMON, "pos", "x", "y", "size", "rotate", "frame", "layer", "from", "loop", "caption"],   // 0.13.0: "from" and "loop" are for video clips
+  popup: [...COMMON, "pos", "x", "y", "size", "rotate", "frame", "layer", "from", "loop", "caption", "badge"],   // "badge" = a rounded plate behind the picture   // 0.13.0: "from" and "loop" are for video clips
   orbit: [...COMMON, "level", "size", "period", "frame"],   // Added by By Mel Ross (0.9.0): pictures that circle the head
-  sticker: [...COMMON, "x", "y", "size", "rotate", "layer"],
+  sticker: [...COMMON, "x", "y", "size", "rotate", "layer", "badge"],
   image: [...COMMON, "layer"], shot: [...COMMON, "label", "y", "layer"],
   // 0.28.0: looks added from the Touch-ups page can have their words changed too
   stat: [...COMMON, "label", "value", "delta", "y", "layer"], xlist: [...COMMON, "items", "layer"], page: [...COMMON, "label"], tiles: [...COMMON, "label"],
@@ -267,6 +267,7 @@ export function cleanCardFields(type, set, dur) {
     if (!allowed.has(k)) throw new Error(`${k} can't be changed on a ${type} card`);
     if (k === "start" || k === "end") out[k] = r4(num(v, k, 0, dur));
     else if (k === "off" || k === "glass" || k === "frame" || k === "loop") out[k] = !!v;
+    else if (k === "badge") { if (v === true || v === false || v === "" || v == null) out[k] = !!v; else if (["white", "brand"].includes(v) || /^#[0-9a-fA-F]{6}$/.test(v)) out[k] = v; else throw new Error("a badge is true, white, brand or a color like #FFFFFF"); }   //
     else if (k === "from") out[k] = num(v, "where the clip starts", 0, 900);
     else if (k === "text" || k === "title" || k === "label") out[k] = cleanText(v, k);
     else if (k === "value") out[k] = cleanText(v, "the number", 16);   // 0.28.0

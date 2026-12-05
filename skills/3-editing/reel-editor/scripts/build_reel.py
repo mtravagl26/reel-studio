@@ -19,7 +19,7 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
      shot   {src: "shots/tool.png", label: "heyclicky.com", y?: 130}   website screenshot in a browser window (make it with screenshot.sh);
                                                      set y lower (e.g. 1000) when the face sits high in frame
      image  {src: ["a.png", "b.jpg"]}               1-3 images fanned out above the head (their own photos, screenshots, stock)
-     sticker {src: "sticker.png", x: 760, y: 420, size: 260}  transparent PNG that bounces on (brand stickers, emoji, logos)
+     sticker {src: "sticker.png", x: 760, y: 420, size: 260, badge?: true}  transparent PNG that bounces on (brand stickers, emoji, logos)
      page   {bg: "image.jpg" or "#hex", title: "how it works"}   full-screen background with the clip framed below it
      roundup {chapters: [{start, title, look: "full" | "split" | "slide", src?, then?: [...]}], card_seconds?: 1.4}   (0.31.0)
             a reel in chapters: each opens on a plain chapter card, then cuts to its look. Expands into the 3 cards below. See references/roundup.md.
@@ -39,6 +39,8 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
                                                      or animated GIF that pops up. pos: top-left | top-center | top-right | middle-left | middle-right |
                                                      center | side-left | side-right | custom (then "x", "y" = centre in px). (0.16.0) No pos = center, and 2 pictures on screen together sit side by side. size = width in px. GIFs are converted to a looped
                                                      transparent video so they animate in the render. "frame": true = white photo border (default for jpg).
+                                                     "badge": true | "#hex" | "brand" (Modified by By Mel Ross, frame safety) puts a rounded plate behind a GIF, PNG or SVG so it
+                                                     reads on busy footage: true = white, "brand" = the brand's light colour, "#hex" = that colour. Stickers take it too. brand.json "badge" sets it for every picture and sticker that doesn't say.
                                                      (0.13.0) src may be a video clip (.mp4 .mov .m4v .webm): it plays in a rounded window, no sound.
                                                      "from": seconds into the clip to start at; "loop": true starts it again if it is shorter than its time on screen.
      polaroids {src: ["a.jpg","b.jpg","c.jpg"], label: "Amazon storefront", side: "left", y: 120, size: 260}   (Style Menu L2, Added by By Mel Ross) 1-4 tilted
@@ -135,6 +137,17 @@ HOME = Path(os.environ.get("REELS_HOME", "~/reels")).expanduser()
 # REEL_ENGINE: Added by By Mel Ross, for tests
 ENGINE = Path(os.environ.get("REEL_ENGINE") or Path(__file__).resolve().parent.parent / "engine")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Added by By Mel Ross (frame safety): the build runs once as a child, the page it wrote is measured in headless Chrome, and a
+# card whose words run past the frame's edge is built again a little smaller (scripts/frame_safety.py). REEL_FIT_CHILD marks the child.
+if not os.environ.get("REEL_FIT_CHILD"):
+    import frame_safety as _frame_safety
+
+    sys.exit(_frame_safety.run_build(__file__, sys.argv[1:]))
+FIT = {}  # card key ("title@3.20") -> how much of its size the frame check left it, set by the parent in REEL_FIT
+try:
+    FIT = {str(k): max(0.3, min(1.0, float(v))) for k, v in json.loads(os.environ.get("REEL_FIT") or "{}").items()}
+except (ValueError, TypeError, AttributeError):
+    FIT = {}
 # Added by By Mel Ross (themes): the look is laid over brand.json, see theme.py
 import theme as _theme
 
@@ -188,15 +201,21 @@ _SIZE0 = {
     "xlist": 80,
     "stat": 170,
 }
+
+
+def _size_base(_c):
+    """The size a card is drawn at before its scale: its own "size", else the kind's default (Modified by By Mel Ross, frame safety: was inline)."""
+    return _c.get("size") or (
+        440
+        if _c.get("type") == "popup" and str(_c.get("src", "")).lower().endswith((".mp4", ".mov", ".m4v", ".webm"))
+        else 170 if _c.get("type") == "polaroids" and _c.get("layout") == "cloud" else _SIZE0[_c["type"]]
+    )
+
+
 for _c in edit["cards"]:
     _k = _c.get("scale")
     if isinstance(_k, (int, float)) and _c.get("type") in _SIZE0:
-        _base = _c.get("size") or (
-            440
-            if _c.get("type") == "popup" and str(_c.get("src", "")).lower().endswith((".mp4", ".mov", ".m4v", ".webm"))
-            else 170 if _c.get("type") == "polaroids" and _c.get("layout") == "cloud" else _SIZE0[_c["type"]]
-        )
-        _c["size"] = int(_base * max(0.5, min(2.0, _k)))
+        _c["size"] = int(_size_base(_c) * max(0.5, min(2.0, _k)))
 # Added by By Mel Ross (0.50.0): openings stay out of the strip Instagram's top bar covers. The top 220 px of a reel sit
 # under Instagram's own header (the same number framing_check.py uses), and titles were being placed at y 90 to 150. Any
 # title, arched title, label, quote or note whose top edge is above "safe_top" (brand.json, default 240) is moved down
@@ -713,6 +732,23 @@ if SPLIT:
     else:
         print("split screen: the top half has a graphic all the way through")
 
+def badge_plate(v, pw, ph):
+    """Added by By Mel Ross (frame safety). "badge" on a popup or sticker: a rounded-square plate behind the picture so a small or pale graphic reads
+    on busy footage. true / "white" = white, "brand" / "light" = the brand's light colour, "main" = the brand's main colour, "#hex" = that colour.
+    Returns (colour, padding px, corner radius px), or None when no badge was asked for."""
+    if v is None or v is False or v == "" or v == "none":
+        return None
+    col = {"white": "#FFFFFF", "brand": LIGHT, "light": LIGHT, "main": MAIN}.get(v.lower() if isinstance(v, str) else v)
+    if v is True:
+        col = "#FFFFFF"
+    elif col is None and isinstance(v, str) and re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})", v.strip()):
+        col = v.strip()
+    if not col:
+        return None
+    pad = int(max(12, min(44, round(min(pw, ph) * 0.1))))
+    return col, pad, int(max(18, min(60, round((min(pw, ph) + 2 * pad) * 0.22))))
+
+
 POPUP_POS = {
     "top-left": ("top", "left"),
     "top-center": ("top", "center"),
@@ -756,6 +792,7 @@ cut_caps = (
 )  # 0.52.0: cutaway spans whose captions get a dark backing. Any caption on screen during one counts, not only one that starts in it.
 # orbit cards (i, card, start, end), drawn once the speaker's cutout is known
 ORBITS = []
+FRAME_CARDS, FRAME_PICS = [], []  # what the frame check and QA need to know about each card and picture (frame_cards.json)
 TRAIL_REQ = []  # 0.23.0: hand trails that cards ask for ("trail": true on an arctitle)
 for i, c in enumerate(edit.get("cards", [])):
     _marks.append((len(back), len(mid), len(front), len(js)))
@@ -764,6 +801,23 @@ for i, c in enumerate(edit.get("cards", [])):
     a, b, cid = c["start"], c.get("end") or phrase_end(c["start"]), f"k{i}"
     b = min(b, DUR)
     kind = c["type"]
+    # Added by By Mel Ross (frame safety): a record of every card for the frame check (and QA), and how much of its size the
+    # check left it (FITK, 1 = all of it). Kinds with a size of their own take it here; titles, labels and buttons take it below.
+    _fkey = f"{kind}@{a:.2f}"
+    FITK = FIT.get(_fkey, 1.0)
+    FRAME_CARDS.append(
+        {
+            "id": cid,
+            "key": _fkey,
+            "type": kind,
+            "start": round(a, 2),
+            "end": round(b, 2),
+            "label": next((str(c[k_]) for k_ in ("text", "title", "top", "label", "src") if isinstance(c.get(k_), str)), ""),
+            "knob": kind in _SIZE0 or kind in ("title", "tag", "cta"),
+        }
+    )
+    if FITK != 1.0 and kind in _SIZE0:
+        c["size"] = max(24, int(_size_base(c) * FITK))
     if kind == "title":
         lines = [case(x.strip()) for x in c["text"].split("/")]
         # the hook says it: captions step aside ("quiet": false keeps them)
@@ -792,7 +846,8 @@ for i, c in enumerate(edit.get("cards", [])):
         plain_of = lambda t: unchar(t.replace("*", ""))
         # each line fitted on its own, outline included; "size" overrides (tight-tracked fonts fit bigger)
         _tk = max(0.5, min(2.0, numf(c.get("scale"), 1)))  # 0.46.2: bigger or smaller from the Edit page
-        sizes = [int((c.get("size") or fit(plain_of(x), 230, 230 // 16)) * _tk) for x in lines]
+        sizes = [int((c.get("size") or fit(plain_of(x), 230, 230 // 16)) * _tk * FITK) for x in lines]
+        FRAME_CARDS[-1]["est"] = [[len(plain_of(x)), px] for x, px in zip(lines, sizes)]  # for the check when Chrome is missing
         if SPLIT:
             # 0.61.0: centred in the top half when no height was set, and dark on the light panel when its colour wouldn't read
             if c.pop("_panel_center", False):
@@ -1089,11 +1144,11 @@ for i, c in enumerate(edit.get("cards", [])):
         # Added by By Mel Ross (0.11.0): with a kit, the label is a real tag or sticker shape with the words on it
         if lab:
             front.append(
-                f'<div id="{cid}" class="tagw" style="top:{c.get("y", 300)}px"><span class="tag ktag" style="background-image:url({lab});color:{c.get("text_color") or INK or MAIN};{font("head", 58)}">{esc(case(c["text"]))}</span></div>'
+                f'<div id="{cid}" class="tagw" style="top:{c.get("y", 300)}px"><span class="tag ktag" style="background-image:url({lab});color:{c.get("text_color") or INK or MAIN};{font("head", int(58 * FITK))}">{esc(case(c["text"]))}</span></div>'
             )
         else:
             front.append(
-                f'<div id="{cid}" class="tagw" style="top:{c.get("y", 300)}px"><span class="tag{" glass" if c.get("glass") else ""}" style="background:{c.get("color", POP)};{f'color:{c["text_color"]};' if c.get("text_color") else ""}{font("head", 58)}">{esc(case(c["text"]))}</span></div>'
+                f'<div id="{cid}" class="tagw" style="top:{c.get("y", 300)}px"><span class="tag{" glass" if c.get("glass") else ""}" style="background:{c.get("color", POP)};{f'color:{c["text_color"]};' if c.get("text_color") else ""}{font("head", int(58 * FITK))}">{esc(case(c["text"]))}</span></div>'
             )
         show(f"#{cid}", a, b)
         js.append(
@@ -1229,7 +1284,7 @@ for i, c in enumerate(edit.get("cards", [])):
         )
         cover(a, b, c.get("y", 1360), c.get("y", 1360) + 150)  # 0.26.0: captions under it move to the other zone
         front.append(
-            f'<div id="{cid}" class="ctaw" style="top:{c.get("y", 1360)}px"><span class="cta" style="{font("head", 78)};color:{MAIN};background:{LIGHT}">{inner}</span></div>'
+            f'<div id="{cid}" class="ctaw" style="top:{c.get("y", 1360)}px"><span class="cta" style="{font("head", int(78 * FITK))};color:{MAIN};background:{LIGHT}">{inner}</span></div>'
         )
         show(f"#{cid}", a, b)
         js.append(
@@ -1538,8 +1593,17 @@ for i, c in enumerate(edit.get("cards", [])):
         )
     elif kind == "sticker":
         sz = c.get("size", 260)
+        # "badge" puts a rounded plate behind it, sized to the sticker (its centre stays where it was put)
+        _bd = badge_plate(c.get("badge", brand.get("badge")), sz, sz)
+        _bp = _bd[1] if _bd else 0
         front.append(
-            f'<div id="{cid}" class="stk" style="left:{c.get("x", 760) - sz // 2}px;top:{c.get("y", 420) - sz // 2}px;width:{sz}px"><img src="{img(c["src"])}" /></div>'
+            f'<div id="{cid}" class="stk{" badged" if _bd else ""}" style="left:{c.get("x", 760) - sz // 2 - _bp}px;top:{c.get("y", 420) - sz // 2 - _bp}px;width:{sz + 2 * _bp}px'
+            + (f';padding:{_bp}px;box-sizing:border-box;background:{_bd[0]};border-radius:{_bd[2]}px' if _bd else "")
+            + f'"><img src="{img(c["src"])}" /></div>'
+        )
+        FRAME_PICS.append(
+            {"id": cid, "type": "sticker", "src": str(c.get("src", "")), "start": round(a, 2), "end": round(b, 2),
+             "box": [c.get("x", 760) - sz // 2, c.get("y", 420) - sz // 2, sz, sz], "badge": _bd[0] if _bd else None}
         )
         show(f"#{cid}", a, b, 0.15)
         js.append(
@@ -1558,7 +1622,11 @@ for i, c in enumerate(edit.get("cards", [])):
         if c.get("pos") in ("side-left", "side-right"):
             pw = min(pw, 500)
         ph = max(int(round(pw * ih / max(iw, 1))), 1)
-        framed = c.get("frame", Path(str(c["src"])).suffix.lower() in (".jpg", ".jpeg", ".heic", ".heif"))
+        # a badge is its own plate, so a photo that asked for one and did not ask for a white border is not framed as well
+        _bd = badge_plate(c.get("badge", None if is_clip else brand.get("badge")), pw, ph)
+        framed = c.get("frame", Path(str(c["src"])).suffix.lower() in (".jpg", ".jpeg", ".heic", ".heif") and not _bd)
+        if framed:
+            _bd = None
         pos = c.get("pos") or "center"
         top0 = 110 if c.get("caption") else 150
         # 0.52.1: a picture set to the top sat with its top edge at 150, under Instagram's top bar (220 px). It now starts
@@ -1580,6 +1648,11 @@ for i, c in enumerate(edit.get("cards", [])):
         # 0.61.0: in a split screen a picture stays inside the top half, made smaller if it would not fit
         if SPLIT:
             left, top, pw, ph = _split.fit_box(left, top, pw, ph)
+        _bp = _bd[1] if _bd else 0  # the plate grows outwards from the picture, which stays where it was placed
+        FRAME_PICS.append(
+            {"id": cid, "type": "popup", "src": str(c.get("src", "")), "start": round(a, 2), "end": round(b, 2),
+             "box": [left, top, pw, ph], "badge": _bd[0] if _bd else None, "clip": is_clip, "framed": bool(framed)}
+        )
         rot = c.get("rotate", 0)
         media = (
             f'<video id="{cid}v" src="{ppath}" muted playsinline data-start="{q(a)}" data-duration="{q(b - a)}" data-track-index="{60 + i}"></video>'
@@ -1598,9 +1671,11 @@ for i, c in enumerate(edit.get("cards", [])):
                 rot=c.get("caption_rotate", -3),
                 maxw=max(pw + 80, 320),
             )
-            cap_html = f'<div style="position:absolute;left:{(pw - tw_) // 2}px;top:{ph - 22}px;width:{tw_}px;height:{th_}px">{cap_html}</div>'
+            cap_html = f'<div style="position:absolute;left:{(pw - tw_) // 2 + _bp}px;top:{ph - 22 + _bp}px;width:{tw_}px;height:{th_}px">{cap_html}</div>'
         front.append(
-            f'<div id="{cid}" class="pop{" framed" if framed else ""}{" vclip" if is_clip else ""}" style="left:{left}px;top:{top}px;width:{pw}px;height:{ph}px">{media}{cap_html}</div>'
+            f'<div id="{cid}" class="pop{" framed" if framed else ""}{" vclip" if is_clip else ""}{" badged" if _bd else ""}" style="left:{left - _bp}px;top:{top - _bp}px;width:{pw + 2 * _bp}px;height:{ph + 2 * _bp}px'
+            + (f';padding:{_bp}px;box-sizing:border-box;background:{_bd[0]};border-radius:{_bd[2]}px' if _bd else "")
+            + f'">{media}{cap_html}</div>'
         )
         show(f"#{cid}", a, b, 0.15)
         if is_clip:  # a window of video slides up into place; it does not spin in like a sticker
@@ -2698,6 +2773,10 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 .pop.vclip {{ border-radius: 28px; overflow: hidden; box-shadow: 0 18px 44px rgba(0,0,0,.34); background: #000; }}
 .pop.vclip video {{ object-fit: cover; filter: none; }}
 .pop img, .pop video {{ width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 12px 20px rgba(0,0,0,.28)); }}
+.pop.badged {{ box-shadow: 0 16px 40px rgba(0,0,0,.3); }}
+.pop.badged img, .pop.badged video {{ filter: none; }}
+.stk.badged {{ box-shadow: 0 16px 40px rgba(0,0,0,.3); }}
+.stk.badged img {{ filter: none; }}
 .pop.framed {{ box-sizing: border-box; border: 12px solid #fff; border-radius: 18px; background: #fff; box-shadow: 0 26px 60px rgba(0,0,0,.28); }}
 .pop.framed img, .pop.framed video {{ object-fit: cover; filter: none; border-radius: 6px; }}
 .tp {{ position: absolute; left: 0; top: 0; filter: drop-shadow(0 8px 14px rgba(0,0,0,.28)); }}
@@ -2754,6 +2833,20 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 </div></body></html>"""
 (proj / "index.html").write_text(doc)
 (proj / "package.json").write_text('{"name":"reel","private":true,"type":"module"}')
+# Added by By Mel Ross (frame safety): what each card and picture is and where it sits, for the frame check (frame_safety.py) and QA (qa.py)
+_sm = brand.get("safe_margin", 40)
+(proj / "frame_cards.json").write_text(
+    json.dumps(
+        {
+            "v": 1,
+            "enabled": brand.get("frame_check", True) is not False,
+            "margin": int(max(0, min(200, _sm if isinstance(_sm, (int, float)) and not isinstance(_sm, bool) else 40))),
+            "cards": FRAME_CARDS,
+            "pics": FRAME_PICS,
+        },
+        indent=1,
+    )
+)
 if CAPCUT:
     (reel / "sfx_events.json").unlink(missing_ok=True)
 if not CAPCUT and STEMS:

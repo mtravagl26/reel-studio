@@ -715,6 +715,9 @@ def do_import(reel, review):
                 places.append(
                     f"{g['id']} ({spec.get('type', 'card')}) @ cut {g['start']:.1f}s: make it {round(_sc * 100)}% of its size"
                 )
+        # Added by By Mel Ross (frame safety): a plate behind a popup or sticker ("badge"), picked on the Edit page: white, or the brand's light colour
+        if spec.get("type") in ("popup", "sticker") and _b.get("badge") in ("white", "brand"):
+            spec["badge"] = _b["badge"]
         # Added by By Mel Ross (0.46.1): colors picked for this reel on the page win over a highlight color written onto one
         # graphic when the reel was made ("accent_color"), so a highlight nobody chose can't outlast their own colors.
         if isinstance(d.get("colors"), dict) and d["colors"] and "accent_color" in spec:

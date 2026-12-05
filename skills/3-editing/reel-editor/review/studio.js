@@ -762,6 +762,7 @@
       const pickSel = (key, name, opts) => { const sel = el("select"); sel.append(...opts.map(([v, t]) => new Option(t, v))); sel.value = boardOf(g.id)[key] || ""; sel.dataset.place = key;
         sel.addEventListener("change", () => mutate(() => { const cur = { ...boardOf(g.id) }; if (sel.value) cur[key] = sel.value; else delete cur[key]; if (key === "where") delete cur.xy; S.board[g.id] = cur; })); return el("label", { textContent: name }, sel); };
       if (g.type !== "cutaway") card.append(el("div", { className: "two" }, pickSel("where", "Where on screen", WHERE), pickSel("layer", "In front or behind", LAYER)));
+      if (FREE.has(g.type)) card.append(pickSel("badge", "Plate behind the picture", [["", "None"], ["white", "White rounded plate"], ["brand", "Brand light plate"]]));   // Added by By Mel Ross (frame safety): "badge" on a popup or sticker, so a small or pale picture reads on busy footage
       if (g.type !== "cutaway") { // 0.46.2: bigger or smaller. Kinds the build can size take it at once; for the rest the card says Claude does it.
         const sc = boardOf(g.id).scale || 1;
         card.append(sizeSlider(g.id));   // 0.61.1: a slider from 75% to 200%, in place of the Smaller and Bigger buttons
