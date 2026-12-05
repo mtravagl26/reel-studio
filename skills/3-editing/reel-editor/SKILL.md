@@ -145,6 +145,7 @@ These come from a real reel where each one cost a round of renders.
 - **Card text is words they say and kept.** Never write a row or title from words that were cut or that they didn't say.
 - **Change a built reel through the pages, never by editing `edit.json` by hand.** Hand edits put the page out of step: its preview looks out of date, Build preview overwrites them, and their own saved changes get missed. Use the Edit page, or ask them to.
 - **Read their saved changes first.** Before you build or re-render, read what they saved on the review page (`review_db/review/current.json`) and on Touch-ups, and build on that.
+- **Read the build notes aloud.** The build measures every card's words on the real frame, shrinks any that run off the edge (down to 60%) and prints `note:` / `warning:` lines for what it changed and what it could not fix; QA flags small pictures and pale ones lost in the footage and suggests `"badge": true` (a plate behind a popup or sticker). Pass those on to the person, and fix the warnings, instead of hunting for them in stills (`references/frame-safety.md`,).
 - **One look at the whole thing beats many small fixes.** When a fix causes a new problem, stop, take the full set of stills again, and fix together what belongs together.
 
 ## Common mistakes

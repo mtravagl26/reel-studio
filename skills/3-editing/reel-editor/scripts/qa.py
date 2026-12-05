@@ -205,6 +205,21 @@ else:
     print("words     skipped (write the approved script to expected.txt to check for clipped words)")
     unmeasured.append("missing words (no expected.txt)")
 
+# Added by By Mel Ross (frame safety): text that left the frame (measured at build time) and pictures that are small or blend into the footage
+# behind them; both come from proj/frame_cards.json (scripts/frame_qa.py). A flagged picture is advice ("badge": true), not a failure.
+try:
+    import frame_qa as _fq
+
+    _lines, _m, _u, _f = _fq.check(reel, home, video)
+    for _l in _lines:
+        print(_l)
+    measured += _m
+    unmeasured += _u
+    fails += _f
+except Exception as e:  # the check must never stop QA
+    print("frame     NOT CHECKED:", e)
+    unmeasured.append("text inside the frame and picture contrast (the check could not run)")
+
 print("REPORT (pass each line on with its label)")
 print("  Measured     " + ", ".join(measured))
 print("  Looked at    " + ("; ".join(LOOKS[k] for k in LOOKS if k in looked) or "nothing yet"))

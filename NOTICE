@@ -557,3 +557,12 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
 - Minimal theme text that reads, added by By Mel Ross. The Minimal look's captions go from 54 to 84 px in a bolder face with
   a wider line and a firmer edge, titles get a stronger edge, and the arched title and its "part" line get a dark outline,
   so cream text no longer disappears into a light wall or a cream sweater (themes/minimal/theme.json).
+- Graphics that don't read, added by By Mel Ross (frame safety). The build measures every card's words on the real 1080x1920
+  frame in headless Chrome, shrinks a title, label or sized card whose words run past the left or right edge (down to 60%)
+  and says in plain `note:` and `warning:` lines what it changed and what it could not fix (new scripts/frame_safety.py;
+  `brand.json` "frame_check" and "safe_margin"). A popup or sticker takes `"badge": true`, "brand" or a colour: a rounded
+  plate behind the picture, for GIF, PNG and SVG, also set from the Edit page's graphic card and brand.json "badge". QA
+  flags text still outside the frame and pictures that are small or blend into the footage behind them (new
+  scripts/frame_qa.py, reading proj/frame_cards.json) (scripts/build_reel.py, scripts/qa.py, scripts/review_sync.py,
+  review/studio.js, review/editor-core.mjs, references/frame-safety.md, SKILL.md; tests/reel-frame-safety.test.mjs,
+  tests/reel-review.test.mjs).
