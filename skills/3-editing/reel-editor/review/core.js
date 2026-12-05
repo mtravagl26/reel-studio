@@ -208,6 +208,17 @@
     return all;
   }
 
+  // Modified by By Mel Ross: "keep this repeat" for the false-start finder. A false start (R.falseStarts, each with w, text, at) whose words
+  // are all in the reel is one the person chose to keep; that choice is stored as keepRepeats [{text, at}] with the other decisions, by
+  // the words and the time, so it holds when the reel is exported again. Entries for repeats this export did not find are kept as they were.
+  function keepRepeats(R, cut, prev) {
+    const set = new Set(cut || []), fs = R.falseStarts || [], list = Array.isArray(prev) ? prev : [];
+    const same = (k, f) => k && f.text === k.text && Math.abs(f.at - k.at) < 0.35;
+    const out = list.filter((k) => !fs.some((f) => same(k, f)));
+    for (const f of fs) if (f.w.every((i) => !set.has(i))) out.push({ text: f.text, at: f.at });
+    return out;
+  }
+
   // a fingerprint of everything that changes the render, to tell whether a built preview is outdated
   function hash(d) {
     const parts = [d.cut, d.restoredFillers, d.restoredPauses, d.trimmedPauses, d.captions, d.board, d.sfxOff];
@@ -250,5 +261,6 @@
 
   const api = { plan, captions, graphics, hash, merge3 };
   api.altOf = altOf; api.PACES = PACES; api.speedPick = speedPick; api.ARRANGE = ARRANGE; api.arrange = arrange; api.arrFor = arrFor;
+  api.keepRepeats = keepRepeats;   // Modified by By Mel Ross
   if (typeof module !== "undefined") module.exports = api; else root.ReelCore = api;
 })(this);

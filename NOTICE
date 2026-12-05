@@ -566,3 +566,10 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   scripts/frame_qa.py, reading proj/frame_cards.json) (scripts/build_reel.py, scripts/qa.py, scripts/review_sync.py,
   review/studio.js, review/editor-core.mjs, references/frame-safety.md, SKILL.md; tests/reel-frame-safety.test.mjs,
   tests/reel-review.test.mjs).
+- Keep this repeat, and parallels are not false starts, added by By Mel Ross. The false-start finder no longer flags a
+  deliberate parallel ("the waiter knows the table, the waiter knows the kitchen"): a restart is only the dropped first
+  try, a phrase that comes back a third time is a list, and two sentences are a retake only when they end on the same word.
+  Each false start on the review and Edit pages has a Cut / Kept toggle; Kept is stored with the decisions as keepRepeats,
+  so the next export leaves it in the reel and the import does not cut it
+  (scripts/false_starts.py, scripts/review_sync.py, review/core.js, review/review.js, review/studio.js,
+  review/reel-review.html, review/studio.html, references/rough-cut.md; tests/reel-rough-edges-false-starts.test.mjs).

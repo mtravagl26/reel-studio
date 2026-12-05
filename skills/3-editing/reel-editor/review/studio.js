@@ -79,7 +79,9 @@
   function ratioOf(url) { if (url in RATIO) return RATIO[url]; RATIO[url] = null; const im = new Image(); im.onload = () => { if (!im.naturalWidth) return; RATIO[url] = im.naturalHeight / im.naturalWidth; if (R && P) { recompute(); renderAll(); } }; im.src = url; return null; }
   function shaped(g, b) { if (g.type !== "popup" || !g.imgUrl || !Array.isArray(g.place)) return g; const k = ratioOf(g.imgUrl); if (!k) return g;
     const [x, y, w, h] = g.place, nh = Math.round(w * k); if (nh === h) return g; const top = !b.xy && y === 240; return { ...g, place: [x, top ? y : Math.round(y + (h - nh) / 2), w, nh] }; }
+  function syncKeep() { if (!R || !(R.falseStarts || []).length) return; const k = ReelCore.keepRepeats(R, S.cut || R.proposedCut, S.keepRepeats); if (JSON.stringify(k) !== JSON.stringify(S.keepRepeats || [])) S.keepRepeats = k; }
   function recompute() {
+    syncKeep();   // Modified by By Mel Ross: a false start left in the reel is remembered as keepRepeats
     const d = decisions(); P = ReelCore.plan(R, d); CAPS = ReelCore.captions(R, d, P);
     GFX = ReelCore.graphics(R, d, P).map((g0) => { const b = (S.board || {})[g0.id] || {}; let g = g0;
       if (b.scale && Array.isArray(g.place)) { const [x, y, w, h] = g.place, k = b.scale; g = { ...g, place: [Math.round(x - (w * (k - 1)) / 2), Math.round(y - (h * (k - 1)) / 2), Math.round(w * k), Math.round(h * k)], sized: true }; }   // the outline grows or shrinks about its centre
@@ -371,7 +373,12 @@
         const fs = FS.get(i);
         if (fs) { s.classList.add("fs"); s.title = `${FSNAME[fs.f.kind] || "false start"}: ${fs.f.why}. ${cut.has(i) ? "Tap to keep it" : "Kept. Tap to cut it"}`; }
         ws.appendChild(s);
-        if (fs && fs.last) { const l = document.createElement("span"); l.className = "fsl"; l.textContent = FSNAME[fs.f.kind] || "false start"; ws.appendChild(l); }
+        if (fs && fs.last) {   // Modified by By Mel Ross: a keep/cut toggle for the whole repeat; the choice is remembered across exports
+          const l = document.createElement("button"), isCut = fs.f.w.some((x) => cut.has(x)); l.type = "button"; l.className = "fsl" + (isCut ? "" : " kept");
+          l.textContent = `${isCut ? "Cut" : "Kept"}: ${FSNAME[fs.f.kind] || "false start"}`; l.title = isCut ? "Tap to keep this repeat. It stays kept when the reel is exported again" : "Kept. Tap to cut it";
+          l.addEventListener("click", () => mutate(() => { const set = new Set(S.cut || R.proposedCut); fs.f.w.forEach((x) => (isCut ? set.delete(x) : set.add(x))); S.cut = [...set].sort((a, b) => a - b); }));
+          ws.appendChild(l);
+        }
         const p = pz.get(i);
         if (p) {
           const b = document.createElement("button"); b.type = "button"; b.className = "pz" + (p.kept ? " kept" : "");
