@@ -17,7 +17,13 @@ skill's themes/<name>/. theme.json:
            (the font families) are filled in.
   "menu"   the Style Menu looks that suit the theme, for whoever plans the edit. Not used by the build.
 
+  "look"   (Modified by By Mel Ross, after 0.61.4) settings in place of raw CSS: the title's last-line accent, the highlighted caption
+           word, and dark gradients at the top and bottom. See references/look-settings.md. The same "look" block works in
+           brand.json (yours, wins over the theme), in "theme_overrides" and in edit.json (one reel).
+
 brand.json "theme_overrides": {...} is laid over the theme last, for the one or two things you want to keep your own way.
+brand.json "text_on_accent": "#FFFFFF" is the text color for caption words that sit on a box in your accent color. It wins
+over every theme, and over colors.caption in brand.json and theme_overrides (a caption_highlight you picked still wins).
 A font "file" in a theme may be a bare file name: it is looked for in the theme folder, themes/_fonts/, this skill's
 assets/fonts/, then ~/reels/fonts/.
 
@@ -159,6 +165,193 @@ def _style_look(brand, home):
     return fill({k: v for k, v in over.items() if k in ("captions", "fonts", "title_char")})
 
 
+# ---- look settings (Added by By Mel Ross, after 0.61.4) -------------------------------------------------------------------------
+# Raw CSS was the only way to say "the last title line is orange and heavy", "the highlighted word is serif italic with no box"
+# or "dark gradients top and bottom". These are the same things as settings. Every key is optional; a key that is missing
+# leaves the look as it is. Bad values are dropped, never guessed at.
+HEX6 = re.compile(r"#[0-9a-fA-F]{6}")
+FONT_ROLES = ("head", "body", "accent", "hand", "serif")
+
+
+def _num(v, lo, hi):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi else None
+
+
+def shadow_css(value):
+    """A text-shadow from a setting: "none" is no shadow, #RRGGBB is a soft shadow in that color. Anything else is None."""
+    if value == "none":
+        return "none"
+    if isinstance(value, str) and HEX6.fullmatch(value):
+        r, g, b = (int(value[i : i + 2], 16) for i in (1, 3, 5))
+        return f"0 2px 4px rgba({r},{g},{b},.55), 0 4px 24px rgba({r},{g},{b},.55)"
+    return None
+
+
+def luminance(hex6):
+    """Relative luminance (0 dark, 1 light) of a #RRGGBB color."""
+    ch = [int(hex6[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    """WCAG contrast ratio of two #RRGGBB colors."""
+    x, y = sorted((luminance(a), luminance(b)), reverse=True)
+    return (x + 0.05) / (y + 0.05)
+
+
+def clean_look(look):
+    """The usable part of a "look" block. title_accent / caption_accent: color, font, weight, italic, shadow (caption_accent
+    also box); title: shadow; gradient: top, bottom (0 to 1), top_height, bottom_height (percent of the frame), color."""
+    if not isinstance(look, dict):
+        return {}
+    out = {}
+
+    def group(name, keys):
+        g = look.get(name)
+        if not isinstance(g, dict):
+            return
+        o = {}
+        for k in keys:
+            v = g.get(k)
+            if k == "color" and isinstance(v, str) and HEX6.fullmatch(v):
+                o[k] = v.upper()
+            elif k == "font" and v in FONT_ROLES:
+                o[k] = v
+            elif k == "weight" and _num(v, 100, 900) is not None:
+                o[k] = int(round(v / 100.0)) * 100
+            elif k == "italic" and isinstance(v, bool):
+                o[k] = v
+            elif k == "shadow" and shadow_css(v) is not None:
+                o[k] = v.upper() if v != "none" else v
+            elif k == "box" and (v == "none" or (isinstance(v, str) and HEX6.fullmatch(v))):
+                o[k] = v.upper() if v != "none" else v
+        if o:
+            out[name] = o
+
+    group("title_accent", ("color", "font", "weight", "italic", "shadow"))
+    group("title", ("shadow",))
+    group("caption_accent", ("color", "font", "weight", "italic", "box", "shadow"))
+    g = look.get("gradient")
+    if isinstance(g, dict):
+        o = {}
+        for k, lo, hi in (("top", 0, 1), ("bottom", 0, 1), ("top_height", 10, 80), ("bottom_height", 10, 80)):
+            if _num(g.get(k), lo, hi) is not None:
+                o[k] = round(float(g[k]), 3)
+        if isinstance(g.get("color"), str) and HEX6.fullmatch(g["color"]):
+            o["color"] = g["color"].upper()
+        if o:
+            out["gradient"] = o
+    return out
+
+
+def gradient_css(g):
+    """The CSS rule for a full-height dark gradient over the video (behind titles and captions), or "" when there is none.
+    #back sits above the video and the cut-out of the speaker, under every graphic. The look's own halo in #behind is
+    under the video, and #mid::before would dim titles."""
+    g = g if isinstance(g, dict) else {}
+    top, bot = g.get("top") or 0, g.get("bottom") or 0
+    if top <= 0 and bot <= 0:
+        return ""
+    col = g.get("color") if isinstance(g.get("color"), str) and HEX6.fullmatch(g["color"]) else "#000000"
+    r, gr, b = (int(col[i : i + 2], 16) for i in (1, 3, 5))
+    rgba = lambda a: f"rgba({r},{gr},{b},{a:.3g})"
+    th, bh = g.get("top_height", 34), g.get("bottom_height", 38)
+    stops = []
+    if top > 0:
+        stops += [f"{rgba(top)} 0%", f"{rgba(top * .55)} {th * .53:.3g}%", f"{rgba(0)} {th:.3g}%"]
+    else:
+        stops += [f"{rgba(0)} 0%"]
+    if bot > 0:
+        stops += [f"{rgba(0)} {100 - bh:.3g}%", f"{rgba(bot * .57)} {100 - bh * .58:.3g}%", f"{rgba(bot)} 100%"]
+    else:
+        stops += [f"{rgba(0)} 100%"]
+    return (
+        '#back::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; '
+        f'background: linear-gradient(to bottom, {", ".join(stops)}); pointer-events: none; }}'
+    )
+
+
+def _css_box(css, sel_re, colors):
+    """What a theme's own CSS puts behind text whose selector matches sel_re: a hex (@pop, @main, @light or #RRGGBB written in
+    the rule), "none" for a transparent background, or None when no rule says. Only used to tell whether caption words sit
+    on the accent color."""
+    for m in re.finditer(r"([^{}]+)\{([^}]*)\}", css):
+        if re.search(sel_re, m.group(1).strip()):
+            b = re.search(r"background(?:-color)?\s*:\s*(@pop|@main|@light|#[0-9a-fA-F]{6}|transparent|none)\b", m.group(2))
+            if b:
+                v = b.group(1)
+                return colors.get(v[1:]) if v.startswith("@") else ("none" if v in ("transparent", "none") else v)
+    return None
+
+
+def apply_text_on_accent(brand, hl, theme_css=""):
+    """brand.json "text_on_accent": the text color for caption words that sit on a box in the accent color (colors.pop). One setting
+    in place of colors.caption, colors.caption_accent, theme_overrides.colors and caption_highlight written 3 times over.
+    It wins over the theme and over brand.json's own colors.caption. A caption_highlight the person picked (the words or
+    the highlighted word's text) still wins: that is a pick for exactly that thing. Roles it set are named in brand["_locked"],
+    so the build's unreadable-pair check (0.61.4) keeps the color and says so instead of swapping it."""
+    toa = brand.get("text_on_accent")
+    if not (isinstance(toa, str) and HEX6.fullmatch(toa)):
+        return
+    c = brand.get("colors") or {}
+    pop = str(c.get("pop") or "").upper()
+    if not pop:
+        return
+    tiles = brand.get("caption_tiles") if isinstance(brand.get("caption_tiles"), dict) else {}
+    if brand.get("caption_tiles") == "off":  # a caption look picked on My style turns the look's own boxes off, CSS included
+        theme_css = ""
+    caps = brand.get("captions") or {}
+    ca = (brand.get("look") or {}).get("caption_accent") or {}
+    same = lambda x: isinstance(x, str) and x.upper() == pop
+    # the box behind all the words: the person's pick, then the theme's CSS (it is drawn last), then the bar or tiles
+    box_all = (
+        None
+        if hl.get("box") == "none"
+        else hl.get("box")
+        or _css_box(theme_css, r"^\.cap(?:\s+span)?(?::[a-z-]+(?:\([^)]*\))?)*$", c)
+        or caps.get("bg")
+        or tiles.get("box")
+    )
+    # the box behind the highlighted word, else the one under all the words
+    box_acc = (
+        None
+        if hl.get("bg") == "none"
+        else hl.get("bg") or (ca.get("box") if ca.get("box") != "none" else None) or _css_box(theme_css, r"\.acc\b", c) or tiles.get("bg") or box_all
+    )
+    if ca.get("box") == "none" and not hl.get("bg"):
+        box_acc = None
+    locked, out_c = [], dict(c)
+    if same(box_all) and not hl.get("words"):
+        out_c["caption"] = toa.upper()
+        locked.append("caption")
+    if same(box_acc) and not hl.get("text"):
+        out_c["caption_accent"] = toa.upper()
+        locked.append("caption_accent")
+    brand["colors"] = out_c
+    if locked:
+        brand["_locked"] = locked
+
+
+def _finish(out, hl, theme_look, brand_raw, edit, theme_css=""):
+    """The last steps of load_brand, the same with or without a theme: the look settings (theme < brand.json < theme_overrides <
+    edit.json), then text_on_accent, then the person's caption picks."""
+    colors = out.get("colors", {})
+    layers = [theme_look, brand_raw.get("look"), (brand_raw.get("theme_overrides") or {}).get("look") if isinstance(brand_raw.get("theme_overrides"), dict) else None, edit.get("look")]
+    look = {}
+    for layer in layers:
+        look = merge(look, clean_look(_tokens(layer, colors)))
+    out["look"] = look
+    ca = look.get("caption_accent") or {}
+    if ca.get("color") and not hl.get("text"):  # the look's highlight color; a color picked on the pages still wins
+        out["colors"] = {**colors, "caption_accent": ca["color"]}
+    toa = edit.get("text_on_accent") if isinstance(edit.get("text_on_accent"), str) else None
+    if toa and HEX6.fullmatch(toa):
+        out["text_on_accent"] = toa
+    apply_text_on_accent(out, hl, theme_css)
+    return _with_highlight(out, hl)
+
+
 def load_brand(home=None, reel=None, name=None, quiet=False):
     """brand.json with the chosen theme laid over it. Adds "_theme": {"name", "css", "cards", "dir"} when a theme applies."""
     home = Path(home or home_dir())
@@ -214,14 +407,14 @@ def load_brand(home=None, reel=None, name=None, quiet=False):
     name = name or brand.get("theme")
     _style = _style_look(brand, home)  # 0.50.0: the caption look picked once on the My style page
     if not name or name == "none":
-        return _with_highlight(merge(brand, _style), hl)
+        return _finish(merge(brand, _style), hl, {}, brand, _edit)
     folder = available(home).get(name) if NAME_OK.match(str(name)) else None
     if not folder:
         if not quiet:
             print(
                 f"warning: theme {name!r} not found (have: {', '.join(available(home)) or 'none'}); using brand.json as it is"
             )
-        return _with_highlight(merge(brand, _style), hl)
+        return _finish(merge(brand, _style), hl, {}, brand, _edit)
     theme = json.load(open(folder / "theme.json"))
     # Added by By Mel Ross (0.58.0): a look can carry its own colors. brand.json "look_colors": {"<look>": {"pop": "#RRGGBB"}}
     # is laid over the brand's 3 colors while that look is in use, so 1 look can have its own accent and the others keep
@@ -267,7 +460,15 @@ def load_brand(home=None, reel=None, name=None, quiet=False):
         "css": theme.get("css", []),
         "cards": _tokens(theme.get("cards", {}), colors),
     }
-    return _with_highlight(out, hl)
+    _tcss = theme.get("css", [])
+    return _finish(
+        out,
+        hl,
+        merge(theme.get("look") or {}, (theme.get("brand") or {}).get("look") or {}),
+        brand,
+        _edit,
+        "\n".join(_tcss) if isinstance(_tcss, list) else str(_tcss),
+    )
 
 
 def css_for(brand, families):

@@ -543,3 +543,14 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   (scripts/card_timing.py (new), review_sync.py, build_reel.py, touchups.py, qa.py, word_timing.py, transcribe.py,
   review/core.js, review/editor-server.mjs, SKILL.md, references/review.md, references/editor-page.md;
   tests/reel-card-timing.test.mjs, tests/reel-editor-page.test.mjs, tests/reel-layout-looks-false-starts.test.mjs).
+- Look settings in place of raw CSS, one text color for words on the accent box, and color and shadow on a title or note
+  (after 0.61.4), added by By Mel Ross. A theme.json, brand.json, theme_overrides or edit.json `look` block sets the last
+  line of a title (color, font, weight, italic, shadow), the highlighted caption word (the same, plus no box) and dark
+  gradients at the top and bottom (a `#back::before` rule over the video); a theme's `css` still works. brand.json
+  `text_on_accent` is the text color of caption words that sit on a box in the accent color, over every theme, and the
+  build keeps it where the 0.61.4 check would have swapped it, with a NOTE. A title, note or arched title takes `color`
+  and `shadow` from the editor's `set`, the Touch-ups page and the Edit page's graphic card; the import writes them onto
+  the card and a re-import carries them. The My style page has Title ending, Highlighted words, Gradients and Words on an
+  accent box (scripts/theme.py, scripts/build_reel.py, scripts/review_sync.py, review/editor-core.mjs,
+  review/editor-server.mjs, review/editor.js, review/studio.js, review/my-style.html, references/look-settings.md,
+  references/themes.md; tests/reel-look-settings.test.mjs, tests/reel-editor-page.test.mjs).

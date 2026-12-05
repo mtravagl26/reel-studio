@@ -209,6 +209,8 @@ function myStyle() {
     pacing: PRESET_SPEED[b.pacing] ? b.pacing : "natural", speed: Math.round(speedOf(b, null) * 100) / 100,
     // 0.56.0: outlines. With nothing saved, titles follow the look (the shipped looks have none; no look means a white one) and captions have none.
     outlines: { titles: typeof (b.outlines || {}).titles === "boolean" ? b.outlines.titles : !(typeof b.theme === "string" && b.theme && b.theme !== "none") && b.title_outline !== null, captions: (b.outlines || {}).captions === true },
+    // after 0.61.4: the look settings (title accent, highlighted word, gradients) and the text color on the accent box; see references/look-settings.md
+    look: core.cleanLook(b.look), textOnAccent: HEX.test(String(b.text_on_accent || "")) ? String(b.text_on_accent).toUpperCase() : "",
     themes: listThemes().map((t) => ({ ...t, thumb: thumb("theme-thumbs", t.id), mine: exists(path.join(HOME, "themes", t.id, "theme.json")) })), captionLooks: pick("Captions"), openingLooks: pick("Hooks") };
 }
 function setMyStyle(body) {
@@ -223,6 +225,8 @@ function setMyStyle(body) {
   // 0.55.0: a pacing preset carries its own speed unless brand.json names one. The page shows them as 2 separate rows,
   // so changing the pauses alone keeps the speed that was on screen.
   if (body.outlines && typeof body.outlines === "object") { const o = { ...(b.outlines && typeof b.outlines === "object" ? b.outlines : {}) }; for (const k of ["titles", "captions"]) if (k in body.outlines) { if (typeof body.outlines[k] !== "boolean") throw new Error("an outline is on or off"); o[k] = body.outlines[k]; } b.outlines = o; }
+  if ("look" in body) { const l = body.look && typeof body.look === "object" ? core.cleanLook(body.look) : {}; if (Object.keys(l).length) b.look = l; else delete b.look; }
+  if ("text_on_accent" in body) { const v = String(body.text_on_accent || ""); if (v && !HEX.test(v)) throw new Error("a color must look like #FFFFFF"); if (v) b.text_on_accent = v.toUpperCase(); else delete b.text_on_accent; }
   if ("pacing" in body) { if (!PRESET_SPEED[body.pacing]) throw new Error("pauses must be relaxed, tight or quick"); if (!("speed" in body) && !Number(b.speed)) b.speed = now.speed; b.pacing = body.pacing; }
   if ("speed" in body) { const v = Math.round(Number(body.speed) * 100) / 100; if (!(v >= 0.8 && v <= 1.5)) throw new Error("speed must be between 0.8 and 1.5"); b.speed = v; }
   try { snapshot("my-style", null, true); } catch { /* no reel history yet: the save still goes through */ }

@@ -652,6 +652,21 @@ test("My style: saved once to brand.json, refused when it names a look that isn'
   });
 });
 
+// Modified by By Mel Ross (after 0.61.4): My style takes the look settings and text_on_accent, and refuses what is not a color.
+test("My style: look settings and text_on_accent are saved to brand.json, cleaned, and cleared again", { skip: skipReason }, async () => {
+  await withServer(async ({ get, post, home }) => {
+    const brand = () => JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8"));
+    const d0 = await (await get("/api/my-style")).json(); assert.deepEqual(d0.look, {}); assert.equal(d0.textOnAccent, "");
+    const a = await post("/api/my-style", { look: { title_accent: { color: "#f08a4b", weight: 700, font: "head", bad: 1 }, gradient: { top: 0.66, bottom: 9 }, junk: {} }, text_on_accent: "#ffffff" });
+    assert.equal(a.ok, true, JSON.stringify(a));
+    assert.deepEqual(brand().look, { title_accent: { color: "#F08A4B", font: "head", weight: 700 }, gradient: { top: 0.66 } }, "only valid keys are kept");
+    assert.equal(brand().text_on_accent, "#FFFFFF"); assert.equal(a.textOnAccent, "#FFFFFF"); assert.equal(a.look.gradient.top, 0.66);
+    assert.equal((await post("/api/my-style", { text_on_accent: "white" })).ok, false); assert.equal(brand().text_on_accent, "#FFFFFF", "a refused save changes nothing");
+    const b = await post("/api/my-style", { look: null, text_on_accent: "" });
+    assert.equal(b.ok, true); assert.equal("look" in brand(), false); assert.equal("text_on_accent" in brand(), false);
+  });
+});
+
 // Added by By Mel Ross (0.54.1): the HyperFrames agent skills are reading material for Claude. No script reads them, so
 // the setup check warns about them and never ends on MISSING because of them.
 test("the setup check warns about missing HyperFrames guides and does not stop on them", () => {
