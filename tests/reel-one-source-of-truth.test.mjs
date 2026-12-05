@@ -17,9 +17,9 @@ const shim = await import(pathToFileURL(path.join(skill, "review", "review-shim.
 test("merge3: a setting this page did not touch takes the saved one, so a stale copy never wins", () => {
   const base = { theme: "lamplight", highlight: { text: "#E5D957" }, notes: {} };
   const mine = { ...base, notes: { g3: "bigger" } };                         // the page only added a note
-  const theirs = { ...base, theme: "lamplight-bold", highlight: { text: "#F08A4B" } };   // Claude restored the look
+  const theirs = { ...base, theme: "whimsical", highlight: { text: "#F08A4B" } };   // Claude restored the look
   const r = core.merge3(base, mine, theirs);
-  assert.equal(r.merged.theme, "lamplight-bold");
+  assert.equal(r.merged.theme, "whimsical");
   assert.equal(r.merged.highlight.text, "#F08A4B");
   assert.deepEqual(r.merged.notes, { g3: "bigger" });
   assert.deepEqual(r.conflicts, []);
@@ -69,13 +69,13 @@ const pyc = (code) => run("python3", ["-c", `import sys; sys.path.insert(0, ${JS
 test("resolve_look: a hand edit stays when the page did not change that setting, and is reported when the page did", () => {
   const r = pyc(`
 import json, touchups
-touch = {"look": {"theme": "lamplight-bold", "caption_mode": "word"}, "base_look": {"theme": None, "caption_mode": "phrase"}}
+touch = {"look": {"theme": "whimsical", "caption_mode": "word"}, "base_look": {"theme": None, "caption_mode": "phrase"}}
 fresh = {"caption_mode": "spoken"}                      # the page changed the caption style since the last build, not the theme
 use, kept, lost = touchups.resolve_look(touch, fresh)
 print(json.dumps({"use": use, "kept": len(kept), "lost": lost}))`);
   assert.equal(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout.trim());
-  assert.deepEqual(o.use, { theme: "lamplight-bold" });
+  assert.deepEqual(o.use, { theme: "whimsical" });
   assert.equal(o.kept, 1);
   assert.equal(o.lost.length, 1);
   assert.match(o.lost[0], /caption style/);
@@ -87,13 +87,13 @@ test("look round trip: what the decisions produce, written back from a hand edit
 import json, review_sync as rs
 d = {"theme": "lamplight", "capmode": "phrase", "sfxAll": "on", "highlight": {"bg": "none", "text": "#E5D957"}}
 look = rs.look_settings(d)
-hand = {"theme": "lamplight-bold", "caption_mode": "word", "sfx": "none", "caption_highlight": {"bg": "none", "text": "#F08A4B"}}
+hand = {"theme": "whimsical", "caption_mode": "word", "sfx": "none", "caption_highlight": {"bg": "none", "text": "#F08A4B"}}
 d2 = rs.decisions_from_look(dict(d), hand)
 print(json.dumps({"look": look, "again": rs.look_settings(d2), "theme": d2["theme"], "sfxAll": d2["sfxAll"]}))`);
   assert.equal(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout.trim());
   assert.equal(o.look.theme, "lamplight");
-  assert.deepEqual(o.again, { theme: "lamplight-bold", caption_mode: "word", sfx: "none", caption_highlight: { bg: "none", text: "#F08A4B" } });
+  assert.deepEqual(o.again, { theme: "whimsical", caption_mode: "word", sfx: "none", caption_highlight: { bg: "none", text: "#F08A4B" } });
   assert.equal(o.sfxAll, "off");
 });
 
@@ -101,7 +101,7 @@ test("style_picks_theme: the look picked on the Looks page is found, and nothing
   const dir = tmp("picks");
   const r0 = pyc(`import review_sync as rs; print(rs.style_picks_theme(${JSON.stringify(dir)}))`);
   assert.equal(r0.stdout.trim(), "None");
-  fs.writeFileSync(path.join(dir, "style-picks.json"), JSON.stringify({ ids: ["H20"], theme: "lamplight-bold" }));
+  fs.writeFileSync(path.join(dir, "style-picks.json"), JSON.stringify({ ids: ["H20"], theme: "whimsical" }));
   const r1 = pyc(`import review_sync as rs; print(rs.style_picks_theme(${JSON.stringify(dir)}))`);
-  assert.equal(r1.stdout.trim(), "lamplight-bold");
+  assert.equal(r1.stdout.trim(), "whimsical");
 });

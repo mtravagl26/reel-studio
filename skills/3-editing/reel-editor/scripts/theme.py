@@ -352,6 +352,11 @@ def _finish(out, hl, theme_look, brand_raw, edit, theme_css=""):
     return _with_highlight(out, hl)
 
 
+# Added by By Mel Ross (after 0.61.4): an old look name that still opens a look. brand.json or edit.json files that say
+# "lamplight-bold" get Lamplight, which is now the white, no-box, serif-highlight look that name was.
+THEME_ALIASES = {"lamplight-bold": "lamplight"}
+
+
 def load_brand(home=None, reel=None, name=None, quiet=False):
     """brand.json with the chosen theme laid over it. Adds "_theme": {"name", "css", "cards", "dir"} when a theme applies."""
     home = Path(home or home_dir())
@@ -405,6 +410,7 @@ def load_brand(home=None, reel=None, name=None, quiet=False):
     if name is None and reel is not None:
         name = _edit.get("theme")
     name = name or brand.get("theme")
+    name = THEME_ALIASES.get(name, name) if isinstance(name, str) else name  # Lamplight Bold was folded into Lamplight
     _style = _style_look(brand, home)  # 0.50.0: the caption look picked once on the My style page
     if not name or name == "none":
         return _finish(merge(brand, _style), hl, {}, brand, _edit)

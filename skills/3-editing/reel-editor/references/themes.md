@@ -103,12 +103,22 @@ the stroke the build already drew for big headline type; captions get an 8 px st
 The color is picked from the text's own lightness: dark (`#141414`) around light words, white around dark words.
 `title_outline` (a color) and `title_outline_px` still set the title's color and width when you want something else.
 
-## Lamplight (0.58.0)
+## Lamplight (0.58.0; made over after 0.61.4)
 
-Calm and warm, for talking to the camera. A soft dark halo sits across the top so anything placed there reads on any wall.
-Captions are short phrases in rounded bars in the accent color with dark words, at y 1180. A caption that is 1 word marked
-`"accent": true` is drawn alone, big, in italic serif. The opening title is a bold white line, and its last line turns
-italic in the accent color. A `tag` is a light pill with a check mark. The camera does not push in.
+Calm and warm, for talking to the camera. Captions are white, at y 1180, with no bar or box behind them. A highlighted
+word (`"accent": true`) is drawn in the serif italic in the look's bright orange, a little larger than the words around it.
+A caption that is 1 highlighted word is drawn alone, big. Dark gradients sit across the top and bottom of the video so white
+words read on any wall. The opening title is a heavy white line and its last line is bright orange. A `tag` is a light pill
+with a check mark. The camera does not push in.
+
+The orange is the look's **default**, not a brand color. It is written in the look's own `look` block in `theme.json`
+(`title_accent.color` and `caption_accent.color`, `#F08A4B`), so the brand's accent and colors are untouched, and anything
+the person picks wins: the **Highlight color** dots on My style (they write `look.title_accent.color` and
+`look.caption_accent.color` to `brand.json`, in every look) and the colors under **Fine-tune**. Do not write the orange
+into the theme's `colors` or `brand.colors`: those are laid over `brand.json` and could not be changed.
+
+There is one Lamplight. A "Lamplight Bold" look, which was this one written as settings, is folded into it; a `brand.json` or
+`edit.json` that says `"theme": "lamplight-bold"` opens Lamplight (`THEME_ALIASES` in `scripts/theme.py`).
 
 3 graphics came with this look and work in every look:
 

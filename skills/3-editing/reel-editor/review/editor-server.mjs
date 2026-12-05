@@ -204,7 +204,7 @@ function myStyle() {
   const thumb = (dir, id) => (exists(path.join(SKILL, "assets", dir, id + ".jpg")) ? `/${dir}/${id}.jpg` : null);
   const looks = menuLooks().filter((l) => l.status === "built");
   const pick = (group) => looks.filter((l) => l.group === group && thumb("look-thumbs", l.id)).map((l) => ({ id: l.id, name: l.label || l.name, says: l.says || l.does || "", thumb: thumb("look-thumbs", l.id) }));
-  return { name: String(b.name || ""), theme: typeof b.theme === "string" && b.theme !== "none" ? b.theme : "", colors: { main: "#141414", pop: "#B9C8A5", light: "#FFFFFF", ...(b.colors || {}) },
+  return { name: String(b.name || ""), theme: typeof b.theme === "string" && b.theme !== "none" ? (b.theme === "lamplight-bold" ? "lamplight" : b.theme) : "",   // after 0.61.4: Lamplight Bold is Lamplight now colors: { main: "#141414", pop: "#B9C8A5", light: "#FFFFFF", ...(b.colors || {}) },
     captions: typeof st.captions === "string" ? st.captions : "", opening: typeof st.opening === "string" ? st.opening : "", sfx: b.sfx === "none" ? "none" : "subtle",
     // 0.55.0: the pace every new draft starts with (brand.json "pacing" and "speed"; a reel can still pick its own on the Cut tab)
     pacing: PRESET_SPEED[b.pacing] ? b.pacing : "natural", speed: Math.round(speedOf(b, null) * 100) / 100,

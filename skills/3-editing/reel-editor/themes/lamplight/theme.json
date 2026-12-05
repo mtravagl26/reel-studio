@@ -1,6 +1,25 @@
 {
   "name": "Lamplight",
-  "summary": "Calm and warm: a soft dark halo up top, captions in rounded bars in your accent color, and 1 big italic word when a single word carries the line.",
+  "summary": "Calm and warm: white captions with no box, the highlighted word in a serif italic in bright orange (a little larger), dark gradients top and bottom, a bold bright title ending, and 1 big italic word when a single word carries the line.",
+  "look": {
+    "title_accent": {
+      "color": "#F08A4B",
+      "font": "head",
+      "weight": 700,
+      "italic": false
+    },
+    "caption_accent": {
+      "color": "#F08A4B",
+      "font": "accent",
+      "weight": 400,
+      "italic": true,
+      "box": "none"
+    },
+    "gradient": {
+      "top": 0.66,
+      "bottom": 0.7
+    }
+  },
   "brand": {
     "fonts": {
       "head": {
@@ -27,22 +46,16 @@
       }
     },
     "paper_edges": "clean",
-    "caption_tiles": {
-      "box": "@pop",
-      "bg": "@pop"
-    },
     "colors": {
-      "caption": "@main",
-      "caption_accent": "@main"
+      "caption": "#FFFFFF"
     },
     "captions": {
       "mode": "phrase",
       "case": "sentence",
-      "size": 54,
+      "size": 60,
       "y": 1180,
       "tracking": -0.01
     },
-    "caption_accent_shadow": "none",
     "title_outline": null,
     "title_tracking": -0.03,
     "zoom": {
@@ -67,15 +80,9 @@
     }
   },
   "css": [
-    "#behind::before { content: \"\"; position: absolute; left: -25%; top: -12%; width: 150%; height: 40%; background: radial-gradient(ellipse 50% 50% at 50% 38%, rgba(0,0,0,.4), rgba(0,0,0,.22) 48%, rgba(0,0,0,0) 74%); visibility: visible; opacity: 1; }",
     ".title { line-height: 1.02; text-shadow: 0 2px 4px rgba(0,0,0,.35), 0 4px 22px rgba(0,0,0,.45); }",
-    ".title .tl:last-child:not(:first-child) { font-family: @accent !important; font-style: italic !important; font-weight: 400 !important; color: @pop; letter-spacing: -.01em; text-shadow: 0 2px 4px rgba(0,0,0,.55), 0 4px 26px rgba(0,0,0,.6); }",
-    ".cap { text-shadow: none; line-height: 1.66; }",
-    ".cap span { background: @pop; padding: .16em .24em; margin: 0 -.24em; border-radius: 0; }",
-    ".cap span:first-child { border-top-left-radius: .34em; border-bottom-left-radius: .34em; padding-left: .42em; }",
-    ".cap span:last-child { border-top-right-radius: .34em; border-bottom-right-radius: .34em; padding-right: .42em; }",
-    ".cap .acc { font-family: @body !important; font-style: normal !important; font-weight: 600 !important; }",
-    ".cap span.acc:only-child { background: transparent !important; padding: 0; margin: 0; font-family: @accent !important; font-style: italic !important; font-weight: 400 !important; font-size: 3.1em !important; line-height: 1; color: @pop !important; text-shadow: 0 2px 4px rgba(0,0,0,.55), 0 5px 26px rgba(0,0,0,.6); }",
+    ".cap .acc { font-size: 1.45em !important; line-height: .9; letter-spacing: 0; text-shadow: 0 2px 4px rgba(0,0,0,.5), 0 4px 20px rgba(0,0,0,.55); }",
+    ".cap span.acc:only-child { font-size: 3.1em !important; line-height: 1; text-shadow: 0 2px 4px rgba(0,0,0,.55), 0 5px 26px rgba(0,0,0,.6); }",
     ".tag { border-radius: 999px; padding: 12px 34px 12px 28px; font-family: @body !important; font-size: 42px !important; letter-spacing: -.01em; box-shadow: 0 6px 18px rgba(0,0,0,.2); }",
     ".tag::before { content: \"\\2713\"; color: #2F9E55; font-weight: 700; margin-right: .4em; }",
     ".stmt { background: rgba(30,23,18,.6); }",

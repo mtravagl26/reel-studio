@@ -40,17 +40,27 @@ missing leaves the look as it is. A value that isn't valid (a color that isn't `
 
 Shadow values: `"#RRGGBB"` is a soft shadow in that color, `"none"` is no shadow.
 
-### Lamplight Bold, as settings
+### Lamplight, as settings
 
-The look that needed 11 lines of CSS:
+The shipped Lamplight look is written this way in its `theme.json`, with no CSS for the colors, so its orange is a default that
+the My style page's **Highlight color** dots (or any `brand.json` `look`) replace:
 
 ```json
 "look": {
   "title_accent":   {"color": "#F08A4B", "font": "head", "weight": 700, "italic": false},
-  "caption_accent": {"color": "#F08A4B", "font": "accent", "weight": 700, "italic": true, "box": "none"},
+  "caption_accent": {"color": "#F08A4B", "font": "accent", "weight": 400, "italic": true, "box": "none"},
   "gradient":       {"top": 0.66, "bottom": 0.7}
 }
 ```
+
+### The Highlight color dots
+
+My style has one row, **Highlight color**, under Overall look: "As the look has it" and 10 colors. A dot writes the same color
+to `look.title_accent.color` and `look.caption_accent.color` in `brand.json`; "As the look has it" takes both colors out
+again. It works in every look. The per-part rows (Title ending, Highlighted words, Gradients, Words on an accent box) are
+under **Fine-tune**, closed until opened. Some pale dots (Butter yellow, Peach Mousse, Flushing Pink, Pastel Lavender, and
+others) are hard to read on a light wall in a look with no gradient or shadow; see "Readability" in the pull request that
+added them, and turn on Outlines for Titles and Captions on the same page.
 
 ## `text_on_accent`: one setting for text on the accent box
 
