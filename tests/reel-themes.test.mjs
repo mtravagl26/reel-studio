@@ -238,13 +238,15 @@ test("outlines: on or off for titles and captions, with an edge that is the oppo
 
 // Added by By Mel Ross (0.58.0): the Lamplight look, its 3 new graphics (which work in any look), and a color of its own
 // for 1 look (brand.json "look_colors").
-test("Lamplight: halo, caption bars, 1 big italic word; statement, search and formula cards; a look's own accent", { skip: skipReason }, () => {
+test("Lamplight: halo, serif highlights with no box, 1 big italic word, its own bright orange; statement, search and formula cards", { skip: skipReason }, () => {
   const page = (brand, cards) => { const c = makeReel(brand); if (cards) { const e = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")); e.cards = cards; fs.writeFileSync(path.join(c.reel, "edit.json"), JSON.stringify(e)); }
     const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(path.join(c.reel, "proj", "index.html"), "utf8"); };
   const cards = [{ id: "s1", type: "statement", start: 0.2, end: 1.4, over: "remember:", text: "a bold line", accent: "big line / second line" },
     { id: "q1", type: "search", start: 1.5, end: 2.4, text: "how to start", note: "a short note" }, { id: "f1", type: "formula", start: 2.5, end: 3.4, parts: ["one", "two", "three"], done: 2 }];
   const html = page({ ...BRAND, theme: "lamplight" }, cards);
-  assert.match(html, /#behind::before \{[^}]*radial-gradient/, "the halo"); assert.match(html, /\.cap span \{ background: #[0-9A-Fa-f]{6};/, "caption bars in the accent color");
+  assert.match(html, /#behind::before \{[^}]*radial-gradient/, "the halo"); // 0.61.5: no bars or boxes behind the captions; the highlighted words are the serif italic in the look's own orange
+  assert.doesNotMatch(html, /\.cap span[^{]*\{[^}]*background: #/, "no box behind the caption words"); assert.match(html, /\.cap \.acc \{ font-family: 'Instrument Serif[^}]*font-style: italic !important/, "highlighted words in the serif italic");
+  assert.match(html, /<div id="c0" class="cap[^"]*" style="[^"]*color:#FFFFFF/, "white caption words");
   assert.match(html, /\.cap span\.acc:only-child \{[^}]*font-size: 3\.1em !important/, "1 accent word alone is drawn big"); assert.match(html, /Poppins/); assert.match(html, /Instrument Serif/);
   assert.match(html, /<div id="[^"]+" class="stmt"><div class="stin"><div class="so"[^>]*>remember:<\/div><div class="st"[^>]*>a bold line<\/div><div class="sa"[^>]*>big line<\/div><div class="sa"[^>]*>second line<\/div>/i);
   assert.match(html, /<div id="[^"]+" class="srw"[^>]*><div class="srb"><i class="srg"><\/i><span class="srt"[^>]*>how to start<\/span><\/div><div class="srn"[^>]*>a short note<\/div>/);
@@ -252,6 +254,7 @@ test("Lamplight: halo, caption bars, 1 big italic word; statement, search and fo
   const plain = page({ ...BRAND }, cards); assert.match(plain, /class="stmt"/, "the 3 graphics work with no look picked"); assert.doesNotMatch(plain, /#behind::before/);
   const pop = (h) => (h.match(/class="sa" style="[^"]*color:(#[0-9A-Fa-f]{6})/) || [])[1];
   const own = page({ ...BRAND, theme: "lamplight", look_colors: { lamplight: { pop: "#F2A541", light: "nope" } } }, cards), other = page({ ...BRAND, theme: "bold", look_colors: { lamplight: { pop: "#F2A541" } } }, cards);
-  assert.equal(pop(own), "#F2A541", "this look takes its own accent"); assert.equal(pop(other), pop(plain), "another look keeps the brand's"); assert.equal(pop(html), pop(plain));
+  assert.equal(pop(own), "#F2A541", "brand.json look_colors wins for this look"); assert.equal(pop(other), pop(plain), "another look keeps the brand's");
+  assert.equal(pop(html), "#F08A4B", "0.61.5: with nothing set, Lamplight uses its own bright orange"); assert.notEqual(pop(plain), "#F08A4B");
   const fonts = path.join(skill, "themes", "_fonts"); for (const f of ["Poppins-Bold.ttf", "Poppins-SemiBold.ttf", "InstrumentSerif-Italic.ttf", "OFL-Poppins.txt", "OFL-InstrumentSerif.txt"]) assert.ok(fs.existsSync(path.join(fonts, f)), f + " ships with its licence");
 });

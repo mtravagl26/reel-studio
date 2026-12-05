@@ -518,3 +518,9 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   "Send my notes to Claude" no longer shows on the Finish tab before the first build, where it did nothing
   (review/studio.js, review/studio.html, scripts/build_reel.py, references/editor-page.md;
   tests/test_studio_ui.mjs, tests/reel-caption-colors-arctitle.test.mjs).
+- Lamplight in bright orange with serif highlights and no box (0.61.5), added by By Mel Ross. The look's captions are
+  white with no bar behind them, a highlighted word is the serif italic in the accent color, and the accent is the
+  look's own #F08A4B. A look's theme.json may now name its own colors ("colors": {"pop": ...}); brand.json
+  "look_colors" for that look and a reel's own colors still win. The look's picture on the My style page is redrawn
+  (themes/lamplight/theme.json, scripts/theme.py, assets/theme-thumbs/lamplight.jpg, references/themes.md;
+  tests/reel-themes.test.mjs).

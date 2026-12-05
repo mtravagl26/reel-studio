@@ -12,6 +12,8 @@ skill's themes/<name>/. theme.json:
 
   "brand"  settings laid over brand.json (fonts, captions, zoom, title_outline, colors.caption ...). Your colors stay yours:
            a theme writes "@main", "@pop" or "@light" where it wants one of them.
+  "colors" the look's own colors, for a look built around 1 accent: {"pop": "#RRGGBB"} (also "main", "light"). They are laid
+           over the brand's 3 while the look is in use. brand.json "look_colors" for the look, and a reel's own colors, win.
   "cards"  defaults per card type, used when a card does not set that field itself: {"title": {"align": "center"}}
   "css"    extra style rules added after the built-in ones. "@main" "@pop" "@light" and "@head" "@body" "@accent" "@hand"
            (the font families) are filled in.
@@ -226,13 +228,20 @@ def load_brand(home=None, reel=None, name=None, quiet=False):
     # Added by By Mel Ross (0.58.0): a look can carry its own colors. brand.json "look_colors": {"<look>": {"pop": "#RRGGBB"}}
     # is laid over the brand's 3 colors while that look is in use, so 1 look can have its own accent and the others keep
     # the brand's. Colors set for 1 reel still win.
-    _lc = (brand.get("look_colors") or {}).get(name) if isinstance(brand.get("look_colors"), dict) else None
-    if isinstance(_lc, dict):
-        _own = {
+    # 0.61.5: the look's own theme.json may name them too ("colors": {"pop": "#RRGGBB"}), for a look that is built around
+    # 1 accent. brand.json "look_colors" for that look wins over the theme's, and a reel's own colors win over both.
+    _hex3 = lambda d: (
+        {
             k: v
-            for k, v in _lc.items()
+            for k, v in d.items()
             if k in ("main", "pop", "light") and isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v)
         }
+        if isinstance(d, dict)
+        else {}
+    )
+    _lc = (brand.get("look_colors") or {}).get(name) if isinstance(brand.get("look_colors"), dict) else None
+    _own = {**_hex3(theme.get("colors")), **_hex3(_lc)}
+    if _own:
         brand = {**brand, "colors": {**(brand.get("colors") or {}), **_own, **mine}}
     colors = brand.get("colors", {})
     out = merge(brand, _tokens(theme.get("brand", {}), colors))

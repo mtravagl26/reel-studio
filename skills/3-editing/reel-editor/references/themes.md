@@ -98,9 +98,13 @@ The color is picked from the text's own lightness: dark (`#141414`) around light
 ## Lamplight (0.58.0)
 
 Calm and warm, for talking to the camera. A soft dark halo sits across the top so anything placed there reads on any wall.
-Captions are short phrases in rounded bars in the accent color with dark words, at y 1180. A caption that is 1 word marked
-`"accent": true` is drawn alone, big, in italic serif. The opening title is a bold white line, and its last line turns
-italic in the accent color. A `tag` is a light pill with a check mark. The camera does not push in.
+Captions are white, at y 1180, with no bar or box behind them. A highlighted word (`"accent": true`) is drawn in the serif
+italic in the look's accent color, a little larger than the words around it. A caption that is 1 highlighted word is drawn
+alone, big. The opening title is a bold white line, and its last line turns italic in the accent color. A `tag` is a light
+pill with a check mark. The camera does not push in.
+
+The accent is the look's own bright orange, `#F08A4B` (0.61.5: before that it was the brand's accent, in bars behind the
+captions). To use another accent with this look, set it in the brand file as shown under "A look's own colors".
 
 3 graphics came with this look and work in every look:
 
@@ -116,3 +120,6 @@ italic in the accent color. A `tag` is a light pill with a check mark. The camer
 `brand.json` `"look_colors": {"lamplight": {"pop": "#F2A541"}}` lays those colors over the brand's 3 while that look is in
 use. Other looks keep the brand's. Colors set for 1 reel still win. Keys: `main`, `pop`, `light`, each `#RRGGBB`.
 
+A look can also name its own in its `theme.json` (0.61.5): `"colors": {"pop": "#F08A4B"}`. Use it only for a look that is
+built around 1 accent, as Lamplight is. The order, last wins: the brand's 3 colors, the look's own, `look_colors` for that
+look in the brand file, the colors set for 1 reel.
