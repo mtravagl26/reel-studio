@@ -101,7 +101,7 @@ function showTab(t) {
   $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
   $$("section[data-p]").forEach(s => s.hidden = s.dataset.p !== t);
   $("#notetab").textContent = { cuts: "cuts", graphics: "graphics", captions: "captions", sound: "sound and color", preview: "preview" }[t];
-  $("#notes").value = S.notes[t] || ""; $("#resetbox").hidden = t === "preview"; 
+  $("#notes").value = S.notes[t] || ""; $("#resetbox").hidden = t === "preview"; renderNoteReply();
   stopPlay();
   // 0.40.2: with nothing built yet, the Preview tab keeps the rough cut and its controls (it used to show the raw clip)
   if (t === "preview" && B?.url) { if (v.getAttribute("src") !== B.url) { v.setAttribute("src", B.url); v.load(); } $("#rough").hidden = $("#back5").hidden = $("#fwd5").hidden = true; $(".scrub").hidden = true; v.controls = true; }
@@ -109,7 +109,16 @@ function showTab(t) {
   overlay(0);
 }
 $$(".tab").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-$("#notes").addEventListener("input", e => { S.notes[tab] = e.target.value; queueSave(); });
+$("#notes").addEventListener("input", e => { S.notes[tab] = e.target.value; queueSave(); renderNoteReply(); });
+// Modified by By Mel Ross: Claude's answer to a typed note, and whether it is done, shown under the box (written by scripts/note_replies.py into
+// noteReplies[tab] = {note, answer, done}). An answer belongs to the wording it was given for: edit the note and it says the answer is for the earlier one.
+function renderNoteReply() {
+  const box = $("#notereply"); if (!box) return;
+  const n = x => String(x || "").split(/\s+/).filter(Boolean).join(" "), note = n((S.notes || {})[tab]), r = (S.noteReplies || {})[tab];
+  if (!note || !r || !(r.answer || r.done)) { box.hidden = true; box.textContent = ""; return; }
+  const same = n(r.note) === note; box.hidden = false; box.className = "reply " + (!same ? "old" : r.done ? "done" : "open");
+  box.textContent = !same ? `Claude answered an earlier version of this note: ${r.answer}` : `${r.done ? "Done" : "Answered, not done yet"}: ${r.answer}`;
+}
 $("#brand").addEventListener("input", e => { S.brandRequest = e.target.value; queueSave(); });
 // Added by By Mel Ross (0.9.0): pick the theme for this reel. The page keeps showing your captions as they are; the theme shows in the preview build.
 function renderLook() {
@@ -883,7 +892,7 @@ $("#revtext").addEventListener("keydown", e => { if (e.key === "Enter") { e.prev
 
 
 function renderAll() {
-  renderCuts(); renderGraphics(); renderWanted(); renderCaptions(); renderCapMode(); renderHighlight(); renderSound(); renderPreview();
+  renderCuts(); renderGraphics(); renderWanted(); renderCaptions(); renderCapMode(); renderHighlight(); renderSound(); renderPreview(); renderNoteReply();
   const sent = { cuts: S.cut != null, graphics: Object.keys(S.board).length || (S.wanted || []).length || S.amount, captions: S.captions != null || S.highlight != null || S.layout != null || S.capmode != null, sound: Object.keys(S.sfxOff).length };
   $$(".tab").forEach(b => { const d = b.querySelector(".dot"); if (d) d.hidden = !sent[b.dataset.tab]; });
 }

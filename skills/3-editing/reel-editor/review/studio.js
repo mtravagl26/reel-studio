@@ -1238,6 +1238,11 @@
     $("#build").dataset.need = need.length ? (need.reduce((t, x) => t + (parseInt(x, 10) || 1), 0) === 1 ? "it" : "them") : "";
     if (!build.busy) $("#build").textContent = buildLabel();   // 0.61.2: the label follows the box at once
     const wn = $("#wrapnote"); if (document.activeElement !== wn) wn.value = (S.notes || {}).preview || "";
+    // Modified by By Mel Ross: Claude's answer to this note and whether it is done (scripts/note_replies.py writes noteReplies.preview); an answer belongs to the wording it was given for
+    { const box = $("#wrapreply"), n = (x) => String(x || "").split(/\s+/).filter(Boolean).join(" "), note = n((S.notes || {}).preview), r = (S.noteReplies || {}).preview;
+      if (!box) return;
+      if (!note || !r || !(r.answer || r.done)) { box.hidden = true; box.textContent = ""; } else { const same = n(r.note) === note; box.hidden = false; box.className = "reply " + (!same ? "old" : r.done ? "done" : "open");
+        box.textContent = !same ? `Claude answered an earlier version of this note: ${r.answer}` : `${r.done ? "Done" : "Answered, not done yet"}: ${r.answer}`; } }
   }
   $("#wrapnote").addEventListener("input", (e) => { S.notes = { ...(S.notes || {}), preview: e.target.value }; if (!e.target.value.trim()) delete S.notes.preview; queueSave(); renderWrapNeeds(); });
   const renderWrapNeeds = () => { const keep = $("#wrapnote").value; renderWrap(); $("#wrapnote").value = keep; };

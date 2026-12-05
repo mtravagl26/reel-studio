@@ -112,7 +112,7 @@ textarea { resize: vertical; line-height: 1.4; } input:focus, textarea:focus { o
     <button class="sage" id="use" type="button">Use this one</button>
     <span id="msg" role="status"></span>
   </div>
-  <p class="small">“Use this one” saves it as caption.txt in the reel’s folder. When Claude delivers the reel, the caption file goes beside the video.</p>
+  <p class="small">“Copy this caption” and “Use this one” both save it as caption.txt in the reel’s folder, so it goes beside the video when Claude delivers the reel. “Use this one” saves it without copying.</p>
 </div>
 
 <script>
@@ -216,10 +216,16 @@ async function save(say) {
 }
 function later() { clearTimeout(saveT); $("#msg").textContent = ""; saveT = setTimeout(() => save(), 700); }
 for (const id of ["hook", "body", "cta", "tags", "kw", "gift", "more"]) $("#" + id).addEventListener("input", () => { if (id === "kw") $("#kw").value = $("#kw").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); paint(); later(); });
+// Modified by By Mel Ross: copying a caption also makes it this reel's caption (chosen, so caption.txt is written and delivery includes it). Copy used to
+// leave "chosen" empty, so a caption that had been pasted into Instagram was silently left out of the delivery.
 $("#copy").addEventListener("click", async () => {
-  fields(); const t = textOf(draft());
-  try { await navigator.clipboard.writeText(t); $("#msg").textContent = "Copied. Paste it into Instagram."; }
-  catch { const ta = document.createElement("textarea"); ta.value = t; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); $("#msg").textContent = "Copied. Paste it into Instagram."; }
+  fields(); const t = textOf(draft()), was = D.chosen;
+  let copied = true;
+  try { await navigator.clipboard.writeText(t); }
+  catch { try { const ta = document.createElement("textarea"); ta.value = t; document.body.append(ta); ta.select(); copied = document.execCommand("copy"); ta.remove(); } catch { copied = false; } }
+  D.chosen = cur;
+  const saved = await save(`${copied ? "Copied. Paste it into Instagram. " : "Couldn't copy: select the text and copy it. "}This ${NAMES[cur].toLowerCase()} one is now the caption saved as caption.txt for delivery${was && was !== cur ? ` (instead of the ${NAMES[was].toLowerCase()} one)` : ""}.`);
+  if (saved) paint(); else if (copied) $("#msg").textContent = "Copied, but it is not saved as this reel's caption yet: " + $("#msg").textContent.replace(/^Not saved: /, "");
 });
 $("#use").addEventListener("click", async () => { fields(); D.chosen = cur; if (await save(`Saved the ${NAMES[cur].toLowerCase()} one as caption.txt in the reel's folder.`)) paint(); });
 $("#copyask").addEventListener("click", async () => { await save(); try { await navigator.clipboard.writeText($("#ask").textContent); $("#copyask").textContent = "Copied. Paste it to Claude."; } catch { $("#copyask").textContent = "Select the text above and copy it"; } });

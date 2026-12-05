@@ -6,6 +6,7 @@ Step 4 of Unmess Reels, after the cover. You (Claude) write 3 drafts; the person
   caption.py brief <reel>          what to write from: the words of the reel, the voice rules, the shape and the limits
   caption.py check <reel>          checks <reel>/caption.json against the limits; exit 1 with the reasons when it fails
   caption.py text  <reel> [id]     prints one draft as it would be posted (default: the chosen one, else "medium")
+  caption.py status <reel>         says plainly whether a draft is chosen, i.e. whether caption.txt exists for delivery
 
 <reel>/caption.json:
   {"platform": "instagram", "tone": "mine", "emoji": 0, "ask": "keyword", "keyword": "REEL", "gift": "the link to the editor", "more": "",
@@ -13,6 +14,11 @@ Step 4 of Unmess Reels, after the cover. You (Claude) write 3 drafts; the person
    "drafts": [{"id": "short",  "hook": "...", "body": "...", "cta": "...", "hashtags": ["#one", "#two", "#three"]},
               {"id": "medium", ...}, {"id": "long", ...}],
    "chosen": null}
+
+Modified by By Mel Ross: "chosen" is what makes the page write <reel>/caption.txt, which delivery copies beside the video. The page's
+"Copy this caption" now sets it as well as "Use this one", and check/text/status say when nothing is chosen, so a caption is not left
+out of a delivery without anyone knowing. To choose from here, open the Caption page and press "Use this one" (the page adds the music
+credit line to caption.txt, which this script cannot).
 
 Limits (Instagram, checked November 2026): a caption holds 2,200 characters; about the first 125 show before "more", so the hook
 has to fit there; a post takes at most 5 hashtags.
@@ -243,8 +249,21 @@ def brief(reel):
     print("Then run: caption.py check <reel>. Give them the Caption page link and let them pick and edit.")
 
 
+def chosen_note(reel, d):
+    """One plain line about whether delivery will include a caption; "" when it will."""
+    if not d or not d.get("drafts"):
+        return ""
+    ids = {x.get("id") for x in d["drafts"] if isinstance(x, dict)}
+    has_txt = (Path(reel) / "caption.txt").exists() and (Path(reel) / "caption.txt").stat().st_size > 0
+    if d.get("chosen") in ids and has_txt:
+        return ""
+    if d.get("chosen") in ids:
+        return f'"{d["chosen"]}" is chosen but caption.txt is missing: open the Caption page and press "Use this one" again to write it.'
+    return 'No draft is chosen, so there is no caption.txt and delivery goes without a caption. Open the Caption page and press "Copy this caption" or "Use this one" on the one to post.'
+
+
 def main():
-    if len(sys.argv) < 3 or sys.argv[1] not in ("brief", "check", "text"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("brief", "check", "text", "status"):
         sys.exit(__doc__)
     cmd, reel = sys.argv[1], Path(sys.argv[2])
     if cmd == "brief":
@@ -257,6 +276,13 @@ def main():
         if bad:
             sys.exit(1)
         print("caption.json is ready: 3 drafts within Instagram's limits")
+        if chosen_note(reel, d):
+            print("NOTE:", chosen_note(reel, d))
+        return
+    if cmd == "status":
+        if not d or not d.get("drafts"):
+            sys.exit("no drafts yet: caption.py brief <reel>, then write them into caption.json")
+        print(chosen_note(reel, d) or f'"{d["chosen"]}" is chosen; caption.txt is written and delivery will include it.')
         return
     if not d:
         sys.exit("no caption.json yet")
@@ -265,6 +291,8 @@ def main():
     if not x:
         sys.exit(f"no draft called {want}")
     print(text_of(d, x))
+    if len(sys.argv) <= 3 and not d.get("chosen"):
+        print(f'(no draft is chosen on the Caption page yet: this is the "{want}" one, and delivery will not include a caption until one is chosen)', file=sys.stderr)
 
 
 if __name__ == "__main__":
