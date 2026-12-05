@@ -510,3 +510,10 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   Posts Library's search box, view picker and "Nothing saved yet" note sit on their own rows instead of being squeezed
   into 130 px grid cells; the README describes the 4-tab Edit page (review/studio.html, review/studio.js, SKILL.md,
   unmess-posts/app/public/index.html, unmess-posts/app/public/brandkit.js, README.md).
+- A plus to add a scene, and caption words that always read (0.61.4), added by By Mel Ross. On the Scenes tab a "+"
+  sits between 2 scenes that are back to back, the "Just you" tiles are labelled "+ Add here", and the add card lets
+  the person tap the word the new scene starts on. The build checks caption words against the box behind them: a pair
+  that can't be read (contrast under 2.5) is built with the brand's main or light color, or near-black or white, and a
+  NOTE says so; the Edit page's Captions box warns about the same pairs. The caption size slider has its label back
+  (review/studio.js, review/studio.html, scripts/build_reel.py, references/editor-page.md;
+  tests/test_studio_ui.mjs, tests/reel-caption-colors-arctitle.test.mjs).

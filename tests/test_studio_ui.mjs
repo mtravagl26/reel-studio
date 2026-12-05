@@ -179,6 +179,7 @@ try {
   assert.equal(await slide(75), "Size 75%"); await waitSaved((d) => d.board?.g1?.scale === 0.75, "75%, the bottom");
   await click('#gdetail [data-size100="g1"]'); await waitSaved((d) => d.board?.g1 && !("scale" in d.board.g1), "the planned size again");
   assert.equal(await js(`document.querySelector("#csize").min`), "36", "captions go smaller than 60 now");
+  assert.equal(await js(`document.querySelector("#csize").getAttribute("aria-label")`), "Caption size");
   // GIPHY search lives on a graphic's card now: off until a key is saved, with the warning shown first
   await click('#gdetail [data-state="c"]'); await until(`!!document.querySelector("#gdetail [data-giphy]")`, "the GIPHY button on the card");
   assert.equal(await js(`document.querySelector("#gdetail [data-giphy]").textContent`), "Search online");
@@ -198,9 +199,14 @@ try {
   await click('#gdetail [data-add="picture"]'); assert.deepEqual(await js(`[...document.querySelectorAll("#gdetail [data-fit]")].map((b) => b.querySelector("b").textContent + ":" + b.getAttribute("aria-pressed"))`), ["Small, with me on screen:true", "Full screen:false"]);
   assert.equal(await js(`document.querySelectorAll("#gdetail .fit .fr canvas").length`), 2, "each choice is a small picture of the frame");
   await click('#gdetail [data-fit="full"]'); assert.equal(await js(`document.querySelector('#gdetail [data-fit="full"]').getAttribute("aria-pressed")`), "true"); await click('#gdetail [data-fit=""]');
+  // 0.61.4: the "Just you" tile says "+ Add here", and the new scene starts on the word that is tapped
+  assert.match(await js(`document.querySelector('#scenes .scn[data-scene^="you@"] em').textContent`), /^\+ Add here$/);
+  assert.match(await js(`document.querySelector("#scenes").previousElementSibling.textContent`), /Tap a \+ to add a scene there\.$/);
+  const pickWord = await js(`(() => { const b = [...document.querySelectorAll("#addwords .wd")]; if (b.length < 2) return null; b[1].click(); return +b[1].dataset.aw; })()`);
+  if (pickWord != null) assert.equal(await js(`document.querySelector('#addwords .wd[aria-pressed="true"]').dataset.aw`), String(pickWord), "the tapped word is the start");
   await click('#gdetail [data-add="words"]');
   await js(`(() => { document.querySelector("#addtext").value = "three steps\\nplan\\nfilm\\npost"; document.querySelector('#gdetail [data-shape="list"]').click(); document.querySelector("#gdetail [data-addgo]").click(); })()`);
-  await waitSaved((d) => (d.wanted || []).length === 1 && d.wanted[0].self === "words" && d.wanted[0].shape === "list" && Number.isInteger(d.wanted[0].word), "the list added, anchored to its word");
+  await waitSaved((d) => (d.wanted || []).length === 1 && d.wanted[0].self === "words" && d.wanted[0].shape === "list" && Number.isInteger(d.wanted[0].word) && (pickWord == null || d.wanted[0].word === pickWord), "the list added, anchored to the word that was tapped");
   const mineId = await js(`(async () => (await (await window.claude.use("db")).doc("review/current").get()).data().wanted[0].id)()`);
   await until(`!!document.querySelector('#scenes .scn[data-scene="${mineId}"]') && /List/.test(document.querySelector('#scenes .scn[data-scene="${mineId}"] em').textContent)`, "the new list is a scene of its own");
   await until(`document.querySelector("#gdetail .gd")?.dataset.g === "${mineId}" && !!document.querySelector("#gdetail [data-takeout]")`, "its card, with a way to take it out");
@@ -447,6 +453,19 @@ try {
       await js(`document.querySelector("#v").pause()`); await sleep(300);
       await js(`(() => { const p = document.querySelector("#player"), o = { bubbles: true, clientX: ${spot[0]}, clientY: ${spot[1]}, button: 0 }; (document.elementFromPoint(${spot[0]}, ${spot[1]}) || p).dispatchEvent(new PointerEvent("pointerdown", o)); })()`);
       await until(`document.querySelector('#gdetail .pth[data-pic="1"]').getAttribute("aria-pressed") === "true"`, "a tap on picture 2 on the video selects it");
+    }
+  }
+  // 0.61.4: a "+" between 2 scenes that sit back to back opens the same add card, aimed at the scene after it
+  { await click('.tab[data-tab="style"]'); await until(`document.querySelectorAll("#scenes .scn").length > 1`, "the scenes");
+    const n = await js(`document.querySelectorAll("#scenes .scnplus").length`);
+    const pairs = await js(`(() => { const t = [...document.querySelectorAll("#scenes .scn")].map((b) => /^you@/.test(b.dataset.scene)); let k = 0; for (let i = 1; i < t.length; i++) if (!t[i] && !t[i - 1]) k++; return k; })()`);
+    assert.equal(n, pairs, "1 plus for every pair of scenes with no Just you tile between them");
+    if (n) {
+      await click("#scenes .scnplus"); await until(`/^Add a scene at /.test((document.querySelector("#gdetail .gd h3") || {}).textContent || "") && document.querySelectorAll("#gdetail .three button").length === 3`, "the add card, for that spot");
+      assert.equal(await js(`document.querySelector("#scenes .scnplus").getAttribute("aria-pressed")`), "true");
+      await click('#gdetail [data-add="words"]'); const before = (JSON.parse(file()).wanted || []).length;
+      await js(`(() => { document.querySelector("#addtext").value = "added at a plus"; document.querySelector("#gdetail [data-addgo]").click(); })()`);
+      await waitSaved((d) => (d.wanted || []).length === before + 1 && d.wanted[d.wanted.length - 1].text === "added at a plus" && Number.isInteger(d.wanted[d.wanted.length - 1].word), "added there, on a word");
     }
   }
   // 0.54.0: pacing and speed for this reel, on the Cut tab

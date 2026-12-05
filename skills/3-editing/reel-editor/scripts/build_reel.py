@@ -280,6 +280,41 @@ elif brand.get("caption_tiles"):
         )
     elif _HL.get("bg"):
         CAP_CHOICE_CSS += f".cap .acc {{ background: {_HL['bg']} !important; }}\n"
+# Added by By Mel Ross (0.61.4): caption words on a box are always readable. A look, a brand file and the Edit page can
+# each set the words' color and the box's color, and nothing checked the pair: white words on a yellow box, or the
+# highlighted word in the same color as its own box, built as picked. Found on a real reel. When a pair can't be read
+# (contrast under 2.5), the words take the brand's main or light color if 1 of them reads well on that box, else near-black
+# or white, and the build says so.
+_HEX6 = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def _readable(fg, bg):
+    """fg if it can be read on bg; otherwise a color that can."""
+    if not (_HEX6.fullmatch(str(fg or "")) and _HEX6.fullmatch(str(bg or ""))) or _contrast(fg, bg) >= 2.5:
+        return fg
+    for cand in (MAIN, LIGHT):
+        if _HEX6.fullmatch(str(cand or "")) and _contrast(cand, bg) >= 4.5:
+            return cand
+    return max(("#141414", "#FFFFFF"), key=lambda x: _contrast(x, bg))
+
+
+_tiles = brand.get("caption_tiles") if isinstance(brand.get("caption_tiles"), dict) else {}
+_hexor = lambda *xs: next((x for x in xs if _HEX6.fullmatch(str(x or ""))), None)
+# the box behind all the words: the person's pick, else the bar or tiles of the look ("none" = they turned it off)
+_CAP_BOX = None if _HL.get("box") == "none" else _hexor(_HL.get("box"), CAPS.get("bg"), _tiles.get("box"))
+# the box behind the highlighted word: its own, else the look's tile, else the box all the words sit on
+_ACC_BOX = _hexor(CAP_ACC_BG, None if _HL.get("bg") == "none" else _tiles.get("bg"), _CAP_BOX)
+for _name, _was, _box in (("Caption words", CAP, _CAP_BOX), ("Highlighted caption words", CAP_ACC, _ACC_BOX)):
+    _now = _readable(_was, _box)
+    if _now != _was:
+        print(
+            f"NOTE (tell them): {_name.lower()} were set to {_was} on a {_box} box, which can't be read. "
+            f"Built with {_now}. Change the caption colors on the Edit page to pick your own."
+        )
+        if _name == "Caption words":
+            CAP = _now
+        else:
+            CAP_ACC = _now
 CASE = CAPS.get("case", "lower")
 # Added by By Mel Ross (0.34.8): how captions highlight. "phrase" = only the words marked as accents, "spoken" = each word
 # lights up as it's said, "word" = one word at a time (auto_edit.py and the review page write one caption per word).
