@@ -148,7 +148,7 @@ h2{font-size:18px;margin:18px 0 8px}
 .notes label{font-weight:700}
 .look{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
 .look select{font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
-.notes[hidden]{display:none}
+.notes[hidden]{display:none}.reply{font-size:14px;border-left:4px solid #1b5e20;background:#e6f4ea;border-radius:6px;padding:6px 10px}.reply.open{border-color:#b26a00;background:#fff4e0}.reply.old{border-color:#888;background:#f0f0f0;color:#555}.reply[hidden]{display:none}
 details{margin-top:14px;border:2px solid var(--line);border-radius:12px;padding:8px 12px}
 summary{cursor:pointer;font-weight:700}
 .empty{padding:20px;border:2px dashed var(--line);border-radius:16px;color:var(--muted)}
@@ -292,6 +292,7 @@ code{font:500 13px var(--f-mono);background:var(--accent-soft);border-radius:6px
     <div class="notes" id="notesbox">
       <label for="notes">Anything else about this reel's <span id="notetab">cuts</span>?</label>
       <textarea id="notes" placeholder="Only for this reel."></textarea>
+      <div class="reply" id="notereply" role="status" hidden></div>
       <div class="ctl"><span id="resetbox"><button class="b quiet" id="reset" type="button">Reset this section</button></span></div>
       <div class="look" id="lookbox" hidden>
         <label for="theme">Look for this reel</label>

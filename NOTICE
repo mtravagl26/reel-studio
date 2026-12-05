@@ -581,3 +581,12 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   this edit at the same quality (`--force` renders anyway); render-nonice.sh passes the option through
   (review/mixed.mjs, review/editor-core.mjs, review/receipt.mjs, review/editor-server.mjs, scripts/render.sh,
   scripts/render-nonice.sh, SKILL.md, references/editor-page.md; tests/reel-editor-page.test.mjs, tests/reel-render-once.test.mjs).
+- Notes get an answer, and Copy chooses the caption, added by By Mel Ross. The notes typed on the review and Edit pages
+  (for example on the Preview tab) were printed once by the import and then nobody answered them. `scripts/note_replies.py`
+  (reply, done, list) writes the answer and a Done mark into the page's decisions (noteReplies, read and replaced the way
+  the page's guarded saves work, retried if the page saved meanwhile), both pages show it under the note, and the import
+  tells Claude how to answer each open note and no longer lists a finished one as a to-do. On the Caption page "Copy this
+  caption" also marks the draft chosen, so caption.txt is written and delivery includes it; `caption.py status`, `check`
+  and `text` say when no draft is chosen (scripts/note_replies.py, scripts/review_sync.py, scripts/caption.py,
+  review/review.js, review/studio.js, review/reel-review.html, review/studio.html, review/caption.html,
+  references/review.md, references/caption.md; tests/reel-notes-caption.test.mjs).

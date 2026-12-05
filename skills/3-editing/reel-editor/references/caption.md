@@ -35,4 +35,4 @@ The person picks these on the Caption page; they are saved in `caption.json` and
 - "Copy this caption" copies it for pasting into Instagram. "Use this one" marks it as chosen and writes `<reel>/caption.txt`.
 - `deliver.sh` copies `caption.txt` beside the video as `<name> caption.txt`. Delivery does not require a caption.
 
-`python3 scripts/caption.py text <reel>` prints the chosen caption if you need it in chat.
+`python3 scripts/caption.py text <reel>` prints the chosen caption if you need it in chat. Modified by By Mel Ross: "Copy this caption" on the page also marks that draft chosen (and writes `caption.txt`), the same as "Use this one", so a caption they pasted into Instagram is never missing from the delivery. `python3 scripts/caption.py status <reel>` says plainly whether a draft is chosen and `caption.txt` exists; `check` and `text` add a line when none is. Tell the person when you deliver without a caption.

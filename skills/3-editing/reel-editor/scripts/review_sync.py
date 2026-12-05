@@ -855,9 +855,11 @@ def do_import(reel, review):
             )
             + f". Add it to edit.json. If it needs pictures or numbers you don't have, ask them before the render. So the review page shows it: add the same card to proposal.json, run export again, then run `review_sync.py wanted-done <reel> {w.get('id', 'all')}`."
         )
-    for k, n in (d.get("notes") or {}).items():
-        if n.strip():
-            print(f"NOTE ({k}):", n.strip())
+    # Modified by By Mel Ross: typed notes are answered, not just printed once (note_replies.py reply/done writes the answer back to the page)
+    import note_replies
+
+    for line in note_replies.lines_for_import(d, reel):
+        print(line)
     if (d.get("brandRequest") or "").strip():
         print("BRAND CHANGE REQUESTED (only apply if confirmed):", d["brandRequest"].strip())
     for r in d.get("revisions") or []:

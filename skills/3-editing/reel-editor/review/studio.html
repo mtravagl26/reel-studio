@@ -190,6 +190,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
 .needs details { margin-top: 10px; font-size: 14px; } .needs summary { cursor: pointer; }
 #tlzoom label { display: inline-flex; align-items: center; gap: 8px; } #tlzoom input[type=range] { width: 160px; } #tlzout { margin-left: 8px; }
 .needs { border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); padding: 12px 14px; margin: 12px 0; font-size: 15px; } .needs ul { margin: 6px 0 6px 18px; padding: 0; } .needs p { margin: 6px 0 0; }
+#wrapreply { margin-top: 6px; padding: 8px 10px; border-left: 4px solid var(--ok, #1b5e20); background: var(--card, #eef6ee); font-size: 14px; } #wrapreply.open { border-color: #b26a00; } #wrapreply.old { border-color: #888; color: #555; } #wrapreply[hidden] { display: none; }
 #wrapnote { display: block; width: 100%; min-height: 88px; margin-top: 6px; padding: 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
 /* ---- own pictures and GIPHY ---- */
 .upl { margin-top: 10px; } .upl .row, .gkey .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -350,6 +351,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <h3>Notes for Claude</h3>
       <label class="hint" for="wrapnote">Anything this page can't do. For example: take off the last half second.</label>
       <textarea id="wrapnote" maxlength="1200"></textarea>
+      <div class="reply" id="wrapreply" role="status" hidden></div>
       <p class="hint">Saved as you type. Claude reads them when you type "build preview" in your chat.</p>
       <h3>Change my brand</h3>
       <label class="hint" for="brandreq">Something to change for every reel. For example: use my new logo colors.</label>
