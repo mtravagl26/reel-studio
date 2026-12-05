@@ -226,7 +226,29 @@
     return (h >>> 0).toString(36);
   }
 
-  const api = { plan, captions, graphics, hash };
+  // 0.62.0: three-way merge of the page's decisions. base = the version this page last synced with, mine = what is on screen,
+  // theirs = what is saved now (Claude edited the file, or another tab saved). A setting this page did not touch takes theirs,
+  // so a stale copy can never write over a newer look; a setting only this page changed stays; if both changed the same one,
+  // this page's choice wins (the person's own tap) and its name comes back in `conflicts` so the page can say so.
+  // Settings that hold a set of keys (board, notes, colors...) merge one level down, so two edits to different graphics both stay.
+  function merge3(base, mine, theirs) {
+    const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+    const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
+    const out = {}, conflicts = [];
+    const keys = new Set([...Object.keys(base || {}), ...Object.keys(mine || {}), ...Object.keys(theirs || {})]); keys.delete("updatedAt");
+    for (const k of keys) {
+      const b = (base || {})[k], m = (mine || {})[k], t = (theirs || {})[k];
+      let v;
+      if (same(m, b)) v = t;
+      else if (same(t, b) || same(m, t)) v = m;
+      else if (obj(m) && obj(t) && (obj(b) || b == null)) { const r = merge3(b || {}, m, t); v = r.merged; for (const c of r.conflicts) conflicts.push(k + "." + c); }
+      else { v = m; conflicts.push(k); }
+      if (v !== undefined) out[k] = v;
+    }
+    return { merged: out, conflicts };
+  }
+
+  const api = { plan, captions, graphics, hash, merge3 };
   api.altOf = altOf; api.PACES = PACES; api.speedPick = speedPick; api.ARRANGE = ARRANGE; api.arrange = arrange; api.arrFor = arrFor;
   if (typeof module !== "undefined") module.exports = api; else root.ReelCore = api;
 })(this);

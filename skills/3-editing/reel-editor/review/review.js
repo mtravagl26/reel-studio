@@ -22,6 +22,17 @@ function blank() { return { theme: null, colors: null, highlight: null, capmode:
 // ---------- saving, undo ----------
 const pill = (t, err) => { $("#save").textContent = t; $("#save").classList.toggle("err", !!err); $("#retry").hidden = !err; };
 let dirty = false, mine = null;   // dirty: local edits not yet sent; mine: updatedAt of our last write (to spot other writers)
+// 0.62.0: baseTag/baseDoc = the saved version this page last synced with. A save names it (If-Match); when the file has moved on,
+// the save is refused and the page merges (ReelCore.merge3) instead of writing its older copy over the newer choices.
+let baseTag = null, baseDoc = null;
+const sayMerge = (conf) => pill(conf.length ? "Merged with changes made elsewhere. Kept your own for: " + conf.join(", ") : "Merged with changes made elsewhere", false);
+function takeRemote(rd, etag, tellDirty) {   // rd: the saved doc; folds it in under any unsaved taps
+  const theirs = JSON.parse(JSON.stringify(rd)), { updatedAt, ...mineNow } = S;
+  const r = ReelCore.merge3(baseDoc || {}, mineNow, theirs);
+  S = { ...blank(), ...r.merged }; baseDoc = theirs; baseTag = etag || baseTag;
+  undo = []; redo = []; syncUndo(); recompute(); renderAll(); renderLook(); setPos(pos);
+  return r.conflicts;
+}
 function queueSave() {
   clearTimeout(timer); dirty = true; pill("Unsaved changes…");
   timer = setTimeout(saveNow, 600);
@@ -32,8 +43,14 @@ function saveNow() {
   const body = JSON.parse(JSON.stringify({ ...S, updatedAt: new Date().toISOString() }));
   mine = body.updatedAt;
   pill("Saving…");
-  saving = saving.then(() => ref.set(body)).then(() => { const at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); pill("Saved " + at); const s = $("#savedat"); if (s) s.textContent = "Saved " + at; },   // 0.38.2: stays beside Undo
-    e => pill("Couldn't save (" + (e?.code || "error") + ")", true));
+  saving = saving.then(() => ref.set(body, { ifMatch: baseTag || "none" })).then((w) => { if (w && w.etag) baseTag = w.etag; baseDoc = body; const at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); pill("Saved " + at); const s = $("#savedat"); if (s) s.textContent = "Saved " + at; },   // 0.38.2: stays beside Undo
+    e => {
+      if (e && e.code === "conflict") {   // the saved choices changed since this page last looked: merge, then save the merge
+        const c = e.remote && e.remote.exists !== false ? takeRemote(e.remote.data(), e.remote.etag) : [];
+        sayMerge(c); queueSave(); return;
+      }
+      pill("Couldn't save (" + (e?.code || "error") + ")", true);
+    });
 }
 $("#retry").addEventListener("click", saveNow);
 // Modified by By Mel Ross (0.38.3): Redo next to Undo, 60 steps each way, and both survive a reload. They are kept in this
@@ -877,13 +894,17 @@ function renderAll() {
       document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css }));
     }
     ref = db.doc("review/current");
-    const rv = await ref.get(); if (rv.exists) S = { ...blank(), ...JSON.parse(JSON.stringify(rv.data())) };
-    // someone else (Claude, another tab) changed the decisions: take theirs instead of saving a stale copy over it
+    const rv = await ref.get(); if (rv.exists) { S = { ...blank(), ...JSON.parse(JSON.stringify(rv.data())) }; baseDoc = JSON.parse(JSON.stringify(rv.data())); baseTag = rv.etag || null; }
+    // someone else (Claude, another tab) changed the decisions. 0.62.0: they are compared by content (the file's version tag), not by
+    // the stamp inside, so an edit made by hand that kept the old stamp is seen too; unsaved taps are merged in, never dropped.
     ref.onSnapshot(s => {
       if (!s.exists || !R) return;
-      const d = s.data(); if (d.updatedAt === mine || dirty) return;
-      if (JSON.stringify(d) === JSON.stringify({ ...S })) return;
-      S = { ...blank(), ...JSON.parse(JSON.stringify(d)) }; undo = []; redo = []; syncUndo();
+      if (s.etag ? s.etag === baseTag : false) return;   // our own save, or one already merged
+      const d = s.data();
+      if (!s.etag && (d.updatedAt === mine || dirty)) return;   // claude.ai storage has no version tag: the old rule
+      if (strip(d) === strip(S)) { baseDoc = JSON.parse(JSON.stringify(d)); baseTag = s.etag || baseTag; return; }
+      if (dirty) { const c = takeRemote(d, s.etag); sayMerge(c); queueSave(); return; }
+      S = { ...blank(), ...JSON.parse(JSON.stringify(d)) }; baseDoc = JSON.parse(JSON.stringify(d)); baseTag = s.etag || baseTag; undo = []; redo = []; syncUndo();
       recompute(); renderAll(); renderLook(); setPos(pos); pill("Updated by Claude");
     }, () => {});
     let firstReel = true;

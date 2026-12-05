@@ -13,7 +13,7 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
-import { SHIM, DOCS, WRITABLE, trusted } from "./review-shim.mjs";
+import { SHIM, DOCS, WRITABLE, trusted, etagOf, readDoc, putDoc } from "./review-shim.mjs";
 import { lookPreviews } from "./look-preview.mjs";
 import { themePreviews, themeRoutes } from "./theme-preview.mjs";
 import { storyboard } from "./storyboard.mjs";
@@ -1137,12 +1137,12 @@ const server = http.createServer(async (req, res) => {
       const doc = p.slice(4);
       if (!DOCS.has(doc)) { res.writeHead(404).end(); return; }
       const file = path.join(REVIEW_DB, doc + ".json");
-      if (req.method === "GET") { if (!exists(file)) { res.writeHead(204).end(); return; } return sendFile(req, res, file); }
+      if (req.method === "GET") { const cur = readDoc(file); if (cur === null) { res.writeHead(204).end(); return; } res.setHeader("ETag", etagOf(cur)); return sendFile(req, res, file); }
       if (req.method !== "PUT" || !WRITABLE.has(doc)) { res.writeHead(403).end(); return; }
       const body = (await readBody(req, 5e6)).toString();
       try { JSON.parse(body); } catch { res.writeHead(400).end(); return; }
-      fs.mkdirSync(path.dirname(file), { recursive: true }); writeText(file, body);
-      res.writeHead(204).end(); return;
+      const w = putDoc(file, body, req.headers["if-match"]);   // 0.62.0: refused (409) when the file changed since the saver last saw it
+      res.writeHead(w.status, { ETag: w.etag, ...(w.status === 409 ? { "Content-Type": "application/json; charset=utf-8" } : {}) }).end(w.status === 409 ? w.body : undefined); return;
     }
     if (p === "/api/state" && req.method === "GET" && built()) { try { prepareBaseline(); } catch { /* the player just stays as it is */ } }
     if (p === "/api/state" && req.method === "GET") return json(res, 200, built() ? view() : { built: false, reel: path.basename(REEL), review: hasReview(), links: LINKS });

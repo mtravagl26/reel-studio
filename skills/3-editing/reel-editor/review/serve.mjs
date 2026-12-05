@@ -12,7 +12,7 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { SHIM, DOCS, WRITABLE, trusted } from "./review-shim.mjs";
+import { SHIM, DOCS, WRITABLE, trusted, etagOf, readDoc, putDoc } from "./review-shim.mjs";
 
 const args = process.argv.slice(2);
 const REEL = path.resolve(args.find(a => !a.startsWith("--") && !/^\d+$/.test(a)) || ".");
@@ -63,14 +63,13 @@ http.createServer((req, res) => {
     const doc = p.slice(4);
     if (!DOCS.has(doc)) { res.writeHead(404).end(); return; }
     const file = path.join(DB, doc + ".json");
-    if (req.method === "GET") { if (!fs.existsSync(file)) { res.writeHead(204).end(); return; } return sendFile(req, res, file); }   // 204 = no doc yet
+    if (req.method === "GET") { const cur = readDoc(file); if (cur === null) { res.writeHead(204).end(); return; } res.setHeader("ETag", etagOf(cur)); return sendFile(req, res, file); }   // 204 = no doc yet
     if (req.method !== "PUT" || !WRITABLE.has(doc)) { res.writeHead(403).end(); return; }
     let body = ""; req.on("data", c => { body += c; if (body.length > 5e6) req.destroy(); });
     req.on("end", () => {
       try { JSON.parse(body); } catch { res.writeHead(400).end(); return; }
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file + ".tmp", body); fs.renameSync(file + ".tmp", file);   // atomic: Claude may read it any time
-      res.writeHead(204).end();
+      const w = putDoc(file, body, req.headers["if-match"]);   // 0.62.0: refused (409) when the file changed since the saver last saw it
+      res.writeHead(w.status, { ETag: w.etag, ...(w.status === 409 ? { "Content-Type": "application/json; charset=utf-8" } : {}) }).end(w.status === 409 ? w.body : undefined);
     });
     return;
   }

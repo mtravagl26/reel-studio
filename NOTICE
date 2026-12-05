@@ -518,3 +518,12 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   "Send my notes to Claude" no longer shows on the Finish tab before the first build, where it did nothing
   (review/studio.js, review/studio.html, scripts/build_reel.py, references/editor-page.md;
   tests/test_studio_ui.mjs, tests/reel-caption-colors-arctitle.test.mjs).
+- One source of truth for a reel's look and choices, added by By Mel Ross. A save from the review or Edit page now names
+  the version it was made from; if the file changed since (Claude edited it by hand, or another tab saved) the save is
+  refused and the page merges, so a stale page can no longer write over a newer look and an edit made by hand that kept the
+  old stamp is seen. On import, a look set by hand in edit.json (theme, colors, highlight colors, sound effects, caption
+  style or position) stays and is written back so the page shows what is built, unless the page changed the same setting
+  (then the page's choice stands and the hand edit is reported); a look picked on the Looks page counts when the review
+  page has not picked one (review/review-shim.mjs, review/serve.mjs, review/editor-server.mjs, review/core.js,
+  review/review.js, review/studio.js, scripts/review_sync.py, scripts/touchups.py, references/review-local.md;
+  tests/reel-one-source-of-truth.test.mjs).

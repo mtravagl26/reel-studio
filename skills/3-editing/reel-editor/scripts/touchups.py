@@ -17,7 +17,17 @@ import copy, json, secrets, shutil
 from pathlib import Path
 
 # what an import writes; any other key in edit.json was added by hand
-BUILT_KEYS = {"captions", "punch", "cards", "hash", "theme", "colors", "caption_highlight", "sfx", "sfx_events"}
+BUILT_KEYS = {"captions", "punch", "cards", "hash", "theme", "colors", "caption_highlight", "sfx", "sfx_events", "caption_mode", "layout"}
+# 0.62.0: the reel-wide look. It can be set on the review page or by hand in edit.json; resolve_look() decides which stands
+LOOK_KEYS = ("theme", "colors", "caption_highlight", "sfx", "caption_mode", "layout")
+LOOK_NAMES = {
+    "theme": "look",
+    "colors": "colors",
+    "caption_highlight": "highlighted word colors",
+    "sfx": "sound effects setting",
+    "caption_mode": "caption style",
+    "layout": "caption position",
+}
 TIME_KEYS = ("start", "end")
 EPS = 0.03
 
@@ -148,16 +158,10 @@ def collect(reel):
         "cards": _items(base["edit"].get("cards") or [], cur.get("cards") or [], tl_base, tl_cur, TIME_KEYS),
         "sounds": _items(base["edit"].get("sfx_events") or [], cur.get("sfx_events") or [], tl_base, tl_cur, ("t",)),
         "extra": {k: copy.deepcopy(v) for k, v in cur.items() if k not in BUILT_KEYS and base["edit"].get(k) != v},
-        "theme": cur.get("theme") if cur.get("theme") != base["edit"].get("theme") else None,
-        "colors": cur.get("colors") if cur.get("colors") != base["edit"].get("colors") else None,
-        # 0.23.0
-        "highlight": (
-            cur.get("caption_highlight")
-            if cur.get("caption_highlight") != base["edit"].get("caption_highlight")
-            else None
-        ),
-        # 0.19.0: sound effects on or off for this reel   # 0.16.0: this reel's own colors
-        "sfx": cur.get("sfx") if cur.get("sfx") != base["edit"].get("sfx") else None,
+        # 0.62.0: look settings changed by hand since the last import, and what that import wrote, so resolve_look can tell
+        # a hand edit from a page choice
+        "look": {k: cur[k] for k in LOOK_KEYS if k in cur and cur.get(k) != base["edit"].get(k)},
+        "base_look": {k: base["edit"].get(k) for k in LOOK_KEYS},
     }
     # a card that only disappeared because its piece was dropped is not a deliberate delete
     in_drop = lambda src: src is not None and any(a - 1e-6 <= src <= b + 1e-6 for a, b in dropped)
@@ -195,6 +199,32 @@ def _place(src, tl, length):
             e = min(s + max(length or 2.5, 0.3), tl.length)
         return round(s, 3), round(max(e, s + 0.3), 3)
     return round(s, 3), None
+
+
+def resolve_look(touch, fresh):
+    """Decide the reel-wide look when it was set in two places. `fresh` is what the page's decisions produce now, in
+    edit.json's words. For each look setting changed by hand since the last import:
+      - the page did not change it since: the hand edit stays (it is written back into the page's decisions by the caller);
+      - the page changed it to the same thing: nothing to do;
+      - the page changed it to something else: the page's choice stands, and the hand edit is reported as not kept.
+    Returns (use, kept, lost): use = {key: value} to fold into the decisions."""
+    if not touch or touch.get("legacy"):
+        return {}, [], []
+    use, kept, lost = {}, [], []
+    show = lambda v: json.dumps(v) if isinstance(v, (dict, list)) else str(v)
+    for k, hand in (touch.get("look") or {}).items():
+        page, was = fresh.get(k), (touch.get("base_look") or {}).get(k)
+        name = LOOK_NAMES.get(k, k)
+        if page == hand:
+            continue
+        if page == was:
+            use[k] = hand
+            kept.append(f"your {name} set by hand stays ({show(hand)}), and the page now shows it")
+        else:
+            lost.append(
+                f"the {name}: you set {show(hand)} by hand and {show(page)} on the page since the last build; the page's choice stands. Pick it again on the page if you want the other"
+            )
+    return use, kept, lost
 
 
 def apply(touch, edit, keep, speed):
@@ -309,18 +339,6 @@ def apply(touch, edit, keep, speed):
     for k, v in touch["extra"].items():
         edit[k] = v
         kept.append(f'the "{k}" setting added by hand')
-    if touch.get("theme") and "theme" not in edit:
-        edit["theme"] = touch["theme"]
-        kept.append(f'the {touch["theme"]} theme')
-    if touch.get("sfx") and "sfx" not in edit:
-        edit["sfx"] = touch["sfx"]
-        kept.append("sound effects " + ("off" if touch["sfx"] == "none" else "on"))
-    if touch.get("colors") and "colors" not in edit:
-        edit["colors"] = touch["colors"]
-        kept.append("this reel's colors")
-    if touch.get("highlight") and "caption_highlight" not in edit:
-        edit["caption_highlight"] = touch["highlight"]
-        kept.append("this reel's highlighted word colors")
     if touch["dropped"]:
         kept.append(
             f'{len(touch["dropped"])} dropped piece{"s" if len(touch["dropped"]) != 1 else ""} (now shown as cut words on the review page)'
