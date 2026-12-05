@@ -404,6 +404,69 @@ def group_words(caps):
     return out
 
 
+CAPMODES = ("phrase", "spoken", "word")
+
+
+def look_settings(d):
+    """The reel-wide look the page's decisions produce, in edit.json's words (the same keys touchups.LOOK_KEYS names)."""
+    out = {}
+    if d.get("capmode") in CAPMODES:
+        out["caption_mode"] = d["capmode"]
+    # picked on the review page ("" = my brand as it is)
+    if d.get("theme") is not None:
+        out["theme"] = d["theme"] or "none"
+    # 0.19.0: the master switch on the review page
+    if d.get("sfxAll") in ("on", "off"):
+        out["sfx"] = "subtle" if d["sfxAll"] == "on" else "none"
+    # 0.16.0: colors for this reel, picked on the review page
+    if isinstance(d.get("colors"), dict):
+        col = {
+            k: v
+            for k, v in d["colors"].items()
+            if k in ("main", "pop", "light") and isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v)
+        }
+        if col:
+            out["colors"] = col
+    # 0.26.0: captions above the head or at the bottom; 0.61.0: "split" is the Split screen style
+    if d.get("layout") in ("captions-high", "captions-low", "split"):
+        out["layout"] = d["layout"]
+    # 0.23.0: caption colors picked on the review page
+    if isinstance(d.get("highlight"), dict):
+        import theme as _th
+
+        hl = _th._highlight(d["highlight"])
+        if hl:
+            out["caption_highlight"] = hl
+    return out
+
+
+def decisions_from_look(d, look):
+    """The reverse: write a look that was set by hand in edit.json into the page's decisions, so the page shows what is built."""
+    import theme as _th
+
+    for k, v in look.items():
+        if k == "theme":
+            d["theme"] = "" if v == "none" else v
+        elif k == "sfx":
+            d["sfxAll"] = "off" if v == "none" else "on"
+        elif k == "caption_mode":
+            d["capmode"] = v
+        elif k == "caption_highlight":
+            d["highlight"] = _th._highlight(v)
+        else:  # colors, layout: same words on both sides
+            d[k] = v
+    return d
+
+
+def style_picks_theme(reel):
+    """The look picked on the Looks page (style-picks.json), or None."""
+    try:
+        t = json.load(open(Path(reel) / "style-picks.json")).get("theme")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return t if isinstance(t, str) and t else None
+
+
 def do_import(reel, review):
     reel_json = json.load(open(reel / "review_reel.json"))
     d = json.load(open(review)) if Path(review).exists() else {}
@@ -419,15 +482,33 @@ def do_import(reel, review):
     import touchups
 
     carry = touchups.collect(reel)
+    # 0.62.0: ONE look, however it was set. The page's decisions are what gets built, so a look chosen anywhere else is folded
+    # into them first (and written back, below, so the page shows what is built):
+    #  1. a look picked on the Looks page (style-picks.json) counts when the page has not picked one;
+    #  2. a look set by hand in edit.json since the last import stays, unless the page changed that same setting too, in which
+    #     case the page's choice stands and the hand edit is reported, never dropped silently.
+    look_back = {}
+    picked = style_picks_theme(reel)
+    if d.get("theme") is None and picked:
+        d["theme"] = picked
+        look_back["theme"] = picked
+    use, look_kept, look_lost = touchups.resolve_look(carry, look_settings(d))
+    if use:
+        decisions_from_look(d, use)
+        look_back.update(use)
     also_cut = [i for i in touchups.cut_words(carry, reel_json["words"]) if i not in set(d["cut"])]
     # pieces dropped on the touch-ups page become cut words here
     if also_cut:
         d["cut"] = sorted(set(d["cut"]) | set(also_cut))
-        if Path(review).exists():
-            saved = json.load(open(review))
+    if (also_cut or look_back) and Path(review).exists():
+        saved = json.load(open(review))
+        if also_cut:
             saved["cut"] = d["cut"]
-            saved["updatedAt"] = f"touch-ups-{len(d['cut'])}-{also_cut[0]}"
-            json.dump(saved, open(review, "w"))
+        for k in ("theme", "sfxAll", "capmode", "highlight", "colors", "layout"):
+            if look_back and k in d and d[k] != saved.get(k):
+                saved[k] = d[k]
+        saved["updatedAt"] = f"touch-ups-{len(d['cut'])}-{also_cut[0] if also_cut else 'look'}"
+        json.dump(saved, open(review, "w"))
     P = node(reel_json, d)
     json.dump(
         {
@@ -621,35 +702,7 @@ def do_import(reel, review):
             punch.append(c["start"])
             last = c["start"]
     out = {"captions": caps, "punch": punch, "cards": cards, "hash": P["hash"]}
-    if capmode:
-        out["caption_mode"] = capmode
-    # picked on the review page ("" = my brand as it is)
-    if d.get("theme") is not None:
-        out["theme"] = d["theme"] or "none"
-    # 0.19.0: the master switch on the review page
-    if d.get("sfxAll") in ("on", "off"):
-        out["sfx"] = "subtle" if d["sfxAll"] == "on" else "none"
-    # 0.16.0: colors for this reel, picked on the review page
-    if isinstance(d.get("colors"), dict):
-        _col = {
-            k: v
-            for k, v in d["colors"].items()
-            if k in ("main", "pop", "light") and isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v)
-        }
-        if _col:
-            out["colors"] = _col
-    # 0.26.0: captions above the head or at the bottom
-    # 0.61.0: "split" is the Split screen style
-    if d.get("layout") in ("captions-high", "captions-low", "split"):
-        out["layout"] = d["layout"]
-    # 0.23.0: caption colors picked on the review page
-    if isinstance(d.get("highlight"), dict):
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import theme as _th
-
-        _hl = _th._highlight(d["highlight"])
-        if _hl:
-            out["caption_highlight"] = _hl
+    out.update(look_settings(d))
     keep = [[round(a, 3), round(b, 3)] for a, b in P["spans"]]
     touchups.ensure_ids(out)
     # what this import wrote, before touch-ups: the next import compares with it
@@ -663,9 +716,11 @@ def do_import(reel, review):
         print(
             f"TOUCH-UPS: {len(also_cut)} word(s) from pieces dropped on the touch-ups page are now cut in the review decisions (words {also_cut[0]}-{also_cut[-1]}). On the claude.ai review page, write the same cut list into review/current so the page matches."
         )
-    for k in kept:
+    for k in look_kept + kept:
         print("TOUCH-UP KEPT:", k)
-    for k in lost:
+    if picked and "theme" in look_back and look_back["theme"] == picked:
+        print(f"TOUCH-UP KEPT: the {picked} look picked on the Looks page")
+    for k in look_lost + lost:
         print("TOUCH-UP NOT KEPT (tell them):", k)
     for c in changes:
         print("CHANGE REQUESTED:", c)

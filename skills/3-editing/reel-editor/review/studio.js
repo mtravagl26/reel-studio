@@ -13,13 +13,29 @@
 
   // ---------- saving, Undo and Redo (60 steps each way, kept across a reload, shared with the review page) ----------
   function queueSave() { clearTimeout(timer); dirty = true; timer = setTimeout(saveNow, 600); }
+  // 0.62.0: baseTag/baseDoc = the saved version this page last synced with. A save names it (If-Match); when the file has moved on
+  // the save is refused and the page merges (ReelCore.merge3) instead of writing its older copy over the newer choices.
+  let baseTag = null, baseDoc = null;
+  const sayMerge = (conf) => pill(conf.length ? "Merged with changes made elsewhere. Kept your own for: " + conf.join(", ") : "Merged with changes made elsewhere", false);
+  function takeRemote(rd, etag) {
+    const theirs = JSON.parse(JSON.stringify(rd)), { updatedAt, ...mineNow } = S;
+    const r = ReelCore.merge3(baseDoc || {}, mineNow, theirs);
+    S = { ...blank(), ...r.merged }; baseDoc = theirs; baseTag = etag || baseTag;
+    undo = []; redo = []; syncUndo(); recompute(); renderAll(); setPos(pos);
+    return r.conflicts;
+  }
   function saveNow() {
     if (!ref) return; dirty = false;
     const body = JSON.parse(JSON.stringify({ ...S, updatedAt: new Date().toISOString() })); mine = body.updatedAt; sent.add(mine);
     // 0.52.1: a save that fails is tried again every 4 s until it goes through (it used to be dropped after 1 message),
     // and Build waits for it, so a build can't run on older choices without saying so.
-    saving = saving.then(() => ref.set(body)).then(() => { saveFailed = false; $("#savedat").textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); quickSoon(); },
-      (e) => { if (!saveFailed) pill("Couldn't save (" + (e?.code || "error") + "). Check the Unmess Reels link is still running.", true); saveFailed = true; dirty = true; $("#savedat").textContent = "Not saved. Trying again…"; clearTimeout(timer); timer = setTimeout(saveNow, 4000); });
+    saving = saving.then(() => ref.set(body, { ifMatch: baseTag || "none" })).then((w) => { if (w && w.etag) baseTag = w.etag; baseDoc = body; saveFailed = false; $("#savedat").textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); quickSoon(); },
+      (e) => {
+        if (e && e.code === "conflict") {   // the saved choices changed since this page last looked: merge, then save the merge
+          const c = e.remote && e.remote.exists !== false ? takeRemote(e.remote.data(), e.remote.etag) : [];
+          sayMerge(c); queueSave(); return;
+        }
+        if (!saveFailed) pill("Couldn't save (" + (e?.code || "error") + "). Check the Unmess Reels link is still running.", true); saveFailed = true; dirty = true; $("#savedat").textContent = "Not saved. Trying again…"; clearTimeout(timer); timer = setTimeout(saveNow, 4000); });
   }
   // every stamp this page has saved under. The page looks for outside changes every 2 s, and a look that started before a
   // save landed comes back with this page's own earlier save: that is not an outside change (0.52.1; it used to be loaded
@@ -1291,11 +1307,15 @@
       R = rs.data();
       if (R.fonts) { const css = [["rb", R.fonts.body], ["ra", R.fonts.accent]].filter((f) => f[1]).map(([n, u]) => `@font-face{font-family:${n};src:url(${u});font-display:swap}`).join(""); document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css })); }
       ref = db.doc("review/current");
-      const rv = await ref.get(); if (rv.exists) S = { ...blank(), ...JSON.parse(JSON.stringify(rv.data())) };
-      ref.onSnapshot((s) => {   // Claude, or the current Edit page in another tab, changed the choices: take theirs
-        if (!s.exists || !R) return; const d = s.data(); if (d.updatedAt === mine || sent.has(d.updatedAt) || dirty) return;
-        if (strip(d) === strip(S)) return;
-        S = { ...blank(), ...JSON.parse(JSON.stringify(d)) }; undo = []; redo = []; syncUndo(); recompute(); renderAll(); setPos(pos); pill("Updated from another page");
+      const rv = await ref.get(); if (rv.exists) { S = { ...blank(), ...JSON.parse(JSON.stringify(rv.data())) }; baseDoc = JSON.parse(JSON.stringify(rv.data())); baseTag = rv.etag || null; }
+      ref.onSnapshot((s) => {   // Claude, or the current Edit page in another tab, changed the choices: take theirs (0.62.0: merged under unsaved taps, compared by content)
+        if (!s.exists || !R) return;
+        if (s.etag ? s.etag === baseTag : false) return;   // our own save, or one already merged
+        const d = s.data();
+        if (!s.etag && (d.updatedAt === mine || sent.has(d.updatedAt) || dirty)) return;   // claude.ai storage has no version tag: the old rule
+        if (strip(d) === strip(S)) { baseDoc = JSON.parse(JSON.stringify(d)); baseTag = s.etag || baseTag; return; }
+        if (dirty) { const c = takeRemote(d, s.etag); sayMerge(c); queueSave(); return; }
+        S = { ...blank(), ...JSON.parse(JSON.stringify(d)) }; baseDoc = JSON.parse(JSON.stringify(d)); baseTag = s.etag || baseTag; undo = []; redo = []; syncUndo(); recompute(); renderAll(); setPos(pos); pill("Updated from another page");
       }, () => {});
       db.doc("builds/latest").onSnapshot((s) => { B = s.exists ? s.data() : null; if (R && P) { renderBuild(); syncSource(); } }, () => {});
       recompute(); restoreUndo();
