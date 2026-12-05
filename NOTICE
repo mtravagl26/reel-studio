@@ -514,6 +514,7 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   sits between 2 scenes that are back to back, the "Just you" tiles are labelled "+ Add here", and the add card lets
   the person tap the word the new scene starts on. The build checks caption words against the box behind them: a pair
   that can't be read (contrast under 2.5) is built with the brand's main or light color, or near-black or white, and a
-  NOTE says so; the Edit page's Captions box warns about the same pairs. The caption size slider has its label back
+  NOTE says so; the Edit page's Captions box warns about the same pairs. The caption size slider has its label back.
+  "Send my notes to Claude" no longer shows on the Finish tab before the first build, where it did nothing
   (review/studio.js, review/studio.html, scripts/build_reel.py, references/editor-page.md;
   tests/test_studio_ui.mjs, tests/reel-caption-colors-arctitle.test.mjs).

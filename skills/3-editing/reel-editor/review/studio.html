@@ -69,6 +69,9 @@
 #finetime { margin-top: 16px; border-top: 1.5px solid var(--line); padding-top: 10px; } #finetime summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 #addtext { display: block; width: 100%; min-height: 76px; margin: 6px 0; padding: 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 0.61.4: hidden means hidden. A rule that sets display (a flex row, say) used to win over the hidden attribute, so "Send my
+   notes to Claude" showed on the Finish tab before any build, where it has nothing to send and did nothing. */
+[hidden] { display: none !important; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); font: 16px/1.45 "Libre Franklin", -apple-system, "Helvetica Neue", Arial, sans-serif;
   background-image: linear-gradient(rgba(44,51,37,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(44,51,37,.07) 1px, transparent 1px); background-size: 24px 24px; }

@@ -324,6 +324,8 @@ try {
   assert.equal(await js(`!!document.querySelector("#sblink") || !!document.querySelector("#tulink")`), false, "no storyboard or Touch-ups buttons any more");
   // 0.47.0: the storyboard is a strip in Wrap up. The reel here isn't rendered, so the page is given 3 scenes to draw.
   assert.match(await js(`document.querySelector("#sbmsg").textContent`), /Your scenes show here after your first build/);
+  // 0.61.4: with no build there are no notes to send, so the button isn't on the page (its row's flex rule used to show it)
+  assert.deepEqual(await js(`["sbfoot", "sbsend", "sbstrip", "sbplayall"].map((id) => getComputedStyle(document.getElementById(id)).display === "none" || document.getElementById(id).offsetParent === null)`), [true, true, true, true]);
   await js(`(() => { const real = window.fetch, notes = { scenes: {} }; window.__sb = [];
     window.fetch = (u, o) => { if (String(u).indexOf("/api/storyboard") !== 0) return real(u, o);
       if (o && o.method === "POST") { const b = JSON.parse(o.body); window.__sb.push(b); if (b.done) notes.done = true; else { const x = notes.scenes[b.n] = notes.scenes[b.n] || {}; if ("note" in b) x.note = b.note; if ("ok" in b) x.ok = b.ok; } return Promise.resolve(new Response(JSON.stringify({ ok: true, notes }))); }
