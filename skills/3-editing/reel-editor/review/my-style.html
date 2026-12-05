@@ -30,6 +30,10 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
 #bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1.5px solid var(--ink); padding: 10px 16px; }
 #bar > div { max-width: 1120px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 @media (max-width: 640px) { .row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+.lk { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; } .lk label { display: block; font-size: 13px; color: var(--mute); }
+.lk select { width: 100%; min-height: 44px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 600 14px "Libre Franklin", sans-serif; }
+.lk input[type=color] { width: 100%; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: var(--r); background: none; } .lk input[type=range] { width: 100%; min-height: 44px; }
+.lk .unset { font-style: italic; } .warn { color: #8a3a12; font-weight: 600; }
 #outlines p { margin: 0 0 8px; } #outlines .ol { display: inline-block; min-width: 76px; font-weight: 600; }
 </style></head><body>
 <a class="back" id="back" href="/studio">← Back to my reel</a>
@@ -44,6 +48,11 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     <p><span class="ol">Titles</span> <button class="b" type="button" data-ol="titles" data-on="1">Outline</button> <button class="b" type="button" data-ol="titles" data-on="0">No outline</button></p>
     <p><span class="ol">Captions</span> <button class="b" type="button" data-ol="captions" data-on="1">Outline</button> <button class="b" type="button" data-ol="captions" data-on="0">No outline</button></p>
     <p class="hint">Light words get a dark edge and dark words a light one. A caption look that puts words in a box keeps its box.</p></div></div>
+  <!-- after 0.61.4: the look as settings, in place of raw CSS (references/look-settings.md). Each group is left alone until a control in it is changed; Reset puts it back to what the look has. -->
+  <div class="row"><div><b>Title ending</b><small>the last line of a title with 2 or more lines</small></div><div id="lk-title_accent"></div></div>
+  <div class="row"><div><b>Highlighted words</b><small>the one word lit up in a caption</small></div><div id="lk-caption_accent"></div></div>
+  <div class="row"><div><b>Gradients</b><small>dark at the top and bottom, so words read over any wall</small></div><div id="lk-gradient"></div></div>
+  <div class="row"><div><b>Words on an accent box</b><small>one text color for caption words that sit on your accent color, whatever the look</small></div><div id="toa"></div></div>
   <div class="row"><div><b>Pauses</b><small>how much quiet is trimmed in a new draft</small></div><div id="pacing" role="group" aria-label="Pauses"><button class="b" type="button" data-pacing="natural">Relaxed</button> <button class="b" type="button" data-pacing="tight">Tight</button> <button class="b" type="button" data-pacing="fast">Quick</button><p class="hint" id="pacingsay"></p></div></div>
   <div class="row"><div><b>Speed</b><small>how fast a new draft plays</small></div><div id="speed" role="group" aria-label="Speed"></div></div>
   <div class="row"><div><b>Sound effects</b><small>on every reel unless you turn them off</small></div><div><button class="b" type="button" data-sfx="subtle">Soft sound effects</button> <button class="b" type="button" data-sfx="none">None</button></div></div>
@@ -80,7 +89,49 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     const sp = $("#speed"), opts = [1, 1.1, 1.2]; if (!opts.includes(pick.speed)) opts.push(pick.speed); if (!opts.includes(was.speed)) opts.push(was.speed); opts.sort((a, b) => a - b); sp.textContent = "";
     for (const v of [...new Set(opts)]) { const b = el("button", { className: "b", type: "button", textContent: (Math.round(v * 100) % 10 ? v.toFixed(2) : v.toFixed(1)) + "×" }); b.dataset.speed = String(v); b.setAttribute("aria-pressed", String(v === pick.speed)); b.addEventListener("click", () => { pick.speed = v; changed(); draw(); }); sp.append(b, " "); }
     sp.append(el("p", { className: "hint", textContent: "1.0× is as you spoke." }));
+    drawLook();
   }
+
+  // ---- after 0.61.4: look settings. pick.look holds only what was set here; a missing key means "as my look has it".
+  const FONTS = [["", "As my look has it"], ["head", "Heading font"], ["body", "Body font"], ["accent", "Serif accent font"], ["hand", "Handwriting"]];
+  const WEIGHTS = [["", "As my look has it"], ["400", "Regular"], ["600", "Semi-bold"], ["700", "Bold"], ["800", "Heavy"]];
+  const SLANT = [["", "As my look has it"], ["true", "Italic"], ["false", "Upright"]];
+  const SHADOW = [["", "As my look has it"], ["#000000", "Soft dark shadow"], ["none", "No shadow"]];
+  const GROUPS = { title_accent: [["color", "Color", "color"], ["font", "Font", FONTS], ["weight", "Weight", WEIGHTS], ["italic", "Slant", SLANT], ["shadow", "Shadow", SHADOW]],
+    caption_accent: [["color", "Color", "color"], ["font", "Font", FONTS], ["weight", "Weight", WEIGHTS], ["italic", "Slant", SLANT], ["box", "Box behind it", [["", "As my look has it"], ["none", "No box"]]], ["shadow", "Shadow", SHADOW]] };
+  const setLook = (grp, k, v) => { const g = { ...(pick.look[grp] || {}) }; if (v === "" || v == null) delete g[k]; else g[k] = v; if (Object.keys(g).length) pick.look[grp] = g; else delete pick.look[grp]; changed(); drawLook(); };
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  function drawLook() {
+    for (const grp of Object.keys(GROUPS)) {
+      const box = $("#lk-" + grp); box.textContent = ""; const wrap = el("div", { className: "lk" }), cur = pick.look[grp] || {};
+      for (const [k, name, type] of GROUPS[grp]) {
+        const lab = el("label", { textContent: name });
+        if (type === "color") { const i = el("input", { type: "color", value: hex6(cur[k] || pick.colors.pop) }); i.setAttribute("aria-label", name + " of " + grp); i.dataset.lk = grp + "." + k; i.addEventListener("input", () => { const g = { ...(pick.look[grp] || {}), [k]: i.value.toUpperCase() }; pick.look[grp] = g; changed(); const rb = document.querySelector(`[data-lk-reset="${grp}"]`); if (rb) rb.disabled = false; });
+          lab.append(i, el("span", { className: cur[k] ? "" : "unset", textContent: cur[k] ? "" : "as my look has it" })); }
+        else { const sel = el("select"); sel.append(...type.map(([v, t]) => new Option(t, v))); sel.value = cur[k] == null ? "" : String(cur[k]); sel.dataset.lk = grp + "." + k;
+          sel.addEventListener("change", () => setLook(grp, k, sel.value === "" ? "" : k === "weight" ? +sel.value : k === "italic" ? sel.value === "true" : sel.value)); lab.append(sel); }
+        wrap.append(lab);
+      }
+      const rs = el("button", { className: "b", type: "button", textContent: "Reset to my look" }); rs.dataset.lkReset = grp; rs.disabled = !pick.look[grp]; rs.addEventListener("click", () => { delete pick.look[grp]; changed(); drawLook(); });
+      box.append(wrap, el("p", { className: "more" }, rs));
+    }
+    const gbox = $("#lk-gradient"); gbox.textContent = ""; const gw = el("div", { className: "lk" }), g = pick.look.gradient || {};
+    for (const [k, name] of [["top", "Top"], ["bottom", "Bottom"]]) {
+      const r = el("input", { type: "range", min: 0, max: 100, step: 5, value: Math.round((g[k] || 0) * 100) }); r.dataset.lk = "gradient." + k; r.setAttribute("aria-label", name + " gradient strength");
+      const t = el("span", { textContent: g[k] == null ? "as my look has it" : g[k] === 0 ? "off" : Math.round(g[k] * 100) + "%" }); if (g[k] == null) t.className = "unset";
+      r.addEventListener("input", () => { pick.look.gradient = { ...(pick.look.gradient || {}), [k]: +r.value / 100 }; t.className = ""; t.textContent = +r.value === 0 ? "off" : r.value + "%"; changed(); const b = $("#lkgr"); if (b) b.disabled = false; });
+      gw.append(el("label", { textContent: name }, r, t));
+    }
+    const gr = el("button", { className: "b", id: "lkgr", type: "button", textContent: "Reset to my look" }); gr.dataset.lkReset = "gradient"; gr.disabled = !pick.look.gradient; gr.addEventListener("click", () => { delete pick.look.gradient; changed(); drawLook(); });
+    gbox.append(gw, el("p", { className: "more" }, gr), el("p", { className: "hint", textContent: "Sits over your video and under every title and caption. 0 turns it off; a look's own halo stays as it is." }));
+    const tb = $("#toa"); tb.textContent = ""; const on = !!pick.toa, ti = el("input", { type: "color", value: hex6(pick.toa || "#FFFFFF") }); ti.dataset.lk = "text_on_accent"; ti.setAttribute("aria-label", "Text color on the accent box");
+    ti.addEventListener("input", () => { pick.toa = ti.value.toUpperCase(); changed(); drawToa(); });
+    const tr = el("button", { className: "b", type: "button", textContent: "As my look has it" }); tr.dataset.lkReset = "toa"; tr.disabled = !on; tr.addEventListener("click", () => { pick.toa = ""; changed(); drawLook(); });
+    tb.append(el("div", { className: "lk" }, el("label", { textContent: "Text color" }, ti)), el("p", { className: "more" }, tr), el("p", { className: "hint", id: "toasay" })); drawToa();
+  }
+  function drawToa() { const say = $("#toasay"); if (!say) return; const r = pick.toa ? ratio(pick.toa, pick.colors.pop) : 0;
+    say.className = pick.toa && r < 2.5 ? "hint warn" : "hint"; say.textContent = !pick.toa ? "Not set: each look decides." : r < 2.5 ? `${pick.toa} on your accent color is hard to read (${r.toFixed(1)} to 1). It is kept as you set it; a darker or lighter color reads better.` : `Caption words on your accent color are ${pick.toa}, in every look (${r.toFixed(1)} to 1).`; }
   for (const b of document.querySelectorAll("[data-sfx]")) b.addEventListener("click", () => { pick.sfx = b.dataset.sfx; changed(); draw(); });
   for (const b of document.querySelectorAll("[data-ol]")) b.addEventListener("click", () => { pick.outlines[b.dataset.ol] = b.dataset.on === "1"; changed(); draw(); });
   for (const b of document.querySelectorAll("[data-pacing]")) b.addEventListener("click", () => { pick.pacing = b.dataset.pacing; changed(); draw(); });
@@ -90,17 +141,18 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
   let was = {};
   const diff = () => { const out = {}; for (const k of ["theme", "captions", "opening", "sfx", "pacing", "speed"]) if (pick[k] !== was[k]) out[k] = pick[k];
     const col = {}; for (const k of ["main", "pop", "light"]) if (pick.colors[k] !== (was.colors || {})[k]) col[k] = pick.colors[k]; if (Object.keys(col).length) out.colors = col;
+    if (JSON.stringify(pick.look) !== JSON.stringify(was.look)) out.look = pick.look; if (pick.toa !== was.toa) out.text_on_accent = pick.toa;
     const ol = {}; for (const k of ["titles", "captions"]) if (pick.outlines[k] !== (was.outlines || {})[k]) ol[k] = pick.outlines[k]; if (Object.keys(ol).length) out.outlines = ol; return out; };
   const hex6 = (v) => { const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(String(v || "")); return (m ? "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : String(v || "")).toLowerCase(); };
   $("#save").addEventListener("click", async () => {
     $("#save").disabled = true; $("#msg").textContent = "Saving…";
     try { const sent = diff(), pace = "pacing" in sent || "speed" in sent, j = await (await fetch("/api/my-style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save");
-      D = j; pick.speed = j.speed; was = JSON.parse(JSON.stringify(pick)); dirty = false; $("#msg").textContent = "Saved. Your next build uses it, and so does every new reel." + (pace ? " Pauses and speed start with your next new draft. A reel you already drafted keeps its own, which you can change on its Cut tab." : ""); }
+      D = j; pick.speed = j.speed; pick.look = JSON.parse(JSON.stringify(j.look || {})); pick.toa = j.textOnAccent || ""; was = JSON.parse(JSON.stringify(pick)); dirty = false; $("#msg").textContent = "Saved. Your next build uses it, and so does every new reel." + (pace ? " Pauses and speed start with your next new draft. A reel you already drafted keeps its own, which you can change on its Cut tab." : ""); }
     catch (e) { $("#msg").textContent = "Not saved: " + e.message; }
     $("#save").disabled = false;
   });
   window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
-  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx, pacing: j.pacing, speed: j.speed, outlines: { ...j.outlines } }; was = JSON.parse(JSON.stringify(pick)); draw(); })
+  fetch("/api/my-style").then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || "no data"); D = j; pick = { theme: j.theme, colors: { ...j.colors }, captions: j.captions, opening: j.opening, sfx: j.sfx, pacing: j.pacing, speed: j.speed, outlines: { ...j.outlines }, look: JSON.parse(JSON.stringify(j.look || {})), toa: j.textOnAccent || "" }; was = JSON.parse(JSON.stringify(pick)); draw(); })
     .catch((e) => { $("#msg").textContent = "This page couldn't load your style: " + e.message; });
 })();
 </script></body></html>

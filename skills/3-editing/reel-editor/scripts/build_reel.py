@@ -76,6 +76,9 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
      drawn on over 0.4 s. Captions also take "font": "hand" (a font role), "stack": true (1 word a line) and "reveal": "write"
      (each word written on left to right). A word with a capital I is set in the body font when the caption font is "hand".
      (0.19.0, Added by By Mel Ross, Style Menu H6-L23)
+     (after 0.61.4, Modified by By Mel Ross) title and note also take  color: "#FFFFFF" and shadow: "#000000" | "none" (a soft shadow in that color); a title takes
+     last_line: false to skip the look's last-line accent. brand.json / theme.json "look" settings: title_accent, caption_accent, gradient (references/look-settings.md);
+     brand.json "text_on_accent": "#FFFFFF" = the text color of caption words that sit on a box in the accent color, over every theme.
      title also takes  *word* = highlighted word, font: "serif" | "body" | "accent" | "hand", italic: true, sub: "small line under", labels: ["before", "after"]
      quote   {text: "line one / line two", y?, size?, marks?: false}   a sentence in a white rounded box above the head
      columns {cols: [{title: "keep", items: ["a", "b"]}, ...], y?}     2 or 3 hand-lettered columns on a paper card, written in one after another
@@ -243,6 +246,17 @@ CAP, CAP_ACC = C.get("caption", "#FFFFFF"), C.get("caption_accent", POP)
 _HL = brand.get("caption_highlight") or {}
 CAP_ACC = _HL.get("text", CAP_ACC)
 CAP_ACC_BG = _HL.get("bg") if _HL.get("bg") not in (None, "none") else None
+# Added by By Mel Ross (after 0.61.4): look settings in place of raw CSS (theme.py clean_look, references/look-settings.md). A box set
+# on the page for the highlighted word wins; else the look's own, "none" meaning no box at all.
+LOOK = brand.get("look") if isinstance(brand.get("look"), dict) else {}
+_LCA = LOOK.get("caption_accent") or {}
+_LTA = LOOK.get("title_accent") or {}
+_LT = LOOK.get("title") or {}
+_HEXOK = re.compile(r"#[0-9a-fA-F]{6}")
+if _HL.get("bg") is None and _HEXOK.fullmatch(str(_LCA.get("box") or "")):
+    CAP_ACC_BG = _LCA["box"]
+LOOK_NO_ACC_BOX = _LCA.get("box") == "none" and _HL.get("bg") is None
+_LOCKED = set(brand.get("_locked") or [])
 CAPS = brand.get("captions", {})
 # Added by By Mel Ross (0.46.1): the person's caption choices beat the look's. A look that puts captions on tiles (Bold,
 # "caption_tiles" in its theme) draws them in its own CSS, which used to stay on whatever was picked on the page: no box
@@ -314,10 +328,16 @@ _hexor = lambda *xs: next((x for x in xs if _HEX6.fullmatch(str(x or ""))), None
 # the box behind all the words: the person's pick, else the bar or tiles of the look ("none" = they turned it off)
 _CAP_BOX = None if _HL.get("box") == "none" else _hexor(_HL.get("box"), CAPS.get("bg"), _tiles.get("box"))
 # the box behind the highlighted word: its own, else the look's tile, else the box all the words sit on
-_ACC_BOX = _hexor(CAP_ACC_BG, None if _HL.get("bg") == "none" else _tiles.get("bg"), _CAP_BOX)
+_ACC_BOX = None if LOOK_NO_ACC_BOX else _hexor(CAP_ACC_BG, None if _HL.get("bg") == "none" else _tiles.get("bg"), _CAP_BOX)
 for _name, _was, _box in (("Caption words", CAP, _CAP_BOX), ("Highlighted caption words", CAP_ACC, _ACC_BOX)):
     _now = _readable(_was, _box)
-    if _now != _was:
+    # Added by By Mel Ross (after 0.61.4): text_on_accent in brand.json is a choice, not a default: it is kept, with a warning
+    if _now != _was and ("caption" if _name == "Caption words" else "caption_accent") in _LOCKED:
+        print(
+            f"NOTE (tell them): {_name.lower()} are {_was} on a {_box} box, as text_on_accent in brand.json says. "
+            f"They are hard to read there ({_contrast(_was, _box):.1f} to 1); a darker or lighter text_on_accent reads better."
+        )
+    elif _now != _was:
         print(
             f"NOTE (tell them): {_name.lower()} were set to {_was} on a {_box} box, which can't be read. "
             f"Built with {_now}. Change the caption colors on the Edit page to pick your own."
@@ -812,8 +832,31 @@ for i, c in enumerate(edit.get("cards", [])):
             + (90 if c.get("overline") else 0)
             + (90 if c.get("sub") or c.get("labels") else 0),
         )
+        # Added by By Mel Ross (after 0.61.4): look.title_accent styles the last line of a title of 2 or more lines (color, font, weight,
+        # italic, shadow); "last_line": false on a card leaves that one alone. look.title.shadow / the card's "shadow" is the title's.
+        _tla = lambda j: bool(_LTA) and len(lines) > 1 and j == len(lines) - 1 and c.get("last_line") is not False
+
+        def _tla_style(j, px):
+            o = ""
+            if _LTA.get("font") in FAM:
+                o += f";font-family:{FAM[_LTA['font']][0]}"
+            if _LTA.get("weight"):
+                o += f";font-weight:{_LTA['weight']}"
+            if isinstance(_LTA.get("italic"), bool):
+                o += ";font-style:italic" if _LTA["italic"] else ";font-style:normal"
+            if _LTA.get("color"):
+                o += f";color:{_LTA['color']}"
+            # a light accent over a video needs a shadow to read: dark by default, or the one the settings name
+            sh = _theme.shadow_css(_LTA.get("shadow")) or (
+                _theme.shadow_css("#000000")
+                if _LTA.get("color") and _theme.luminance(_LTA["color"]) > 0.3
+                else None
+            )
+            return o + (f";text-shadow:{sh}" if sh else "")
+
+        _tsh = _theme.shadow_css(c.get("shadow") or _LT.get("shadow"))
         back.append(
-            f'<div id="{cid}" class="title" style="{font(tfont, sizes[0])}{ital};top:{c.get("y", brand.get("title_y", 360))}px;color:{c.get("color", MAIN)};letter-spacing:{brand.get("title_tracking", -0.045) if tfont == "head" else -0.01}em;line-height:{.88 if tfont == "head" else 1.04}">'
+            f'<div id="{cid}" class="title" style="{font(tfont, sizes[0])}{ital}{f";text-shadow:{_tsh}" if _tsh else ""};top:{c.get("y", brand.get("title_y", 360))}px;color:{c.get("color", MAIN)};letter-spacing:{brand.get("title_tracking", -0.045) if tfont == "head" else -0.01}em;line-height:{.88 if tfont == "head" else 1.04}">'
             # Style Menu H3/L7: a small handwritten (or italic serif) line above the headline
             + (
                 f'<div class="tl ol" style="{font(c.get("overline_font", "hand"), c.get("overline_size", 78))};color:{c.get("overline_color", LIGHT)};letter-spacing:0;text-align:{c.get("align", "left")};padding-bottom:6px">{esc(c["overline"])}</div>'
@@ -821,7 +864,7 @@ for i, c in enumerate(edit.get("cards", [])):
                 else ""
             )
             + "".join(
-                f'<div class="tl" style="font-size:{px}px;text-align:{c.get("align") or (("left", "right")[j % 2] if len(lines) > 1 else "center")}{st(px)}">{mark(x)}</div>'
+                f'<div class="tl{" tla" if _tla(j) else ""}" style="font-size:{px}px;text-align:{c.get("align") or (("left", "right")[j % 2] if len(lines) > 1 else "center")}{st(px)}{_tla_style(j, px) if _tla(j) else ""}">{mark(x)}</div>'
                 for j, (x, px) in enumerate(zip(lines, sizes))
             )
             + extra
@@ -1148,12 +1191,15 @@ for i, c in enumerate(edit.get("cards", [])):
         px = min(max(int(numf(c.get("size"), 96)), 30), fit(max(lines, key=len), 96, 70))
         rot = numf(c.get("rotate"), -3)
         paper = mat("paper") if c.get("kit", True) else ""
+        # Added by By Mel Ross (after 0.61.4): "color" and "shadow" on a note, set on the Edit page or by `set` (editor-core.mjs)
+        _nsh = _theme.shadow_css(c.get("shadow"))
+        _note_sh = f";text-shadow:{_nsh}" if _nsh else ""
         tape_src = mat("tape") if c.get("kit", True) else ""
         tw = (((KIT or {}).get("materials") or {}).get("tape") or {}).get("width") or 260
         # 0.26.0: captions under it move to the other zone
         cover(a, b, int(numf(c.get("y"), 210)), int(numf(c.get("y"), 210)) + 300)
         front.append(
-            f'<div id="{cid}" class="notew" style="top:{int(numf(c.get("y"), 210))}px"><div class="note{" knote" if paper else ""}" style="{f"background-image:url({paper});" if paper else f"background:{LIGHT};"}color:{(INK if paper else None) or MAIN};{font("hand", px)}">'
+            f'<div id="{cid}" class="notew" style="top:{int(numf(c.get("y"), 210))}px"><div class="note{" knote" if paper else ""}" style="{f"background-image:url({paper});" if paper else f"background:{LIGHT};"}color:{(c.get("color") if _HEXOK.fullmatch(str(c.get("color") or "")) else None) or (INK if paper else None) or MAIN};{font("hand", px)}{_note_sh}">'
             + (
                 f'<img class="ktape" src="{tape_src}" style="width:{tw}px;margin-left:{-tw // 2}px" />'
                 if tape_src
@@ -2417,6 +2463,13 @@ for i, c in enumerate(_caps_all):
     # 0.19.0 (Style Menu C9): captions "accent_font": "head", "accent_italic": true
     acc_role = CAPS.get("accent_font", "accent") if CAPS.get("accent_font") in FAM else "accent"
     acc_it = ";font-style:italic" if CAPS.get("accent_italic") else ""
+    # Added by By Mel Ross (after 0.61.4): look.caption_accent {font, italic, weight} lays over the caption look's accent font
+    if _LCA.get("font") in FAM:
+        acc_role = _LCA["font"]
+    if isinstance(_LCA.get("italic"), bool):
+        acc_it = ";font-style:italic" if _LCA["italic"] else ";font-style:normal"
+    if _LCA.get("weight"):
+        acc_it += f";font-weight:{_LCA['weight']}"
     acc_box = (
         (
             f";background:{CAP_ACC_BG};padding:.02em .2em .08em;border-radius:.16em;text-shadow:none;-webkit-box-decoration-break:clone;box-decoration-break:clone"
@@ -2553,6 +2606,19 @@ if HT and not CAPCUT:
             sfx("sparkle", t0, float(h["sound"]), "subtle", manual=True)
         print(f"hand trail {t0:.2f}-{t1:.2f}: {k_} stars")
 
+# ---- look settings as CSS (Added by By Mel Ross, after 0.61.4) -----------------------------------------------------------------
+# The theme.py "look" block (title accent, highlighted caption word, gradients) in place of hand-written rules. These come after
+# the theme's own CSS, so a look setting wins over the same thing said in raw CSS; a theme with no "look" block builds as before.
+_ACC_SHADOW = _theme.shadow_css(_LCA.get("shadow")) or brand.get(
+    "caption_accent_shadow", "0 0 2px rgba(0,0,0,.25), 0 3px 22px rgba(0,0,0,.5)"
+)
+LOOK_CSS = _theme.gradient_css(LOOK.get("gradient"))
+if LOOK_NO_ACC_BOX:
+    LOOK_CSS += "\n.cap .acc { background: transparent !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }"
+if _LTA.get("color") or _LTA.get("font") or _LTA.get("weight"):
+    # a *highlighted* word inside the last line keeps the line's color, as the settings say (it used to take its own)
+    LOOK_CSS += "\n.title .tla * { color: inherit !important; }"
+
 # ---- assemble -----------------------------------------------------------------------------------------------------
 doc = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8" />
@@ -2663,10 +2729,11 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 .glass {{ background: rgba(28,22,34,.34) !important; backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); border: 1.5px solid rgba(255,255,255,.55); box-shadow: 0 20px 60px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.6); }}
 .card.glass .cr {{ color: #fff !important; border-bottom-color: rgba(255,255,255,.25); }}
 .cap {{ position: absolute; left: 60px; right: 60px; text-align: center; line-height: 1.02; letter-spacing: -.02em; text-shadow: 0 2px 14px rgba(0,0,0,.3); }}
-.cap .acc {{ text-shadow: {brand.get("caption_accent_shadow", "0 0 2px rgba(0,0,0,.25), 0 3px 22px rgba(0,0,0,.5)")}; }}   /* accent color stays readable over white screens, no outline; brand.json "caption_accent_shadow" overrides (Modified by By Mel Ross) */
+.cap .acc {{ text-shadow: {_ACC_SHADOW}; }}   /* accent color stays readable over white screens, no outline; brand.json "caption_accent_shadow" overrides (Modified by By Mel Ross) */
 {_roundup.CSS}
 {_theme.css_for(brand, {r: FAM[r][0] for r in FAM})}
 {CAP_CHOICE_CSS}
+{LOOK_CSS}
 {_split.CSS if SPLIT else ""}
 </style></head>
 <body>

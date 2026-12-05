@@ -768,6 +768,13 @@
         if (sc !== 1 && !SIZABLE.has(g.type)) card.append(el("p", { className: "hint", textContent: "Claude resizes this kind at your next build from your chat. The dashed outline shows the new size." }));
       }
       if (g.type === "title") card.append(pickSel("align", "Line up", [["", "As planned"], ["left", "Left"], ["center", "Centred"], ["right", "Right"]]));
+      if (g.type === "title" || g.type === "note" || g.type === "arctitle") {   // Modified by By Mel Ross (after 0.61.4): text color and a shadow for the words
+        const inp = el("input", { type: "color", value: /^#[0-9a-f]{6}$/i.test(boardOf(g.id).color || "") ? boardOf(g.id).color : "#ffffff" }); inp.dataset.place = "color"; inp.setAttribute("aria-label", "Text color");
+        inp.addEventListener("change", () => mutate(() => { S.board[g.id] = { ...boardOf(g.id), color: inp.value.toUpperCase() }; }));
+        const rs = el("button", { type: "button", className: "b sm", textContent: "As planned" }); rs.dataset.place = "color-reset";
+        rs.addEventListener("click", () => mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.color; S.board[g.id] = cur; }));
+        card.append(el("div", { className: "two" }, el("label", { textContent: "Text color" }, inp, rs), pickSel("shadow", "Shadow behind the words", [["", "As planned"], ["#000000", "Dark shadow"], ["#FFFFFF", "Light glow"], ["none", "No shadow"]])));
+      }
       if (g.dragged || g.placed || g.spotted || g.sized) { const back = el("button", { type: "button", className: "b sm", textContent: "Back to its planned time, place and size" }); back.dataset.back = "1";
         back.addEventListener("click", () => mutate(() => { const cur = { ...boardOf(g.id) }; delete cur.shift; delete cur.len; delete cur.xy; delete cur.where; delete cur.scale; S.board[g.id] = cur; })); card.append(el("p", { className: "hint" }, back)); }
             const bx = boardOf(g.id), sideways = bx.xy && typeof bx.xy.x === "number" && Math.abs(bx.xy.x - 540) > 24 && UPDOWN.has(g.type) && !picked;

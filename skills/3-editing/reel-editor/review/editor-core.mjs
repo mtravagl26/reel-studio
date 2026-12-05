@@ -197,13 +197,13 @@ const POS = new Set(["top-left", "top-center", "top-right", "middle-left", "midd
 const COMMON = ["start", "end", "off"];
 const FIELDS = {
   tag: [...COMMON, "text", "y", "layer", "glass", "color"],
-  title: [...COMMON, "text", "y", "size", "layer", "align"],   // 0.34.9: "align" lines the hook up left, centred or right
-  arctitle: [...COMMON, "text", "sub"],   // 0.23.0: a headline arched over the head; "sub" is the heavy line under it
+  title: [...COMMON, "text", "y", "size", "layer", "align", "color", "shadow"],   // 0.34.9: "align" lines the hook up left, centred or right
+  arctitle: [...COMMON, "text", "sub", "color", "shadow"],   // 0.23.0: a headline arched over the head; "sub" is the heavy line under it
   cta: [...COMMON, "text", "y", "layer"],
-  quote: [...COMMON, "text", "y", "size", "layer"],   // 0.19.0: a sentence in a white box
+  quote: [...COMMON, "text", "y", "size", "layer", "color"],   // 0.19.0: a sentence in a white box
   chips: [...COMMON, "title", "y", "layer"],
   columns: [...COMMON, "y", "layer"],
-  note: [...COMMON, "text", "y", "rotate", "size", "layer"],   // Added by By Mel Ross (0.11.0): taped paper note
+  note: [...COMMON, "text", "y", "rotate", "size", "layer", "color", "shadow"],   // Modified by By Mel Ross: "color" and "shadow" (a hex color or "none") on a title, note and arched title   // Added by By Mel Ross (0.11.0): taped paper note
   card: [...COMMON, "title", "rows", "layer", "glass"],
   popup: [...COMMON, "pos", "x", "y", "size", "rotate", "frame", "layer", "from", "loop", "caption"],   // 0.13.0: "from" and "loop" are for video clips
   orbit: [...COMMON, "level", "size", "period", "frame"],   // Added by By Mel Ross (0.9.0): pictures that circle the head
@@ -226,6 +226,38 @@ function cleanText(v, name, max = 60) {
   if (!s) throw new Error(`${name} can't be empty`);
   if (s.length > max) throw new Error(`${name} is too long (max ${max} characters)`);
   return s;
+}
+
+// Modified by By Mel Ross (after 0.61.4): the "look" settings of brand.json (title accent, highlighted caption word, gradients) and
+// text_on_accent, checked the same way scripts/theme.py clean_look does. A key that is not valid is dropped; nothing is guessed.
+const HEX6 = /^#[0-9a-fA-F]{6}$/, FONT_ROLES = ["head", "body", "accent", "hand", "serif"];
+export function cleanLook(look) {
+  const out = {};
+  if (!look || typeof look !== "object") return out;
+  const group = (name, keys) => {
+    const g = look[name]; if (!g || typeof g !== "object") return;
+    const o = {};
+    for (const k of keys) {
+      const v = g[k];
+      if (k === "color" && typeof v === "string" && HEX6.test(v)) o[k] = v.toUpperCase();
+      else if (k === "font" && FONT_ROLES.includes(v)) o[k] = v;
+      else if (k === "weight" && typeof v === "number" && v >= 100 && v <= 900) o[k] = Math.round(v / 100) * 100;
+      else if (k === "italic" && typeof v === "boolean") o[k] = v;
+      else if ((k === "shadow" || k === "box") && (v === "none" || (typeof v === "string" && HEX6.test(v)))) o[k] = v === "none" ? v : v.toUpperCase();
+    }
+    if (Object.keys(o).length) out[name] = o;
+  };
+  group("title_accent", ["color", "font", "weight", "italic", "shadow"]);
+  group("title", ["shadow"]);
+  group("caption_accent", ["color", "font", "weight", "italic", "box", "shadow"]);
+  const g = look.gradient;
+  if (g && typeof g === "object") {
+    const o = {};
+    for (const [k, lo, hi] of [["top", 0, 1], ["bottom", 0, 1], ["top_height", 10, 80], ["bottom_height", 10, 80]]) if (typeof g[k] === "number" && g[k] >= lo && g[k] <= hi) o[k] = Math.round(g[k] * 1000) / 1000;
+    if (typeof g.color === "string" && HEX6.test(g.color)) o.color = g.color.toUpperCase();
+    if (Object.keys(o).length) out.gradient = o;
+  }
+  return out;
 }
 
 /** Validate and normalise changes to one card. `dur` = reel length in seconds. */
@@ -253,7 +285,9 @@ export function cleanCardFields(type, set, dur) {
     else if (k === "size") out[k] = Math.round(num(v, k, type === "popup" ? 80 : 40, type === "popup" ? 1000 : 900));
     else if (k === "rotate") out[k] = num(v, k, -45, 45);
     else if (k === "rows") { out[k] = (Array.isArray(v) ? v : []).map((x) => String(x ?? "").trim()).filter(Boolean).map((x) => cleanText(x, "row", 40)).slice(0, 6); if (!out[k].length) throw new Error("a list needs at least 1 row"); }
+    else if ((k === "color" || k === "shadow") && v === "") out[k] = "";   // empty = back to the look's own (applyOp takes the key off)
     else if (k === "color") { if (!/^#[0-9a-fA-F]{6}$/.test(v)) throw new Error("color must look like #B9C8A5"); out[k] = v; }
+    else if (k === "shadow") { if (v !== "none" && !/^#[0-9a-fA-F]{6}$/.test(v)) throw new Error("shadow must be a color like #000000, or none"); out[k] = v; }   // after 0.61.4: a soft shadow in that color
   }
   if (out.start != null && out.end != null && out.end < out.start + 0.3) throw new Error("a card must stay on screen for at least 0.3 s");
   return out;
@@ -285,6 +319,7 @@ export function applyOp(edit0, op, { dur }) {
       if (end != null && end < start + 0.3 && ("start" in fields || "end" in fields)) throw new Error("a card must stay on screen for at least 0.3 s");
       Object.assign(c, fields);
       if (c.caption === "") delete c.caption;
+      for (const k of ["color", "shadow"]) if (c[k] === "") delete c[k];
       if ("layer" in fields && fields.layer === "front" && !isTextType(c.type)) delete c.layer;
       break;
     }
