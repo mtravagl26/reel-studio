@@ -495,7 +495,8 @@
     const main = () => ((S.colors || {}).main || (R.colors || {}).main || "#141414").toUpperCase();
     const pick = (name, key, val, off) => { const inp = el("input", { type: "color", value: HEX.test(val || "") ? val : "#FFFFFF", disabled: !!off }); inp.setAttribute("aria-label", name); inp.dataset.hl = key;
       inp.addEventListener("change", () => set({ [key]: inp.value.toUpperCase() })); row.append(el("label", {}, inp, el("b", { textContent: name }))); };
-    const size = el("input", { type: "range", min: 36, max: 160, step: 2, value: hl.size || 96, id: "csize" });   // 0.61.1: down to 36 (was 60) size.setAttribute("aria-label", "Caption size");
+    const size = el("input", { type: "range", min: 36, max: 160, step: 2, value: hl.size || 96, id: "csize" });   // 0.61.1: down to 36 (was 60)
+    size.setAttribute("aria-label", "Caption size");
     const sizeLab = el("b", { textContent: "Size " + size.value });
     size.addEventListener("input", () => { sizeLab.textContent = "Size " + size.value; }); size.addEventListener("change", () => set({ size: +size.value }));
     row.append(el("label", {}, sizeLab, size));
@@ -509,6 +510,11 @@
     row.append(el("label", {}, c2, el("b", { textContent: "Box behind all the words" })));
     if (allOn) pick("Its color", "box", hl.box);
     if (S.highlight || S.capmode || S.layout) { const r = el("button", { type: "button", className: "b sm", textContent: "Back to this look's captions" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; S.capmode = null; S.layout = null; })); row.append(r); }
+    // 0.61.4: say so when the words can't be read on their box, and what the build does about it (build_reel.py _readable)
+    { const lum = (h) => { const c = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, ok = (a, b) => !(HEX.test(a || "") && HEX.test(b || "")) || ratio(a, b) >= 2.5;
+      const bad = []; if (allOn && !ok(hl.words, hl.box)) bad.push("the words on their box"); if (!ok(hl.text, boxOn ? hl.bg : allOn ? hl.box : "")) bad.push("the highlighted word on its box");
+      if (bad.length) row.append(el("p", { className: "hint warn", id: "capwarn", textContent: `These colors are too close to read: ${bad.join(" and ")}. Pick a darker or lighter color, or the build picks one that reads.` })); }
     $("#capnote").textContent = S.highlight || S.capmode || S.layout ? "These are your choices for this reel. They stay as you set them, whatever look or colors you pick above." : "These follow the look you pick above until you change one. After that they stay as you set them.";
   }
   // --- graphics on the line ---
@@ -683,7 +689,7 @@
   }
   function renderDetail() {
     const box = $("#gdetail"); box.textContent = "";
-    if (selYou != null && P) { const sc = scenesNow().find((x) => x.id === selYou); if (sc) return renderAdd(box, sc); }
+    if (selYou != null && P) { const sc = scenesNow().find((x) => x.id === selYou) || (plusSc && plusSc.id === selYou ? plusSc : null); if (sc) return renderAdd(box, sc); }
     const w = (S.wanted || []).find((x) => x.id === selG && !x.done && !x.self);
     if (w) {
       const rm = el("button", { type: "button", className: "b sm", textContent: "Take it back" }); rm.addEventListener("click", () => { selG = null; mutate(() => { S.wanted = S.wanted.filter((x) => x.id !== w.id); }); });
@@ -763,6 +769,9 @@
   // opens its card; tapping a "Just you" scene offers 3 ways to add something. The 61-look catalog is not here: looks are
   // picked once, on the My style page.
   let selYou = null, addMode = "", addFull = false, thumbQ = [], thumbBusy = false; const THUMBS = new Map();
+  // 0.61.4: plusSc is the spot a "+" between 2 scenes opened (there is no "Just you" tile there to tap); addWord is the word
+  // picked for the new scene to start on, in a "Just you" stretch or at a "+".
+  let plusSc = null, addWord = null;
   const thumbV = document.createElement("video"); thumbV.muted = true; thumbV.playsInline = true; thumbV.preload = "auto"; thumbV.crossOrigin = "anonymous";
   function thumbNext() {
     if (thumbBusy || !thumbQ.length || !R || !R.srcUrl) return; const job = thumbQ.shift();
@@ -800,7 +809,8 @@
   function renderScenes() {
     showPlayOn();
     const box = $("#scenes"); if (!box || !P) return; const keep = box.scrollLeft; box.textContent = ""; thumbQ = [];
-    const list = scenesNow(); if (selYou != null && !list.some((x) => x.id === selYou)) selYou = null;
+    const list = scenesNow(); if (selYou != null && !list.some((x) => x.id === selYou) && !(plusSc && plusSc.id === selYou)) selYou = null;
+    let prev = null;
     for (const sc of list) {
       const cv = el("canvas"); cv.width = 176; cv.height = 312; const fr = el("span", { className: "fr" }, cv), mid = Math.min(P.cutDur - 0.05, sc.start + Math.min(0.6, (sc.end - sc.start) / 2));
       { const key = P.toSrc(mid).toFixed(1); cv.dataset.key = key; if (THUMBS.has(key)) paint(cv, THUMBS.get(key)); else thumbQ.push({ src: +key, key }); }
@@ -808,13 +818,22 @@
       if (sc.g) { for (const g of sc.all) { const [x, y, w, h] = g.place, b = el("span", { className: "gbox", textContent: g.imgUrl ? "" : plainName(g) }); Object.assign(b.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" }); if (g.imgUrl) { b.style.backgroundImage = `url(${JSON.stringify(g.imgUrl)})`; b.classList.add("pic"); if (g.type === "cutaway") b.classList.add("full"); } if (g.group && g.rotate) b.style.transform = `rotate(${g.rotate}deg)`; fr.append(b); } name = sc.all.length > 1 ? sc.all.length + " pictures" : plainName(sc.g); }
       else if (sc.w) { fr.append(el("span", { className: "gbox", textContent: "Asked Claude", style: "left:8%;top:10%;width:84%;height:22%" })); name = "Asked Claude"; }
       else fr.append(el("span", { className: "plus", textContent: "+" }));
-      const b = el("button", { type: "button", className: "scn" + (sc.g && boardOf(sc.g.id).state === "d" ? " off" : "") }, fr, el("em", { textContent: sc.g && boardOf(sc.g.id).state === "d" ? "Removed" : name }), fmt(sc.start));
+      const b = el("button", { type: "button", className: "scn" + (sc.g && boardOf(sc.g.id).state === "d" ? " off" : "") }, fr, el("em", { textContent: sc.g && boardOf(sc.g.id).state === "d" ? "Removed" : sc.you ? "+ Add here" : name }), fmt(sc.start));
       b.dataset.scene = sc.id; b.setAttribute("role", "listitem"); b.setAttribute("aria-pressed", String(sc.you ? selYou === sc.id : selG === sc.id || (sc.all || []).some((x) => x.id === selG))); b.title = sc.you ? "Just you talking. Tap to add something here." : "Tap to change this scene";
       b.addEventListener("click", () => {
         const again = b.getAttribute("aria-pressed") === "true" && (mode === "rough" || mode === "final") && stopAt != null;   // a 2nd tap stops it
-        if (sc.you) { selYou = sc.id; selG = null; addMode = ""; } else { selG = sc.id; selYou = null; } seekCut(scnPose(sc)); renderScenes(); renderLine(); renderDetail(); drawSel();
+        if (sc.you) { if (selYou !== sc.id) addWord = null; selYou = sc.id; selG = null; addMode = ""; plusSc = null; } else { selG = sc.id; selYou = null; plusSc = null; } seekCut(scnPose(sc)); renderScenes(); renderLine(); renderDetail(); drawSel();
         if (!again) playScn(sc);
       });
+      // 0.61.4: a "+" between 2 scenes that sit back to back, where no "Just you" tile gives a place to add. It opens the
+      // same add card, aimed at the start of the scene after it.
+      if (prev && !prev.you && !sc.you) {
+        const id = "plus@" + sc.start.toFixed(2), p = el("button", { type: "button", className: "scnplus", textContent: "+" }); p.dataset.plus = id; p.title = "Add a scene here";
+        p.setAttribute("aria-label", `Add a scene at ${fmt(sc.start)}`); p.setAttribute("aria-pressed", String(selYou === id));
+        p.addEventListener("click", () => { plusSc = { id, you: true, plus: true, start: sc.start, end: sc.end }; selYou = id; selG = null; addMode = ""; addWord = null; if (mode !== "paused") { stopAt = stopBack = null; stop(); } seekCut(scnPose(sc)); renderScenes(); renderLine(); renderDetail(); drawSel(); });
+        box.append(p);
+      }
+      prev = sc;
       box.append(b);
     }
     box.scrollLeft = keep; thumbNext();
@@ -928,10 +947,22 @@
   }
   // A "Just you" scene: 3 ways to add something at its first line
   function renderAdd(box, sc) {
-    const c = capAt(sc.start + 0.05), srcCap = c ? (S.captions || R.captions)[c.ci] : null, w0 = c ? c.words[0].i ?? ((srcCap && srcCap.w) || []).find((i) => !P.removed(i)) ?? null : null,   // a reworded caption carries no word numbers: take its first kept word
+    // 0.61.4: the new scene starts on a word the person picks from this stretch (the first word unless they tap another),
+    // where it used to land on the first line and wait to be dragged.
+    const liveC = CAPS.filter((x) => !x.gone), mine = liveC.filter((x) => x.end > sc.start + 0.05 && x.start < sc.end - 0.05).slice(0, 6);
+    const c0 = capAt(sc.start + 0.05), words = (mine.length ? mine : c0 ? [c0] : []).flatMap((x) => x.words.filter((w) => Number.isInteger(w.i)).map((w) => ({ w, c: x })));
+    if (addWord != null && !words.some((x) => x.w.i === addWord)) addWord = null;
+    const hit = words.find((x) => x.w.i === addWord) || null, c = hit ? hit.c : c0, srcCap = c ? (S.captions || R.captions)[c.ci] : null,
+      w0 = hit ? hit.w.i : c ? c.words[0].i ?? ((srcCap && srcCap.w) || []).find((i) => !P.removed(i)) ?? null : null,   // a reworded caption carries no word numbers: take its first kept word
       at = c ? { ci: c.ci, word: w0, line: capText(c).slice(0, 80) } : { ci: null, word: null, line: "the start of the reel" };
-    const add = (w) => { const id = "w" + Date.now().toString(36); selG = w.self ? id : id; selYou = null; mutate(() => { S.wanted = [...(S.wanted || []), { id, ...at, ...w }]; }); };
-    const card = el("div", { className: "gd" }, el("h3", { textContent: `Just you at ${fmt(sc.start)}` }), el("p", { className: "what", textContent: c ? `"${capText(c)}"` : "" }), el("p", { className: "hint", textContent: "Nothing is on screen here but you and your captions. Add something:" }));
+    const add = (w) => { const id = "w" + Date.now().toString(36); selG = w.self ? id : id; selYou = null; plusSc = null; addWord = null; mutate(() => { S.wanted = [...(S.wanted || []), { id, ...at, ...w }]; }); };
+    const card = el("div", { className: "gd" }, el("h3", { textContent: sc.plus ? `Add a scene at ${fmt(sc.start)}` : `Just you at ${fmt(sc.start)}` }), el("p", { className: "what", textContent: c ? `"${capText(c)}"` : "" }),
+      el("p", { className: "hint", textContent: sc.plus ? "This goes on screen along with the scene after it. Add something, then move either one on the timeline:" : "Nothing is on screen here but you and your captions. Add something:" }));
+    if (words.length > 1) {
+      const row = el("div", { className: "words", id: "addwords" });
+      for (const x of words) { const b = el("button", { type: "button", className: "wd", textContent: x.w.text }); b.dataset.aw = x.w.i; b.setAttribute("aria-pressed", String(x.w.i === w0)); b.addEventListener("click", () => { addWord = x.w.i; seekCut(Math.min(P.cutDur - 0.1, (x.w.t ?? x.c.start) + 0.05)); renderDetail(); }); row.append(b); }
+      card.append(el("h3", { className: "stp", textContent: "Where it starts" }), el("p", { className: "hint", textContent: "It starts on the 1st word. Tap another word to start it there." }), row);
+    }
     const three = el("div", { className: "three" });
     for (const [id, name, what, who] of [["picture", "A picture, GIF or clip", "Upload yours or search online.", ""], ["words", "Words on screen", "Type them and pick a shape.", ""], ["claude", "Describe it to Claude", "For anything else.", "c"]]) {
       const b = el("button", { type: "button" }, el("b", { textContent: name }), what, el("br"), el("span", { className: "who " + who, textContent: who ? "Needs Claude" : "Builds from the button" })); b.dataset.add = id; b.setAttribute("aria-pressed", String(addMode === id));

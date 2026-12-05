@@ -36,6 +36,8 @@
 .scn .fr canvas { width: 100%; height: 100%; display: block; } .scn[aria-pressed="true"] .fr { outline: 3px solid var(--orange); outline-offset: 1px; }
 .scn .fr .gbox { font-size: 8px; padding: 1px; border-width: 1px; } .scn.off .fr { opacity: .45; }
 .scn em { display: block; font: 600 12px "Libre Franklin", system-ui, sans-serif; font-style: normal; color: var(--ink); }
+.scnplus { flex: 0 0 26px; align-self: flex-start; margin-top: 62px; width: 26px; height: 26px; border-radius: 50%; background: var(--card); border: 1.5px dashed var(--ink); color: var(--ink); font: 700 16px/1 "Libre Franklin", sans-serif; cursor: pointer; padding: 0; }
+.scnplus[aria-pressed="true"] { background: var(--ink); color: var(--card); border-style: solid; }
 .scn .plus { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: rgba(255,254,250,.9); border: 1.5px dashed var(--ink); color: var(--ink); font: 700 18px/24px "Libre Franklin", sans-serif; }
 .who { display: inline-block; font: 600 12px "Libre Franklin", system-ui, sans-serif; padding: 2px 8px; border-radius: var(--r); background: #dfe9cf; border: 1px solid #6E8B3D; color: #3d5220; vertical-align: middle; }
 .who.c { background: #f6e3d6; border-color: #b8582f; color: #7d3413; }
@@ -67,6 +69,9 @@
 #finetime { margin-top: 16px; border-top: 1.5px solid var(--line); padding-top: 10px; } #finetime summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 #addtext { display: block; width: 100%; min-height: 76px; margin: 6px 0; padding: 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 0.61.4: hidden means hidden. A rule that sets display (a flex row, say) used to win over the hidden attribute, so "Send my
+   notes to Claude" showed on the Finish tab before any build, where it has nothing to send and did nothing. */
+[hidden] { display: none !important; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); font: 16px/1.45 "Libre Franklin", -apple-system, "Helvetica Neue", Arial, sans-serif;
   background-image: linear-gradient(rgba(44,51,37,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(44,51,37,.07) 1px, transparent 1px); background-size: 24px 24px; }
@@ -167,7 +172,7 @@ h3 { font-size: 15px; margin: 18px 0 8px; font-weight: 700; } .hint { font-size:
 .tlrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; } .amt { display: flex; gap: 6px; align-items: center; font-size: 14px; }
 .gd { border: 1.5px solid var(--ink); border-radius: var(--r); padding: 14px; margin: 12px 0; background: var(--bg); } .gd h3 { margin-top: 0; }
 .gd label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 0; } .gd input[type=text], .gd textarea, .gd select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; font-weight: 400; }
-.gd .what { font-size: 15px; margin: 2px 0 10px; } .gd .warn { color: #a33a22; font-size: 14px; } .gd .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 560px) { .gd .two { grid-template-columns: 1fr; } }
+.gd .what { font-size: 15px; margin: 2px 0 10px; } .gd .warn { color: #a33a22; font-size: 14px; } .hint.warn { color: #a33a22; } .gd .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 560px) { .gd .two { grid-template-columns: 1fr; } }
 main > section[data-p] + section[data-p] { margin-top: 16px; }
 /* ---- Audio tab ---- */
 .cue { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .cue.off .cname { text-decoration: line-through; opacity: .55; }
@@ -245,7 +250,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <h2>Your scenes</h2>
       <p class="hint" id="styleline">Your look, colors and captions come from My style. You set them once, for every reel.</p>
       <p><a class="b sm" id="mystylelink" href="/my-style" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Change my style</a> <button class="b sm" id="styleback" type="button" hidden>Use my style on this reel</button></p>
-      <p class="lede">Your reel from start to end. Each picture is 1 stretch of it, and shows what's on screen there. Tap one to change it.</p>
+      <p class="lede">Your reel from start to end. Each picture is 1 stretch of it, and shows what's on screen there. Tap one to change it. Tap a <b>+</b> to add a scene there.</p>
       <div id="scenes" role="list" aria-label="Your reel, scene by scene"></div>
       <div id="gdetail"></div>
       <details id="finetime">

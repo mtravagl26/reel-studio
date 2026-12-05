@@ -120,3 +120,18 @@ test("a title hook lines up left, centred or right from the Touch-ups page; the 
   const js = fs.readFileSync(path.join(review, "editor.js"), "utf8"), srv = fs.readFileSync(path.join(review, "editor-server.mjs"), "utf8");
   assert.match(js, /Line up/); assert.match(js, /\["center", "Centred"\]/); assert.match(srv, /titleAlign: titleAlign\(edit, brand\)/);
 });
+
+// Added by By Mel Ross (0.61.4). Found on a real reel: white words on a yellow box, built as picked.
+test("caption colors: words that can't be read on their box are swapped for a color that can, and the build says so", { skip: skipReason }, () => {
+  const bad = makeReel({ edit: { captions: caps, caption_highlight: { words: "#FFFFFF", text: "#FFFFFF", bg: "#E0D54F", box: "#E0D54F" } } });
+  assert.doesNotMatch(capStyle(bad.html), /color:#FFFFFF/i, "the words are no longer white on yellow"); assert.doesNotMatch(accent(bad.html), /color:#FFFFFF/i, "nor is the highlighted word");
+  assert.match(bad.out, /NOTE \(tell them\): caption words were set to #FFFFFF on a #E0D54F box, which can't be read\. Built with #[0-9a-fA-F]{6}\./); assert.match(bad.out, /NOTE \(tell them\): highlighted caption words were set to #FFFFFF on a #E0D54F box/);
+  // the highlighted word in the same color as its own box
+  const same = makeReel({ edit: { captions: caps, caption_highlight: { text: "#D58C6D", bg: "#D58C6D" } } });
+  assert.doesNotMatch(accent(same.html), /color:#D58C6D;/i); assert.match(accent(same.html), /background:#D58C6D/i, "the box keeps its color; only the word changes");
+  // pairs that read are left alone, and so are words with no box behind them
+  const fine = makeReel({ edit: { captions: caps, caption_highlight: { words: "#FFF6CF", text: "#0D2B2D", bg: "#F2C14E" } } });
+  assert.match(accent(fine.html), /color:#0D2B2D;background:#F2C14E/); assert.match(capStyle(fine.html), /color:#FFF6CF/); assert.doesNotMatch(fine.out, /can't be read/);
+  const nobox = makeReel({ edit: { captions: caps, caption_highlight: { words: "#FFFFFF", text: "#FFFFFF" } } });
+  assert.match(capStyle(nobox.html), /color:#FFFFFF/); assert.doesNotMatch(nobox.out, /can't be read/);
+});
