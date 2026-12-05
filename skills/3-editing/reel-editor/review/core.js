@@ -178,7 +178,7 @@
       // Added by By Mel Ross (0.44.0): a graphic dragged on the new Edit page. "shift" moves it in time from where its word
       // puts it (so it still follows the word when cuts change), "len" sets how long it stays, and "xy" is where it sits
       // on the 1080x1920 frame: the centre for a popup or sticker, the top edge for the kinds that only move up and down.
-      const b = (d.board || {})[g.id] || {}, out = { ...g, state, moved: a !== g.w0 };
+      const b = (d.board || {})[g.id] || {}, out = { ...g, state, moved: a !== g.w0, wk: a };   // Modified by By Mel Ross: wk = the word it landed on (a differs from w0 when its own word was cut)
       const planned = { start, end };
       if (typeof b.shift === "number" && isFinite(b.shift)) start = Math.max(0, Math.min(start + b.shift, P.cutDur - 0.3));
       const len = typeof b.len === "number" && isFinite(b.len) ? Math.max(0.3, Math.min(b.len, 60)) : planned.end - planned.start;

@@ -532,3 +532,14 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   stopping, `--no-cover` does the same for one delivery, QA reports "skipped by their choice" and no longer lists the cover
   as unchecked, and a delivery with caption drafts but no chosen caption says so (scripts/cover.py, scripts/deliver.sh,
   scripts/qa.py, SKILL.md; tests/reel-cover-skip.test.mjs).
+- Graphics and captions that land on the word that is spoken, added by By Mel Ross. A proposal card's `after` is a hint:
+  the nearest start of its anchor word is taken, a near spelling is accepted, and a card whose word is not there (or whose
+  words are cut, or that moved to the next word) is named in the import/export output and repeated as `warning:` lines in
+  the next build, which the Edit page lists as build notes. A card can say `"on_word": "table"` (optional `occurrence`,
+  `lead`): it is resolved from the caption word times less `caption_lead`, and touch-ups carry it as the word, so it
+  survives a re-import and a different cut. `caption_lead` goes up to 0.8 s. `qa.py` measures captions with the lead applied
+  and gives the lead to set, in the same terms as `transcribe.py`'s tip, and a new sweep (`scripts/card_timing.py check
+  <reel> [--fix]`, also in the QA report) lists every caption word and graphic that is early or late with its fix
+  (scripts/card_timing.py (new), review_sync.py, build_reel.py, touchups.py, qa.py, word_timing.py, transcribe.py,
+  review/core.js, review/editor-server.mjs, SKILL.md, references/review.md, references/editor-page.md;
+  tests/reel-card-timing.test.mjs, tests/reel-editor-page.test.mjs, tests/reel-layout-looks-false-starts.test.mjs).

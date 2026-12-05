@@ -255,11 +255,26 @@ def export(reel, proposal, out):
         "split": ("swish", -14),
         "inset": ("swish", -14),
     }
+    # Modified by By Mel Ross: "after" is a hint, not a floor. The word's nearest start is taken (card_timing.find_anchor), a
+    # card is never dropped quietly, and the ones that cannot be placed are named here and in the next build's notes.
+    import card_timing as _ct
+
+    _anchor_notes, _unplaced = [], []
     for c in proposal["cards"]:
-        hits = [i for i, w in enumerate(words) if norm(w["text"]) == norm(c["anchor"]) and w["s"] >= c.get("after", 0)]
-        if not hits:
-            print("warning: anchor not found:", c["id"], c["anchor"])
+        _what = f'{c.get("type", "graphic")} "{c["id"]}"'
+        hit = _ct.find_anchor(words, c.get("anchor", ""), c.get("after"))
+        if hit is None:
+            _unplaced.append(
+                f'{_what} was NOT placed: the word "{c.get("anchor", "")}" is not in the transcript'
+                + (f' (looked near {float(c["after"]):.1f} s)' if c.get("after") is not None else "")
+                + ". Fix its anchor in proposal.json and export again"
+            )
             continue
+        if hit["note"]:
+            _anchor_notes.append(
+                f'{_what} was placed on {hit["how"]} word "{words[hit["i"]]["text"]}" at {words[hit["i"]]["s"]:.2f} s: {hit["note"]}'
+            )
+        hits = [hit["i"]]
         g = {k: v for k, v in c.items() if k not in ("anchor", "after", "end_anchor")}
         # Added by By Mel Ross (0.16.0): the build gives each graphic an entrance sound by its type even when the plan names none,
         # but the review page only listed sounds the plan named, so its Sound effects list could be empty for a reel that has
@@ -285,7 +300,14 @@ def export(reel, proposal, out):
             e = [i for i, w in enumerate(words) if norm(w["text"]) == norm(c["end_anchor"]) and i >= hits[0]]
             if e:
                 g["w1"] = e[0]
+            else:
+                _anchor_notes.append(
+                    f'{_what} has end_anchor "{c["end_anchor"]}", which is not said after its start word, so it ends with its phrase'
+                )
         board.append(g)
+    for _n in _unplaced + _anchor_notes:
+        print("NOTE (tell them):", _n)
+    _ct.save_notes(reel, "export", _unplaced)  # the build repeats these as notes on the page until the next export fixes them
     reel_json = {
         "title": proposal["title"],
         "srcDur": float(
@@ -553,9 +575,17 @@ def do_import(reel, review):
         "middle-right": "right of the face",
         "lower": "the bottom, in the lower third (move the captions to the top for that moment if they would overlap)",
     }
+    _gone, _moved = [], []  # Modified by By Mel Ross: cards whose words were cut are named, not dropped quietly
+    _nm = lambda g: f'{g.get("type", "graphic")} "{g["id"]}" ({g.get("what") or g.get("text") or g.get("title") or ""})'.replace(" ()", "")
     for g in P["graphics"]:
+        if g.get("gone") and g.get("state") != "d":
+            _gone.append(_nm(g))
         if g.get("gone") or g["state"] == "d":
             continue
+        if g.get("moved") and g.get("wk") is not None:
+            _moved.append(
+                f'{_nm(g)} sat on a word that is cut now, so it moved to "{reel_json["words"][g["wk"]]["text"]}" at cut {g["start"]:.1f}s'
+            )
         note = ((d.get("board") or {}).get(g["id"]) or {}).get("note")
         # 0.10.2: their own pictures
         mine = [
@@ -584,6 +614,7 @@ def do_import(reel, review):
                 "state",
                 "place",
                 "moved",
+                "wk",
                 "gone",
                 "dragged",
                 "placed",
@@ -599,6 +630,11 @@ def do_import(reel, review):
             )
         }
         spec.update(start=round(g["start"], 3), end=round(g["end"], 3), id=g["id"])
+        # Added by By Mel Ross: the word it landed on, so the timing sweep (card_timing.py) can check it against the voice
+        if g.get("wk") is not None and 0 <= g["wk"] < len(reel_json["words"]):
+            _aw = re.sub(r"[.,!?;:]+$", "", reel_json["words"][g["wk"]]["text"])
+            if norm(_aw):
+                spec["anchor_word"] = _aw
         gtype = g.get("type")
         if swap:
             _keep = {k: spec[k] for k in ("start", "end", "id", "sfx", "layer") if k in spec}
@@ -722,6 +758,14 @@ def do_import(reel, review):
         print(f"TOUCH-UP KEPT: the {picked} look picked on the Looks page")
     for k in look_lost + lost:
         print("TOUCH-UP NOT KEPT (tell them):", k)
+    # Added by By Mel Ross: cards that did not make it onto their word, said out loud and repeated in the next build's notes
+    if _gone:
+        print(f"NOTE (tell them): {len(_gone)} graphic(s) left out because every word they sit on is cut: " + "; ".join(_gone))
+    if _moved:
+        print("NOTE (tell them): " + "; ".join(_moved))
+    import card_timing as _ct
+
+    _ct.save_notes(reel, "import", [f"graphic left out, its words are cut: {x}" for x in _gone] + _moved)
     for c in changes:
         print("CHANGE REQUESTED:", c)
     for c in places:
