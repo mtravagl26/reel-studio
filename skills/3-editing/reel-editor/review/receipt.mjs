@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Added by By Mel Ross (0.14.0). Print what was done to a reel, in plain lines, counted from its own files.
+// Added by By Mel Ross (0.14.0); Modified by By Mel Ross: sound effects are read from the last mix, not from edit.json. Print what was done to a reel, in plain lines, counted from its own files.
 // Usage: node receipt.mjs <reel-folder>     Paste the lines to the person when you deliver.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import * as core from "./editor-core.mjs";
+import { readMixed } from "./mixed.mjs";   // Modified by By Mel Ross: the sounds line reads what the last mix used
 
 const reel = path.resolve(process.argv[2] || ".");
 const read = (f, dflt) => { try { return JSON.parse(fs.readFileSync(path.join(reel, f), "utf8")); } catch { return dflt; } };
@@ -16,4 +17,4 @@ try {
   const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.resolve(reel, edl.source || "raw.mp4")], { encoding: "utf8" });
   srcDur = Number(r.stdout.trim()) || null;
 } catch {}
-for (const l of core.receipt({ state, edit, srcDur, themeName: edit.theme || null, kitName: edit.kit && edit.kit !== "none" ? edit.kit : null })) console.log("- " + l.text);
+for (const l of core.receipt({ state, edit, srcDur, themeName: edit.theme || null, kitName: edit.kit && edit.kit !== "none" ? edit.kit : null, mixed: readMixed(reel) })) console.log("- " + l.text);

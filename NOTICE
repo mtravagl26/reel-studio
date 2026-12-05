@@ -573,3 +573,11 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   so the next export leaves it in the reel and the import does not cut it
   (scripts/false_starts.py, scripts/review_sync.py, review/core.js, review/review.js, review/studio.js,
   review/reel-review.html, review/studio.html, references/rough-cut.md; tests/reel-rough-edges-false-starts.test.mjs).
+- The receipt says what the mix used, and a render runs once, added by By Mel Ross. The receipt's sound effects line
+  reads mix_report.json (else sfx_events.json) instead of counting edit.json, so it no longer says "No sound effects"
+  when the build mixed 22 (automatic sounds and sounds swapped on a graphic were left out); before a mix it says the
+  reel has not been mixed. render.sh starts timings.log empty on each render (the old lines go to timings.history.log), so
+  timings.py stops listing earlier renders as this one, and `--final` does not render again when final.mp4 is already
+  this edit at the same quality (`--force` renders anyway); render-nonice.sh passes the option through
+  (review/mixed.mjs, review/editor-core.mjs, review/receipt.mjs, review/editor-server.mjs, scripts/render.sh,
+  scripts/render-nonice.sh, SKILL.md, references/editor-page.md; tests/reel-editor-page.test.mjs, tests/reel-render-once.test.mjs).
