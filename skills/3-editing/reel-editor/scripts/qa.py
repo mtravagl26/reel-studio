@@ -30,6 +30,10 @@ if "--looked" in sys.argv:
     del sys.argv[i : i + 2]
     if looked - set(LOOKS):
         sys.exit(f"--looked takes: {', '.join(LOOKS)}")
+# 0.62.0: no cover by their choice: there is nothing to look at, so it is not listed as unchecked
+if (Path(sys.argv[1]).expanduser() / "cover-skipped.txt").exists():
+    LOOKS.pop("cover", None)
+    looked.discard("cover")
 measured, unmeasured = ["size", "length", "loudness"], []
 reel = Path(sys.argv[1]).expanduser()
 video = reel / (sys.argv[2] if len(sys.argv) > 2 else "final.mp4")
@@ -115,8 +119,10 @@ if cov.exists():
     if cs != "1080,1920":
         fails.append("cover size")
     measured.append("cover size")
+elif (reel / "cover-skipped.txt").exists():
+    print("cover     skipped by their choice (cover-skipped.txt)")  # 0.62.0: not a reminder, not a gap
 else:
-    print("cover     not made yet (cover.py, step 7: every reel gets one)")
+    print("cover     not made yet (cover.py, step 7: every reel gets one, or `cover.py <reel> skip` if they want none)")
     unmeasured.append("cover size (no cover yet)")
 
 # Added by By Mel Ross (0.29.0): caption timing. Each highlighted word's time (minus "caption_lead") against the start of its

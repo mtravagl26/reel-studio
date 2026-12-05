@@ -11,6 +11,9 @@ Usage:
       Saves cover.jpg. "/" starts a new line; keep it to 2-3 lines of a few words. Title uses the brand's head font and
       main color with the hook-title outline, placed high in the 3:4 middle of the frame, which is what the profile grid
       shows, and clear of the caption and button areas.
+  python3 cover.py <reel-folder> skip        (unskip to undo)
+      0.62.0: the person chose no cover for this reel. Writes cover-skipped.txt; delivery then goes ahead without one, QA says
+      "skipped by choice", and nobody is asked again. Making a cover later clears it.
 
 The still comes from master.mp4 (the cut, before captions and graphics), so the cover is clean. Needs Chrome,
 Chromium or Edge (the same browser screenshot.sh uses) and ffmpeg.
@@ -22,6 +25,15 @@ from pathlib import Path
 W, H = 1080, 1920
 SAFE_TOP, SAFE_BOTTOM = 240, 1680  # the profile grid crops the cover to the middle 1080x1440
 reel = Path(sys.argv[1]).expanduser().resolve()
+SKIP = reel / "cover-skipped.txt"
+if sys.argv[2:3] == ["skip"]:
+    SKIP.write_text("The person chose no cover for this reel. Delete this file (or run cover.py <reel> unskip) to want one again.\n")
+    print("cover skipped for this reel: delivery will not ask for one")
+    sys.exit(0)
+if sys.argv[2:3] == ["unskip"]:
+    SKIP.unlink(missing_ok=True)
+    print("a cover is wanted again for this reel")
+    sys.exit(0)
 home = Path(os.environ.get("REELS_HOME", "~/reels")).expanduser()
 # Added by By Mel Ross (themes): the look is laid over brand.json
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -181,6 +193,7 @@ subprocess.run(
     check=True,
 )
 shutil.rmtree(tmp)
+SKIP.unlink(missing_ok=True)  # a cover now exists: the reel is no longer "skipped"
 if not face:
     print(f"note: head font file not found ({head.get('file')}), the title used a fallback font")
 print(reel / "cover.jpg")
