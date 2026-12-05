@@ -23,6 +23,7 @@ import * as MUSIC from "./music.mjs";
 import { fileURLToPath } from "node:url";
 import * as core from "./editor-core.mjs";
 import { postsWatcher } from "./companion.mjs";
+import { readMixed } from "./mixed.mjs";   // Modified by By Mel Ross: the receipt reads what the last mix used
 
 const args = process.argv.slice(2);
 const REEL = path.resolve(args.find((a, i) => !a.startsWith("--") && !(i > 0 && ["--port", "--review-url", "--cover-url"].includes(args[i - 1]))) || ".");
@@ -94,7 +95,7 @@ function sourceDuration() {
   } catch { srcDur = { key: "", dur: null }; }
   return srcDur.dur;
 }
-const receiptNow = (st, edit, brand) => core.receipt({ state: st, edit, srcDur: sourceDuration(),
+const receiptNow = (st, edit, brand) => core.receipt({ state: st, edit, srcDur: sourceDuration(), mixed: readMixed(REEL),   // Modified by By Mel Ross: sounds as the last mix used them
   themeName: (listThemes().find((t) => t.id === (edit.theme || brand.theme)) || {}).name || null });
 
 let notes = [];   // things the page should say once (state rebuilt, etc.)

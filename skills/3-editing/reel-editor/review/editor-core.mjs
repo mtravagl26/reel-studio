@@ -427,7 +427,7 @@ const KIND_NAME = { title: ["title", "titles"], card: ["list", "lists"], tag: ["
   polaroids: ["photo stack", "photo stacks"], tiles: ["tile row", "tile rows"], orbit: ["ring of pictures", "rings of pictures"], motion: ["animation", "animations"],
   follow: ["written-out line", "written-out lines"], split: ["split screen", "split screens"] };
 const secs = (n) => (Math.round(n * 10) / 10).toString();
-export function receipt({ state, edit, srcDur = null, themeName = null, kitName = null }) {
+export function receipt({ state, edit, srcDur = null, themeName = null, kitName = null, mixed = null }) {
   const lines = [], kept = state.pieces.filter((p) => p.kept), keptSrc = kept.reduce((n, p) => n + (p.b - p.a), 0);
   const final = reelLength(state), speed = Number(state.speed || 1);
   // cuts: every gap between kept stretches, plus a trimmed start or end when the clip's length is known
@@ -452,8 +452,14 @@ export function receipt({ state, edit, srcDur = null, themeName = null, kitName 
   }
   const name = (k, n) => k === "_clip" ? (n === 1 ? "video clip" : "video clips") : k === "_gif" ? (n === 1 ? "GIF" : "GIFs") : k === "_pic" ? (n === 1 ? "picture popup" : "picture popups") : (KIND_NAME[k] || [k, k + "s"])[n === 1 ? 0 : 1];
   lines.push({ id: "graphics", text: on.length ? `${on.length} ${on.length === 1 ? "graphic" : "graphics"}: ` + [...counts].map(([k, n]) => `${n} ${name(k, n)}`).join(", ") : "No graphics" });
-  const sfx = (edit.sfx_events || []).filter((e) => !e.off).length, zooms = (edit.punch || []).length;
-  lines.push({ id: "sounds", text: sfx ? `${sfx} sound ${sfx === 1 ? "effect" : "effects"}` : "No sound effects" });
+  // Modified by By Mel Ross: the sounds are what the last mix used (`mixed`, from mix_report.json / sfx_events.json, see mixed.mjs), not a count of
+  // edit.json, which leaves out the automatic sounds and a sound swapped on a graphic. Before any mix it says what it cannot know yet.
+  const sfx = (edit.sfx_events || []).filter((e) => !e.off).length, zooms = (edit.punch || []).length, eff = (n) => `${n} sound ${n === 1 ? "effect" : "effects"}`;
+  let sounds;
+  if (mixed) sounds = `${mixed.effects ? eff(mixed.effects) + " in the mix" : "No sound effects in the mix"}` + (mixed.stale ? " (as of the last build; edits since then are not counted until the next one)" : "");
+  else if (edit.sfx === "none") sounds = "Sound effects are off for this reel";
+  else sounds = sfx ? `${eff(sfx)} placed; the mix has not been made yet, so the automatic ones are not counted` : "No sound effects counted yet: the reel has not been mixed";
+  lines.push({ id: "sounds", text: sounds });
   if (zooms) lines.push({ id: "zooms", text: `${zooms} slow ${zooms === 1 ? "zoom" : "zooms"}` });
   if (themeName || kitName) lines.push({ id: "look", text: [themeName ? `${themeName} theme` : "", kitName ? `${kitName} materials` : ""].filter(Boolean).join(", ") });
   return lines;

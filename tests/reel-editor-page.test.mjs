@@ -252,9 +252,9 @@ test("receipt: counts cuts, speed, captions, each kind of graphic and sounds fro
   assert.equal(r.dropped, "1 piece switched off on this page"); assert.equal(r.speed, "Voice sped up to 1.1x");
   assert.equal(r.captions, "Captions on: 3 words in 2 lines, 1 highlighted");
   assert.equal(r.graphics, "6 graphics: 1 title, 2 lists, 1 GIF, 1 video clip, 1 picture popup", "switched-off graphics are not counted");
-  assert.equal(r.sounds, "1 sound effect"); assert.equal(r.zooms, "1 slow zoom"); assert.equal(r.look, "Bold theme");
+  assert.equal(r.sounds, "1 sound effect placed; the mix has not been made yet, so the automatic ones are not counted", "before a mix it only says what is placed, and says so"); assert.equal(r.zooms, "1 slow zoom"); assert.equal(r.look, "Bold theme");
   const plain = Object.fromEntries(core.receipt({ state: { speed: 1, pieces: [{ id: "p1", a: 0, b: 12, kept: true }] }, edit: {}, srcDur: null }).map((l) => [l.id, l.text]));
-  assert.deepEqual(plain, { cuts: "Nothing cut (12 seconds)", speed: "Voice at normal speed", captions: "No captions", graphics: "No graphics", sounds: "No sound effects" });
+  assert.deepEqual(plain, { cuts: "Nothing cut (12 seconds)", speed: "Voice at normal speed", captions: "No captions", graphics: "No graphics", sounds: "No sound effects counted yet: the reel has not been mixed" });
 });
 
 test("timeline: the page has the strip, the lanes and the receipt panel", () => {
@@ -699,4 +699,34 @@ test("My style: outlines for titles and captions are saved one key at a time", {
     const b = await post("/api/my-style", { outlines: { titles: !d.outlines.titles } }); assert.deepEqual(brand().outlines, { captions: true, titles: !d.outlines.titles }); assert.equal(b.outlines.titles, !d.outlines.titles);
     assert.equal((await post("/api/my-style", { outlines: { titles: "yes" } })).ok, false);
   });
+});
+
+// Modified by By Mel Ross: the receipt's sounds line is what the last mix used (mix_report.json / sfx_events.json), so it cannot
+// say "No sound effects" while the build mixed 22.
+test("receipt: sound effects come from the last mix, not from edit.json", async () => {
+  const { readMixed } = await import(pathToFileURL(path.join(review, "mixed.mjs")).href);
+  const st = { speed: 1, pieces: [{ id: "p1", a: 0, b: 12, kept: true }] };
+  const line = (edit, mixed) => core.receipt({ state: st, edit, mixed }).find((l) => l.id === "sounds").text;
+  // the case from the Model reel: the person's picks live on the graphics (card "sfx") and nothing is in edit.sfx_events
+  const edit = { cards: [{ type: "card", start: 1, sfx: { name: "ding", db: -10 } }], sfx_events: [] };
+  assert.equal(line(edit, { effects: 22, stale: false }), "22 sound effects in the mix");
+  assert.equal(line(edit, { effects: 1, stale: false }), "1 sound effect in the mix");
+  assert.equal(line(edit, { effects: 0, stale: false }), "No sound effects in the mix");
+  assert.match(line(edit, { effects: 22, stale: true }), /^22 sound effects in the mix \(as of the last build/);
+  assert.equal(line({ sfx: "none" }, null), "Sound effects are off for this reel");
+  // the files
+  const dir = tmp("mixed");
+  assert.equal(readMixed(dir), null, "no mix yet");
+  fs.writeFileSync(path.join(dir, "edit.json"), "{}");
+  fs.writeFileSync(path.join(dir, "sfx_events.json"), JSON.stringify([{ name: "pop", t: 1 }, { name: "ding", t: 2 }]));
+  assert.deepEqual(readMixed(dir), { effects: 2, stale: false, source: "sfx_events.json" }, "the list the build wrote, before the mix");
+  fs.writeFileSync(path.join(dir, "mix_report.json"), JSON.stringify({ effects: 21 }));
+  assert.equal(readMixed(dir).effects, 21, "the mix's own count wins");
+  const later = new Date(Date.now() + 60000); fs.utimesSync(path.join(dir, "edit.json"), later, later);
+  assert.equal(readMixed(dir).stale, true, "edit.json saved after the mix");
+  // the CLI prints it
+  fs.writeFileSync(path.join(dir, "edl.json"), JSON.stringify({ source: "raw.mp4", keep: [[0, 4]] }));
+  fs.writeFileSync(path.join(dir, "edit.json"), JSON.stringify({ captions: [], cards: [] })); fs.utimesSync(path.join(dir, "edit.json"), new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+  const out = spawnSync("node", [path.join(review, "receipt.mjs"), dir], { encoding: "utf8" });
+  assert.equal(out.status, 0, out.stderr); assert.match(out.stdout, /- 21 sound effects in the mix\n/);
 });
