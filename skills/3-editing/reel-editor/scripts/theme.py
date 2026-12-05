@@ -17,7 +17,7 @@ skill's themes/<name>/. theme.json:
            (the font families) are filled in.
   "menu"   the Style Menu looks that suit the theme, for whoever plans the edit. Not used by the build.
 
-  "look"   (Modified by By Mel Ross, after 0.61.4) settings in place of raw CSS: the title's last-line accent, the highlighted caption
+  "look"   (Modified by By Mel Ross, 0.62.0) settings in place of raw CSS: the title's last-line accent, the highlighted caption
            word, and dark gradients at the top and bottom. See references/look-settings.md. The same "look" block works in
            brand.json (yours, wins over the theme), in "theme_overrides" and in edit.json (one reel).
 
@@ -165,7 +165,7 @@ def _style_look(brand, home):
     return fill({k: v for k, v in over.items() if k in ("captions", "fonts", "title_char")})
 
 
-# ---- look settings (Added by By Mel Ross, after 0.61.4) -------------------------------------------------------------------------
+# ---- look settings (Added by By Mel Ross, 0.62.0) -------------------------------------------------------------------------
 # Raw CSS was the only way to say "the last title line is orange and heavy", "the highlighted word is serif italic with no box"
 # or "dark gradients top and bottom". These are the same things as settings. Every key is optional; a key that is missing
 # leaves the look as it is. Bad values are dropped, never guessed at.

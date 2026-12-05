@@ -1,6 +1,6 @@
 # Look settings: a look as settings, not CSS
 
-Added by By Mel Ross (after 0.61.4).
+Added by By Mel Ross (0.62.0).
 
 A look used to need raw CSS for three common things: a different style on the last line of a title, a different style on
 the highlighted caption word, and dark gradients top and bottom. They are settings now. The old way (a theme's `css`

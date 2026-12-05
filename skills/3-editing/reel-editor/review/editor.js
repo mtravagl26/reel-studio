@@ -305,7 +305,7 @@ function cardHtml(c, i) {
       const al = c.align || S.titleAlign || "center";
       h += `<label class="f">Line up</label><div class="seg" id="alignseg">${[["left", "Left"], ["center", "Centred"], ["right", "Right"]].map(([v, n]) => `<button class="${al === v ? "on" : ""}" data-a="set" data-i="${i}" data-f="align" data-v="${v}">${n}</button>`).join("")}</div>`;
     }
-    if (c.type === "title" || c.type === "note" || c.type === "arctitle") {   // Modified by By Mel Ross (after 0.61.4): text color and a shadow, so cream words can go white over a cream sweater
+    if (c.type === "title" || c.type === "note" || c.type === "arctitle") {   // Modified by By Mel Ross (0.62.0): text color and a shadow, so cream words can go white over a cream sweater
       const col = /^#[0-9a-f]{6}$/i.test(c.color || "") ? c.color : "#ffffff", sh = c.shadow ?? "";
       h += `<label class="f">Text color</label><div class="tin"><input type="color" data-a="set" data-i="${i}" data-f="color" value="${esc(col)}" aria-label="Text color"><button class="sm" data-a="set" data-i="${i}" data-f="color" data-v="">Back to the look's color</button></div>`;
       h += `<label class="f">Shadow behind the words</label><div class="seg">${[["", "As the look has it"], ["#000000", "Dark"], ["#FFFFFF", "Light"], ["none", "None"]].map(([v, n]) => `<button class="${sh === v ? "on" : ""}" data-a="set" data-i="${i}" data-f="shadow" data-v="${v}">${n}</button>`).join("")}</div>`;

@@ -652,7 +652,7 @@ test("My style: saved once to brand.json, refused when it names a look that isn'
   });
 });
 
-// Modified by By Mel Ross (after 0.61.4): My style takes the look settings and text_on_accent, and refuses what is not a color.
+// Modified by By Mel Ross (0.62.0): My style takes the look settings and text_on_accent, and refuses what is not a color.
 test("My style: look settings and text_on_accent are saved to brand.json, cleaned, and cleared again", { skip: skipReason }, async () => {
   await withServer(async ({ get, post, home }) => {
     const brand = () => JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8"));

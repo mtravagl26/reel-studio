@@ -544,7 +544,7 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   review/core.js, review/editor-server.mjs, SKILL.md, references/review.md, references/editor-page.md;
   tests/reel-card-timing.test.mjs, tests/reel-editor-page.test.mjs, tests/reel-layout-looks-false-starts.test.mjs).
 - Look settings in place of raw CSS, one text color for words on the accent box, and color and shadow on a title or note
-  (after 0.61.4), added by By Mel Ross. A theme.json, brand.json, theme_overrides or edit.json `look` block sets the last
+  (0.62.0), added by By Mel Ross. A theme.json, brand.json, theme_overrides or edit.json `look` block sets the last
   line of a title (color, font, weight, italic, shadow), the highlighted caption word (the same, plus no box) and dark
   gradients at the top and bottom (a `#back::before` rule over the video); a theme's `css` still works. brand.json
   `text_on_accent` is the text color of caption words that sit on a box in the accent color, over every theme, and the
@@ -590,3 +590,10 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   and `text` say when no draft is chosen (scripts/note_replies.py, scripts/review_sync.py, scripts/caption.py,
   review/review.js, review/studio.js, review/reel-review.html, review/studio.html, review/caption.html,
   references/review.md, references/caption.md; tests/reel-notes-caption.test.mjs).
+- Release 0.62.0, by By Mel Ross. Versions the work merged after 0.61.4: one source of truth for a reel's look and the
+  page's saved choices (guarded saves and a three-way merge, a hand-set look kept on import, the Looks page's pick
+  counted), skipping the cover as a choice, graphics and captions that land on the word that is spoken (`on_word`, the
+  timing sweep), the look as settings (`look`, title and note color and shadow, `text_on_accent`), a Minimal theme that
+  reads, a text-fit check with a `badge` plate and a sticker contrast check, repeats kept on purpose in the false-start
+  finder, a receipt that reads the mix, a render that does not repeat itself, answers to typed notes, and a copied
+  caption that is chosen (package.json, .claude-plugin/plugin.json).

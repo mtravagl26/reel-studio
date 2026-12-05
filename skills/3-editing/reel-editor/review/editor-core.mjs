@@ -228,7 +228,7 @@ function cleanText(v, name, max = 60) {
   return s;
 }
 
-// Modified by By Mel Ross (after 0.61.4): the "look" settings of brand.json (title accent, highlighted caption word, gradients) and
+// Modified by By Mel Ross (0.62.0): the "look" settings of brand.json (title accent, highlighted caption word, gradients) and
 // text_on_accent, checked the same way scripts/theme.py clean_look does. A key that is not valid is dropped; nothing is guessed.
 const HEX6 = /^#[0-9a-fA-F]{6}$/, FONT_ROLES = ["head", "body", "accent", "hand", "serif"];
 export function cleanLook(look) {
@@ -288,7 +288,7 @@ export function cleanCardFields(type, set, dur) {
     else if (k === "rows") { out[k] = (Array.isArray(v) ? v : []).map((x) => String(x ?? "").trim()).filter(Boolean).map((x) => cleanText(x, "row", 40)).slice(0, 6); if (!out[k].length) throw new Error("a list needs at least 1 row"); }
     else if ((k === "color" || k === "shadow") && v === "") out[k] = "";   // empty = back to the look's own (applyOp takes the key off)
     else if (k === "color") { if (!/^#[0-9a-fA-F]{6}$/.test(v)) throw new Error("color must look like #B9C8A5"); out[k] = v; }
-    else if (k === "shadow") { if (v !== "none" && !/^#[0-9a-fA-F]{6}$/.test(v)) throw new Error("shadow must be a color like #000000, or none"); out[k] = v; }   // after 0.61.4: a soft shadow in that color
+    else if (k === "shadow") { if (v !== "none" && !/^#[0-9a-fA-F]{6}$/.test(v)) throw new Error("shadow must be a color like #000000, or none"); out[k] = v; }   // 0.62.0: a soft shadow in that color
   }
   if (out.start != null && out.end != null && out.end < out.start + 0.3) throw new Error("a card must stay on screen for at least 0.3 s");
   return out;
