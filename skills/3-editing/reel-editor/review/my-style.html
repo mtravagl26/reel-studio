@@ -34,6 +34,12 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
 .lk select { width: 100%; min-height: 44px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 600 14px "Libre Franklin", sans-serif; }
 .lk input[type=color] { width: 100%; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: var(--r); background: none; } .lk input[type=range] { width: 100%; min-height: 44px; }
 .lk .unset { font-style: italic; } .warn { color: #8a3a12; font-weight: 600; }
+.sw { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; } .sw button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ink); padding: 0; cursor: pointer; background: var(--sw, #fff); position: relative; }
+.sw button.none { background: var(--bg); width: auto; border-radius: var(--r); padding: 0 14px; font: 600 14px "Libre Franklin", sans-serif; color: var(--ink); }
+.sw button[aria-checked="true"] { outline: 3px solid var(--ink); outline-offset: 3px; } .sw button.none[aria-checked="true"] { background: var(--ink); color: var(--bg); }
+.sw button[aria-checked="true"]:not(.none)::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 20px/1 sans-serif; color: var(--tick, #2C3325); }
+details.fine { border-top: 1.5px solid var(--line); padding: 14px 0 0; } details.fine > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; } details.fine > summary::-webkit-details-marker { display: none; } details.fine > summary::before { content: "\25B8"; margin-right: 8px; display: inline-block; transition: transform .15s; } details.fine[open] > summary::before { transform: rotate(90deg); }
+details.fine > summary small { font-weight: 400; color: var(--mute); margin-left: 10px; }
 #outlines p { margin: 0 0 8px; } #outlines .ol { display: inline-block; min-width: 76px; font-weight: 600; }
 </style></head><body>
 <a class="back" id="back" href="/studio">← Back to my reel</a>
@@ -41,6 +47,7 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
 <p class="lede">Set this once. Every reel starts in it. A reel you already built keeps the style it was built in.</p>
 <div class="card">
   <div class="row"><div><b>Overall look</b><small>fonts and shapes for everything</small></div><div><div class="picks" id="themes" role="radiogroup" aria-label="Overall look"></div></div></div>
+  <div class="row"><div><b>Highlight color</b><small>one tap colors the end of your titles and your highlighted words</small></div><div><div class="sw" id="swatches" role="radiogroup" aria-label="Highlight color"></div><p class="hint" id="swsay"></p><p class="hint warn" id="swwarn" hidden></p></div></div>
   <div class="row"><div><b>Colors</b><small>tap a circle to change it</small></div><div class="colors" id="colors"></div></div>
   <div class="row"><div><b>Captions</b><small>how your words show</small></div><div><div class="picks" id="captions" role="radiogroup" aria-label="Captions"></div><p class="more"><button class="b" id="capmore" type="button" hidden></button></p></div></div>
   <div class="row"><div><b>Opening</b><small>your first 3 seconds</small></div><div><div class="picks" id="opening" role="radiogroup" aria-label="Opening"></div><p class="more"><button class="b" id="openmore" type="button" hidden></button></p></div></div>
@@ -48,11 +55,14 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     <p><span class="ol">Titles</span> <button class="b" type="button" data-ol="titles" data-on="1">Outline</button> <button class="b" type="button" data-ol="titles" data-on="0">No outline</button></p>
     <p><span class="ol">Captions</span> <button class="b" type="button" data-ol="captions" data-on="1">Outline</button> <button class="b" type="button" data-ol="captions" data-on="0">No outline</button></p>
     <p class="hint">Light words get a dark edge and dark words a light one. A caption look that puts words in a box keeps its box.</p></div></div>
-  <!-- 0.62.0: the look as settings, in place of raw CSS (references/look-settings.md). Each group is left alone until a control in it is changed; Reset puts it back to what the look has. -->
+  <!-- after 0.61.4: the look as settings, in place of raw CSS (references/look-settings.md). Each group is left alone until a control in it is changed; Reset puts it back to what the look has.
+       Under Fine-tune and closed, so first setup stays short; the Highlight color row above sets the color of the first two at once. -->
+  <details class="fine" id="fine"><summary>Fine-tune <small>colors, fonts and shadows for each part, if you want them</small></summary>
   <div class="row"><div><b>Title ending</b><small>the last line of a title with 2 or more lines</small></div><div id="lk-title_accent"></div></div>
   <div class="row"><div><b>Highlighted words</b><small>the one word lit up in a caption</small></div><div id="lk-caption_accent"></div></div>
   <div class="row"><div><b>Gradients</b><small>dark at the top and bottom, so words read over any wall</small></div><div id="lk-gradient"></div></div>
   <div class="row"><div><b>Words on an accent box</b><small>one text color for caption words that sit on your accent color, whatever the look</small></div><div id="toa"></div></div>
+  </details>
   <div class="row"><div><b>Pauses</b><small>how much quiet is trimmed in a new draft</small></div><div id="pacing" role="group" aria-label="Pauses"><button class="b" type="button" data-pacing="natural">Relaxed</button> <button class="b" type="button" data-pacing="tight">Tight</button> <button class="b" type="button" data-pacing="fast">Quick</button><p class="hint" id="pacingsay"></p></div></div>
   <div class="row"><div><b>Speed</b><small>how fast a new draft plays</small></div><div id="speed" role="group" aria-label="Speed"></div></div>
   <div class="row"><div><b>Sound effects</b><small>on every reel unless you turn them off</small></div><div><button class="b" type="button" data-sfx="subtle">Soft sound effects</button> <button class="b" type="button" data-sfx="none">None</button></div></div>
@@ -102,12 +112,28 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
   const setLook = (grp, k, v) => { const g = { ...(pick.look[grp] || {}) }; if (v === "" || v == null) delete g[k]; else g[k] = v; if (Object.keys(g).length) pick.look[grp] = g; else delete pick.look[grp]; changed(); drawLook(); };
   const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+  // ---- Highlight color: one tap sets the Title ending and the Highlighted words to the same color (look.title_accent.color and look.caption_accent.color). "As the look has it" takes both back out.
+  const SWATCHES = [["#F6E27A", "Butter yellow"], ["#F08A4B", "Bright orange"], ["#99C5C4", "Pastel Turquoise"], ["#DBE5A9", "Grossular Green"], ["#FFCDB6", "Peach Mousse"], ["#D8A0C3", "Pastel Lavender"], ["#B7D1EA", "Nantucket Breeze"], ["#D2B3D5", "Taffy Butter"], ["#B5C38E", "Margarita"], ["#FCCCDC", "Flushing Pink"]];
+  const hlNow = () => { const a = ((pick.look.title_accent || {}).color || "").toUpperCase(), b = ((pick.look.caption_accent || {}).color || "").toUpperCase(); return a === b ? a : null; };   // null: the two differ (set by hand in Fine-tune)
+  const setHighlight = (hex) => { for (const grp of ["title_accent", "caption_accent"]) { const g = { ...(pick.look[grp] || {}) }; if (hex) g.color = hex; else delete g.color; if (Object.keys(g).length) pick.look[grp] = g; else delete pick.look[grp]; } changed(); draw(); };
+  function drawSwatches() {
+    const box = $("#swatches"); box.textContent = ""; const cur = hlNow();
+    const none = el("button", { type: "button", className: "none", textContent: "As the look has it" }); none.setAttribute("role", "radio"); none.setAttribute("aria-checked", String(cur === "")); none.setAttribute("aria-label", "As the look has it"); none.dataset.swatch = ""; none.addEventListener("click", () => setHighlight("")); box.append(none);
+    for (const [hex, name] of SWATCHES) { const b = el("button", { type: "button", title: name }); b.style.setProperty("--sw", hex); b.style.setProperty("--tick", lum(hex) > 0.35 ? "#2C3325" : "#FFFFFF"); b.dataset.swatch = hex; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(cur === hex)); b.setAttribute("aria-label", name); b.addEventListener("click", () => setHighlight(hex)); box.append(b); }
+    const hit = SWATCHES.find(([h]) => h === cur), warn = $("#swwarn");
+    // a pale color over a light wall is hard to read; Outlines (below) put an edge around the words, so say so
+    const pale = !!hit && ratio(cur, "#FFFFFF") < 2.3 && !(pick.outlines.titles && pick.outlines.captions); warn.hidden = !pale;
+    warn.textContent = pale ? "A light color can be hard to read over a light wall. If it is, turn on Outlines for Titles and Captions below: they put an edge around the words." : "";
+    $("#swsay").textContent = cur === null ? "Your title ending and highlighted words have different colors (set under Fine-tune). Tap a dot to make them the same." : hit ? hit[1] + ". It colors both the end of your titles and your highlighted words." : cur ? "A color you picked under Fine-tune." : "Each look uses its own color. Tap a dot to use yours in any look.";
+  }
   function drawLook() {
+    drawSwatches();
     for (const grp of Object.keys(GROUPS)) {
       const box = $("#lk-" + grp); box.textContent = ""; const wrap = el("div", { className: "lk" }), cur = pick.look[grp] || {};
       for (const [k, name, type] of GROUPS[grp]) {
         const lab = el("label", { textContent: name });
-        if (type === "color") { const i = el("input", { type: "color", value: hex6(cur[k] || pick.colors.pop) }); i.setAttribute("aria-label", name + " of " + grp); i.dataset.lk = grp + "." + k; i.addEventListener("input", () => { const g = { ...(pick.look[grp] || {}), [k]: i.value.toUpperCase() }; pick.look[grp] = g; changed(); const rb = document.querySelector(`[data-lk-reset="${grp}"]`); if (rb) rb.disabled = false; });
+        if (type === "color") { const i = el("input", { type: "color", value: hex6(cur[k] || pick.colors.pop) }); i.setAttribute("aria-label", name + " of " + grp); i.dataset.lk = grp + "." + k; i.addEventListener("input", () => { const g = { ...(pick.look[grp] || {}), [k]: i.value.toUpperCase() }; pick.look[grp] = g; changed(); drawSwatches(); const rb = document.querySelector(`[data-lk-reset="${grp}"]`); if (rb) rb.disabled = false; });
           lab.append(i, el("span", { className: cur[k] ? "" : "unset", textContent: cur[k] ? "" : "as my look has it" })); }
         else { const sel = el("select"); sel.append(...type.map(([v, t]) => new Option(t, v))); sel.value = cur[k] == null ? "" : String(cur[k]); sel.dataset.lk = grp + "." + k;
           sel.addEventListener("change", () => setLook(grp, k, sel.value === "" ? "" : k === "weight" ? +sel.value : k === "italic" ? sel.value === "true" : sel.value)); lab.append(sel); }

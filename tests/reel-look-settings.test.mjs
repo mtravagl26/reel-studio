@@ -12,7 +12,7 @@ const BRAND = { name: "Test Co", colors: { main: "#2C3325", pop: "#C9663D", ligh
 const CAPS = [{ start: 1.6, end: 2.9, words: [{ text: "one", t: 1.6 }, { text: "clip", t: 2.0, accent: true }, { text: "here", t: 2.4 }] }];
 
 // a copy of the lamplight look written the old way (raw CSS), and the same look written as settings
-const lamp = JSON.parse(fs.readFileSync(path.join(skill, "themes", "lamplight", "theme.json"), "utf8"));
+const { look: _lampLook, ...lamp } = JSON.parse(fs.readFileSync(path.join(skill, "themes", "lamplight", "theme.json"), "utf8"));   // the old-way copy: no look block
 const OLD_CSS = [
   "#back::before { content: \"\"; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, rgba(0,0,0,.66) 0%, rgba(0,0,0,.36) 18%, rgba(0,0,0,0) 34%, rgba(0,0,0,0) 62%, rgba(0,0,0,.4) 78%, rgba(0,0,0,.7) 100%); pointer-events: none; }",
   ".title .tl:last-child:not(:first-child), .title .tl:last-child:not(:first-child) * { color: #F08A4B !important; }",
@@ -55,7 +55,7 @@ print(json.dumps({"clean": t.clean_look({"title_accent": {"color": "#f08a4b", "w
   assert.equal(o.off, ""); assert.match(o.sh[0], /rgba\(0,0,0,\.55\)/); assert.equal(o.sh[1], "none"); assert.equal(o.sh[2], null);
 });
 
-test("look settings in a theme give the lamplight-bold look with no raw CSS for it: accent line, serif italic highlight, gradient", { skip: skipReason }, () => {
+test("look settings in a theme give the Lamplight look with no raw CSS for it: accent line, serif italic highlight, gradient", { skip: skipReason }, () => {
   const theme = { ...lamp, name: "Mine", css: [], look: {
     title_accent: { color: "#F08A4B", font: "head", weight: 700, italic: false },
     caption_accent: { color: "#F08A4B", font: "accent", weight: 700, italic: true, box: "none" },
