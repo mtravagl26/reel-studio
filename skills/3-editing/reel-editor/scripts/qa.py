@@ -127,26 +127,37 @@ else:
 
 # Added by By Mel Ross (0.29.0): caption timing. Each highlighted word's time (minus "caption_lead") against the start of its
 # sound in master.mp4, the voice on the same clock as the captions. Only words after a pause are measured.
+# Modified by By Mel Ross: said as one story. The word times run RAW s late; the lead applied is LEAD s; so captions still show
+# RAW - LEAD late. transcribe.py measures the first, this measures the second, and the line below gives both and the value to set.
+# The sweep (scripts/card_timing.py) then lists every caption word and every graphic tied to a word that is early or late.
 try:
     _ed = json.load(open(reel / "edit.json")) if (reel / "edit.json").exists() else {}
     _ws = [w["t"] for c in _ed.get("captions", []) if not c.get("off") for w in c.get("words", []) if "t" in w]
     if _ws and (reel / "master.mp4").exists():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import card_timing as _ct
         import word_timing as _wt
 
-        _lead = float(_ed["caption_lead"] if "caption_lead" in _ed else brand.get("caption_lead") or 0)
+        _lead = _ct.caption_lead(_ed, brand)
         _r = _wt.lag(reel / "master.mp4", [t - _lead for t in _ws])
-        print("captions  " + _wt.say(_r, "timing"))
+        print("captions  " + _wt.say(_r, "timing with caption_lead " + f"{_lead:.2f} s applied"))
         if _r["median"] is None:
             unmeasured.append("caption timing (too few pauses to measure)")
         else:
-            measured.append(f"caption timing ({_r['median']:+.2f} s, {_r['n']} words)")
+            _raw = _r["median"] + _lead
+            measured.append(f"caption timing ({_r['median']:+.2f} s left after a {_lead:.2f} s lead, {_r['n']} words)")
             if abs(_r["median"]) >= 0.2:
                 fails.append("caption timing")
-            elif _r["median"] >= 0.08:
+            if abs(_r["median"]) >= 0.08:
+                _want = round(min(_ct.MAX_LEAD, max(0.0, _raw)), 2)
                 print(
-                    f"          captions run {_r['median']:.2f} s late: try \"caption_lead\": {min(0.3, round(_r['median'], 1))}"
+                    f"          the transcript's word times run {_raw:.2f} s {'late' if _raw >= 0 else 'early'}; "
+                    f"{_lead:.2f} s of that is already taken off, so captions still show {abs(_r['median']):.2f} s "
+                    f"{'late' if _r['median'] > 0 else 'early'}. Set \"caption_lead\": {_want:.2f} (python3 scripts/card_timing.py check <reel> --fix does it)"
                 )
+        _sw = _ct.sweep(reel, brand)
+        for _l in _ct.say(_sw, str(reel), summary=False)[1:]:
+            print("          " + _l.strip())
     else:
         unmeasured.append("caption timing (no captions or no master.mp4)")
 except Exception as e:  # the check must never stop QA

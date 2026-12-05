@@ -162,7 +162,7 @@ test("caption_lead shows captions earlier; edit.json wins over brand.json (0.29.
   assert.ok(Math.abs(at(lead.html, 1) - 0.9) < 0.001, "0.2 s earlier for this reel");
   assert.ok(Math.abs(at(all.html, 2) - 1.8) < 0.001, "brand.json sets it for every reel");
   assert.equal(at(off.html, 1), 1.1, "this reel can say 0");
-  assert.ok(Math.abs(at(big.html, 1) - 0.6) < 0.001, "capped at 0.5 s");
+  assert.ok(Math.abs(at(big.html, 1) - 0.3) < 0.001, "capped at 0.8 s (0.5 before the sweep work)");
   assert.equal(at(lead.html, 0), 0, "never before 0");
 });
 

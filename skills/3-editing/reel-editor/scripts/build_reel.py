@@ -148,6 +148,17 @@ edit = json.load(open(reel / "edit.json"))
 # Added by By Mel Ross (editor page): "off" switches a card or effect off without deleting it; brand.json "text_default" gives text cards their layer
 edit["cards"] = [c for c in edit.get("cards", []) if not c.get("off")]
 edit["sfx_events"] = [e for e in edit.get("sfx_events", []) if not e.get("off")]
+# Added by By Mel Ross: "on_word": "table" puts a card on that word's caption time, less "caption_lead" and the card's own "lead"
+# (seconds, default 0.08), so it shows when the word is heard. "occurrence": 2 picks the 2nd time it is said. The card keeps its
+# length. Cards that could not be placed, and the ones the import left out or moved, are printed as "warning:" lines, which the
+# Edit page lists as build notes (scripts/card_timing.py).
+import card_timing as _ct
+
+_on_done, _on_problems = _ct.resolve_cards(edit, brand)
+for _d in _on_done:
+    print(f'on_word: {_d["name"]} shows at {_d["start"]:.2f} s, on the word "{_d["word"]}"')
+for _p in _on_problems + _ct.load_notes(reel):
+    print(f"warning: {_p}")
 # Added by By Mel Ross (0.31.0): a "roundup" card becomes its chapter, split and inset cards (scripts/roundup.py)
 import roundup as _roundup
 
@@ -2212,7 +2223,8 @@ if SPLIT:
     edit["captions"] = _split.seam_chunks(edit.get("captions", []))
 # Added by By Mel Ross (0.29.0): "caption_lead" (seconds, 0 to 0.5) shows every caption and every highlighted word that much
 # earlier, for word times that run late. edit.json wins over brand.json. Captions only; graphics keep their times.
-LEAD = min(0.5, max(0.0, numf(edit["caption_lead"] if "caption_lead" in edit else brand.get("caption_lead"), 0.0)))
+# Modified by By Mel Ross: the lead goes up to 0.8 s (it stopped at 0.5), through card_timing.caption_lead so qa.py reads the same value.
+LEAD = _ct.caption_lead(edit, brand)
 if LEAD:
     for c in edit.get("captions", []):
         c["start"], c["end"] = max(0.0, c["start"] - LEAD), max(0.05, c["end"] - LEAD)

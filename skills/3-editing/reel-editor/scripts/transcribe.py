@@ -134,7 +134,8 @@ try:  # 0.29.0: how late the word starts run against the audio, so late captions
     if r["median"] is not None and r["median"] >= 0.08:
         print(
             f"TIP (tell them once): captions would show about {r['median']:.1f} s after the word. "
-            f'"caption_lead": {min(0.3, round(r["median"], 1))} in brand.json, or "When captions appear" on the Edit page, shows them earlier.'
+            f'"caption_lead": {min(0.8, round(r["median"], 2))} in brand.json or edit.json, or "When captions appear" on the Edit page, shows them earlier. '
+            f"The QA check later measures with that lead applied and says what is left, in the same terms."
         )
 except Exception as e:
     print("word starts: NOT CHECKED:", e)

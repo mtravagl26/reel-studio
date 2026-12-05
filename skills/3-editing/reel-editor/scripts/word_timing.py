@@ -177,23 +177,29 @@ def silent_words(src, words, lev=None):
     return kept, dropped, None
 
 
-def lag(src, times, quiet=0.15):
-    """How late each measurable word time runs against the audio. `times` is a list of word start times on the same
-    clock as `src`. Measured only where a word's sound starts after at least `quiet` seconds of quiet. Returns
-    {"n", "median", "p90", "lags"}; median and p90 are None when fewer than 3 words could be measured."""
+def lag_each(src, times, quiet=0.15):
+    """Modified by By Mel Ross: the per-word half of lag(). For each time in `times`, how late (+) or early (-) it runs
+    against the sound that starts nearest it, or None where no sound starts after `quiet` seconds of quiet close to it."""
     lev = levels(src)
     if not lev:
-        return {"n": 0, "median": None, "p90": None, "lags": []}
+        return [None] * len(times)
     floor, peak = sorted(lev)[len(lev) // 10], sorted(lev)[int(len(lev) * 0.98)]
     on = max(floor + 12, peak - 30)
     loud = [v > on for v in lev]
     q = int(quiet / HOP)
     onsets = [i * HOP for i in range(q, len(loud)) if loud[i] and not any(loud[i - q : i])]
-    lags = []
+    out = []
     for t in times:
         near = [o for o in onsets if t - 0.6 <= o <= t + 0.3]
-        if near:
-            lags.append(round(t - min(near, key=lambda o: abs(o - t)), 3))
+        out.append(round(t - min(near, key=lambda o: abs(o - t)), 3) if near else None)
+    return out
+
+
+def lag(src, times, quiet=0.15):
+    """How late each measurable word time runs against the audio. `times` is a list of word start times on the same
+    clock as `src`. Measured only where a word's sound starts after at least `quiet` seconds of quiet. Returns
+    {"n", "median", "p90", "lags"}; median and p90 are None when fewer than 3 words could be measured."""
+    lags = [x for x in lag_each(src, times, quiet) if x is not None]
     if len(lags) < 3:
         return {"n": len(lags), "median": None, "p90": None, "lags": lags}
     s = sorted(abs(x) for x in lags)

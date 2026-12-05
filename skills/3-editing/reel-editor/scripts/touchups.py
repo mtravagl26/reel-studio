@@ -13,8 +13,11 @@ How it works. Each import saves what it wrote as editor/import-base.json. At the
 The edit as it was before the import is kept in editor/pre-import/.
 """
 
-import copy, json, secrets, shutil
+import copy, json, secrets, shutil, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import card_timing  # Added by By Mel Ross: a card's "on_word" is carried as the word, not as seconds
 
 # what an import writes; any other key in edit.json was added by hand
 BUILT_KEYS = {"captions", "punch", "cards", "hash", "theme", "colors", "caption_highlight", "sfx", "sfx_events", "caption_mode", "layout"}
@@ -245,14 +248,18 @@ def apply(touch, edit, keep, speed):
         c = copy.deepcopy(a["item"])
         span = (c.get("end") or 0) - (c.get("start") or 0)
         at = _place(a["src"], tl, span)
-        if not at:
+        # Added by By Mel Ross: a card with "on_word" goes where its word is in the new cut, so the moment it sat on being cut
+        # does not matter; it is only left out when the word itself is gone (said below, after the words are laid in)
+        if not at and not c.get("on_word"):
             lost.append(f"{name(c)}: the moment it sat on is cut now")
             continue
-        c["start"] = at[0]
-        if at[1] is not None:
-            c["end"] = at[1]
+        if at:
+            c["start"] = at[0]
+            if at[1] is not None:
+                c["end"] = at[1]
         cards.append(c)
-        kept.append(f"{name(c)} at {at[0]:.1f}s")
+        if at:
+            kept.append(f"{name(c)} at {at[0]:.1f}s")
     for ch in touch["cards"]["changed"]:
         c = next((x for x in cards if x.get("id") == ch["id"]), None)
         if not c:
@@ -277,6 +284,11 @@ def apply(touch, edit, keep, speed):
         cards[:] = [x for x in cards if x.get("id") != i]
         if len(cards) < n:
             kept.append(f"graphic {i} stays deleted")
+    # Added by By Mel Ross: put every "on_word" card on its word in this cut (before the sort, so the order follows the words)
+    done, problems = card_timing.resolve_cards(edit)
+    for d_ in done:
+        kept.append(f'{d_["name"]} on the word "{d_["word"]}" at {d_["start"]:.1f}s')
+    lost.extend(problems)
     cards.sort(key=lambda x: x.get("start") or 0)
     sounds = edit.get("sfx_events") or []
     for a in touch["sounds"]["added"]:

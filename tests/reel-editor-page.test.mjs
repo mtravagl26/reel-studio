@@ -506,7 +506,7 @@ test("Edit page: When captions appear sets caption_lead for this reel or every r
     s = (await post("/api/caption-lead", { lead: 0.1, scope: "all" })).state; assert.equal(s.captionLeadAll, 0.1); assert.equal(s.captionLead, 0.1);
     assert.equal(JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8")).caption_lead, 0.1);
     assert.equal(JSON.parse(fs.readFileSync(path.join(reel, "edit.json"), "utf8")).caption_lead, undefined);
-    s = (await post("/api/caption-lead", { lead: 7 })).state; assert.equal(s.captionLead, 0.5, "capped at 0.5 s");
+    s = (await post("/api/caption-lead", { lead: 7 })).state; assert.equal(s.captionLead, 0.8, "capped at 0.8 s (0.5 before the sweep work)");
     s = (await post("/api/caption-lead", { lead: "x", scope: "all" })).state; assert.equal(s.captionLeadAll, 0);
     assert.equal(JSON.parse(fs.readFileSync(path.join(home, "brand.json"), "utf8")).caption_lead, undefined);
   });

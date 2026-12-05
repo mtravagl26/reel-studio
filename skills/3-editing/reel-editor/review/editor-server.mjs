@@ -327,11 +327,11 @@ function setLayout(body) {
   else if (v === (brand.layout || "captions-low")) delete edit.layout; else edit.layout = v;
   writeJSON(P.edit, edit);
 }
-// Added by By Mel Ross (0.29.0): show captions earlier, for word times that run late. 0 to 0.5 s, for this reel (edit.json
+// Added by By Mel Ross (0.29.0): show captions earlier, for word times that run late. 0 to 0.8 s (0.5 before), for this reel (edit.json
 // "caption_lead") or every reel (brand.json).
 function setCaptionLead(body) {
   requireIdle();
-  const v = Math.round(Math.min(0.5, Math.max(0, Number(body.lead) || 0)) * 100) / 100, scope = body.scope === "all" ? "all" : "reel";
+  const v = Math.round(Math.min(0.8, Math.max(0, Number(body.lead) || 0)) * 100) / 100, scope = body.scope === "all" ? "all" : "reel";
   snapshot("caption timing", null, true);
   const edit = readJSON(P.edit, {}), brand = brandJSON();
   if (scope === "all") { if (v) brand.caption_lead = v; else delete brand.caption_lead; delete edit.caption_lead; writeJSON(P.brand, brand); }
