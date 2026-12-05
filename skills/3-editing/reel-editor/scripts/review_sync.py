@@ -198,12 +198,19 @@ def export(reel, proposal, out):
     import false_starts
 
     false = false_starts.find(words, proposed_cut)
-    proposed_cut = sorted(set(proposed_cut) | {i for f in false for i in f["w"]})
-    json.dump(
-        [{**f, "text": " ".join(words[i]["text"] for i in f["w"]), "at": words[f["w"][0]]["s"]} for f in false],
-        open(reel / "false_starts.json", "w"),
-        indent=1,
-    )
+    # Modified by By Mel Ross: "keep this repeat" is a decision stored with the review decisions (keepRepeats), so a re-export
+    # leaves those out of the proposed cut instead of cutting them again. The page still lists them, with a keep/cut toggle.
+    try:
+        _dec = json.load(open(reel / "review_db" / "review" / "current.json"))
+    except (OSError, ValueError):
+        _dec = {}
+    _keep = false_starts.kept(_dec if isinstance(_dec, dict) else {})
+    for f in false:
+        f["text"] = " ".join(words[i]["text"] for i in f["w"])
+        f["at"] = words[f["w"][0]]["s"]
+        f["keep"] = false_starts.is_kept(f, _keep)
+    proposed_cut = sorted(set(proposed_cut) | {i for f in false if not f["keep"] for i in f["w"]})
+    json.dump(false, open(reel / "false_starts.json", "w"), indent=1)
     # pauses Claude keeps on purpose: after a question or exclamation, or longer than 0.8 s after a sentence end
     keep_pauses = [
         i
@@ -383,8 +390,14 @@ def export(reel, proposal, out):
     }
     P = node(reel_json, {"cut": proposed_cut})
     if false:
+        nk = sum(1 for f in false if f["keep"])
         print(
-            f'FALSE STARTS: {len(false)} found and added to the proposed cut (listed in false_starts.json). They show on the review page as "false start"; tell the person to untick any they want to keep.'
+            f'FALSE STARTS: {len(false) - nk} found and added to the proposed cut (listed in false_starts.json). They show on the review page as "false start" with a keep/cut toggle; the person\'s choice is remembered, so it holds after the next export.'
+            + (
+                f" {nk} more were found again but left in, because the person chose to keep them earlier."
+                if nk
+                else ""
+            )
         )
     print(
         f"{len(words)} words ({sum(1 for w in words if w.get('filler'))} fillers), {len(caps)} captions, {len(board)} graphics, "
@@ -503,6 +516,20 @@ def do_import(reel, review):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import touchups
 
+    # Modified by By Mel Ross: a repeat the person chose to keep (keepRepeats) is not cut, whatever an older cut list says
+    import false_starts as _fs2
+
+    _kept_words = {
+        i
+        for f in reel_json.get("falseStarts") or []
+        if f.get("text") and f.get("at") is not None and _fs2.is_kept(f, _fs2.kept(d))
+        for i in f["w"]
+    }
+    if _kept_words and any(i in _kept_words for i in d["cut"]):
+        print(
+            f"KEPT REPEATS: {len({i for i in d['cut'] if i in _kept_words})} word(s) of a repeat you chose to keep were still in the cut list; they stay in the reel."
+        )
+        d["cut"] = [i for i in d["cut"] if i not in _kept_words]
     carry = touchups.collect(reel)
     # 0.62.0: ONE look, however it was set. The page's decisions are what gets built, so a look chosen anywhere else is folded
     # into them first (and written back, below, so the page shows what is built):
