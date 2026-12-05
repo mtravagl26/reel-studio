@@ -752,7 +752,7 @@ def do_import(reel, review):
         # Added by By Mel Ross (0.45.0): "Line up" for a title, set on the new Edit page (left, center or right)
         if spec.get("type") == "title" and _b.get("align") in ("left", "center", "right"):
             spec["align"] = _b["align"]
-        # Modified by By Mel Ross (after 0.61.4): the words' color and shadow, set on the Edit page for a title, note or arched title
+        # Modified by By Mel Ross (0.62.0): the words' color and shadow, set on the Edit page for a title, note or arched title
         if spec.get("type") in ("title", "note", "arctitle"):
             if re.fullmatch(r"#[0-9a-fA-F]{6}", str(_b.get("color") or "")):
                 spec["color"] = _b["color"]

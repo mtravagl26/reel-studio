@@ -48,7 +48,7 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     <p><span class="ol">Titles</span> <button class="b" type="button" data-ol="titles" data-on="1">Outline</button> <button class="b" type="button" data-ol="titles" data-on="0">No outline</button></p>
     <p><span class="ol">Captions</span> <button class="b" type="button" data-ol="captions" data-on="1">Outline</button> <button class="b" type="button" data-ol="captions" data-on="0">No outline</button></p>
     <p class="hint">Light words get a dark edge and dark words a light one. A caption look that puts words in a box keeps its box.</p></div></div>
-  <!-- after 0.61.4: the look as settings, in place of raw CSS (references/look-settings.md). Each group is left alone until a control in it is changed; Reset puts it back to what the look has. -->
+  <!-- 0.62.0: the look as settings, in place of raw CSS (references/look-settings.md). Each group is left alone until a control in it is changed; Reset puts it back to what the look has. -->
   <div class="row"><div><b>Title ending</b><small>the last line of a title with 2 or more lines</small></div><div id="lk-title_accent"></div></div>
   <div class="row"><div><b>Highlighted words</b><small>the one word lit up in a caption</small></div><div id="lk-caption_accent"></div></div>
   <div class="row"><div><b>Gradients</b><small>dark at the top and bottom, so words read over any wall</small></div><div id="lk-gradient"></div></div>
@@ -92,7 +92,7 @@ button.b.pri { background: var(--orange); box-shadow: 3px 3px 0 var(--ink); } bu
     drawLook();
   }
 
-  // ---- after 0.61.4: look settings. pick.look holds only what was set here; a missing key means "as my look has it".
+  // ---- 0.62.0: look settings. pick.look holds only what was set here; a missing key means "as my look has it".
   const FONTS = [["", "As my look has it"], ["head", "Heading font"], ["body", "Body font"], ["accent", "Serif accent font"], ["hand", "Handwriting"]];
   const WEIGHTS = [["", "As my look has it"], ["400", "Regular"], ["600", "Semi-bold"], ["700", "Bold"], ["800", "Heavy"]];
   const SLANT = [["", "As my look has it"], ["true", "Italic"], ["false", "Upright"]];

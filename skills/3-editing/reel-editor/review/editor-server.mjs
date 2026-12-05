@@ -210,7 +210,7 @@ function myStyle() {
     pacing: PRESET_SPEED[b.pacing] ? b.pacing : "natural", speed: Math.round(speedOf(b, null) * 100) / 100,
     // 0.56.0: outlines. With nothing saved, titles follow the look (the shipped looks have none; no look means a white one) and captions have none.
     outlines: { titles: typeof (b.outlines || {}).titles === "boolean" ? b.outlines.titles : !(typeof b.theme === "string" && b.theme && b.theme !== "none") && b.title_outline !== null, captions: (b.outlines || {}).captions === true },
-    // after 0.61.4: the look settings (title accent, highlighted word, gradients) and the text color on the accent box; see references/look-settings.md
+    // 0.62.0: the look settings (title accent, highlighted word, gradients) and the text color on the accent box; see references/look-settings.md
     look: core.cleanLook(b.look), textOnAccent: HEX.test(String(b.text_on_accent || "")) ? String(b.text_on_accent).toUpperCase() : "",
     themes: listThemes().map((t) => ({ ...t, thumb: thumb("theme-thumbs", t.id), mine: exists(path.join(HOME, "themes", t.id, "theme.json")) })), captionLooks: pick("Captions"), openingLooks: pick("Hooks") };
 }

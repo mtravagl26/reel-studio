@@ -77,7 +77,7 @@ A theme is a folder with `theme.json`. Put it in `~/reels/themes/<name>/` (a fol
 
 - `brand`: anything `brand.json` takes that is about style (`fonts`, `captions`, `zoom`, `title_outline`, `title_tracking`, `caption_accent_shadow`, `colors.caption`, `colors.caption_accent`). Leave `name`, `colors.main` / `pop` / `light`, `vocabulary`, `mix` and `enhance` alone: those are the person's.
 - `cards`: defaults per card type, used only when a card does not set that field.
-- `look` (after 0.61.4): title accent, highlighted word and gradients as settings, in place of CSS (`look-settings.md`).
+- `look` (0.62.0): title accent, highlighted word and gradients as settings, in place of CSS (`look-settings.md`).
 - `css`: extra rules added after the built-in ones. Classes are in `scripts/build_reel.py` (`.title`, `.tl`, `.ol`, `.cap`, `.acc`, `.tag`, `.cta`, `.card`, `.stat`, `.pop`, `.tile`).
 - `@main`, `@pop`, `@light` stand for the brand's colors anywhere in the file. In `css`, `@head`, `@body`, `@accent`, `@hand` stand for the font families.
 - A font `file` can be a bare file name. It is looked for in the theme folder, `themes/_fonts/`, the skill's `assets/fonts/`, then `~/reels/fonts/`. Ship the font's licence next to it.
@@ -88,7 +88,7 @@ The build (`build_reel.py`), captions (`auto_edit.py`), the review page data (`r
 
 Check a new theme on real footage before giving it to anyone: titles over a face, captions over a bright shirt, a long word in the head font.
 
-## Look settings and text on the accent box (after 0.61.4)
+## Look settings and text on the accent box (0.62.0)
 
 The title's last-line accent, the highlighted caption word and dark gradients top and bottom are settings (`look` in
 `theme.json`, `brand.json`, `theme_overrides` or `edit.json`), set on the My style page. `brand.json` `"text_on_accent"` is

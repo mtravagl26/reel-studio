@@ -776,7 +776,7 @@
         if (sc !== 1 && !SIZABLE.has(g.type)) card.append(el("p", { className: "hint", textContent: "Claude resizes this kind at your next build from your chat. The dashed outline shows the new size." }));
       }
       if (g.type === "title") card.append(pickSel("align", "Line up", [["", "As planned"], ["left", "Left"], ["center", "Centred"], ["right", "Right"]]));
-      if (g.type === "title" || g.type === "note" || g.type === "arctitle") {   // Modified by By Mel Ross (after 0.61.4): text color and a shadow for the words
+      if (g.type === "title" || g.type === "note" || g.type === "arctitle") {   // Modified by By Mel Ross (0.62.0): text color and a shadow for the words
         const inp = el("input", { type: "color", value: /^#[0-9a-f]{6}$/i.test(boardOf(g.id).color || "") ? boardOf(g.id).color : "#ffffff" }); inp.dataset.place = "color"; inp.setAttribute("aria-label", "Text color");
         inp.addEventListener("change", () => mutate(() => { S.board[g.id] = { ...boardOf(g.id), color: inp.value.toUpperCase() }; }));
         const rs = el("button", { type: "button", className: "b sm", textContent: "As planned" }); rs.dataset.place = "color-reset";

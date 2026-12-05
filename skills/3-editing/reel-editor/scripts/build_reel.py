@@ -78,7 +78,7 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
      drawn on over 0.4 s. Captions also take "font": "hand" (a font role), "stack": true (1 word a line) and "reveal": "write"
      (each word written on left to right). A word with a capital I is set in the body font when the caption font is "hand".
      (0.19.0, Added by By Mel Ross, Style Menu H6-L23)
-     (after 0.61.4, Modified by By Mel Ross) title and note also take  color: "#FFFFFF" and shadow: "#000000" | "none" (a soft shadow in that color); a title takes
+     (0.62.0, Modified by By Mel Ross) title and note also take  color: "#FFFFFF" and shadow: "#000000" | "none" (a soft shadow in that color); a title takes
      last_line: false to skip the look's last-line accent. brand.json / theme.json "look" settings: title_accent, caption_accent, gradient (references/look-settings.md);
      brand.json "text_on_accent": "#FFFFFF" = the text color of caption words that sit on a box in the accent color, over every theme.
      title also takes  *word* = highlighted word, font: "serif" | "body" | "accent" | "hand", italic: true, sub: "small line under", labels: ["before", "after"]
@@ -265,7 +265,7 @@ CAP, CAP_ACC = C.get("caption", "#FFFFFF"), C.get("caption_accent", POP)
 _HL = brand.get("caption_highlight") or {}
 CAP_ACC = _HL.get("text", CAP_ACC)
 CAP_ACC_BG = _HL.get("bg") if _HL.get("bg") not in (None, "none") else None
-# Added by By Mel Ross (after 0.61.4): look settings in place of raw CSS (theme.py clean_look, references/look-settings.md). A box set
+# Added by By Mel Ross (0.62.0): look settings in place of raw CSS (theme.py clean_look, references/look-settings.md). A box set
 # on the page for the highlighted word wins; else the look's own, "none" meaning no box at all.
 LOOK = brand.get("look") if isinstance(brand.get("look"), dict) else {}
 _LCA = LOOK.get("caption_accent") or {}
@@ -350,7 +350,7 @@ _CAP_BOX = None if _HL.get("box") == "none" else _hexor(_HL.get("box"), CAPS.get
 _ACC_BOX = None if LOOK_NO_ACC_BOX else _hexor(CAP_ACC_BG, None if _HL.get("bg") == "none" else _tiles.get("bg"), _CAP_BOX)
 for _name, _was, _box in (("Caption words", CAP, _CAP_BOX), ("Highlighted caption words", CAP_ACC, _ACC_BOX)):
     _now = _readable(_was, _box)
-    # Added by By Mel Ross (after 0.61.4): text_on_accent in brand.json is a choice, not a default: it is kept, with a warning
+    # Added by By Mel Ross (0.62.0): text_on_accent in brand.json is a choice, not a default: it is kept, with a warning
     if _now != _was and ("caption" if _name == "Caption words" else "caption_accent") in _LOCKED:
         print(
             f"NOTE (tell them): {_name.lower()} are {_was} on a {_box} box, as text_on_accent in brand.json says. "
@@ -887,7 +887,7 @@ for i, c in enumerate(edit.get("cards", [])):
             + (90 if c.get("overline") else 0)
             + (90 if c.get("sub") or c.get("labels") else 0),
         )
-        # Added by By Mel Ross (after 0.61.4): look.title_accent styles the last line of a title of 2 or more lines (color, font, weight,
+        # Added by By Mel Ross (0.62.0): look.title_accent styles the last line of a title of 2 or more lines (color, font, weight,
         # italic, shadow); "last_line": false on a card leaves that one alone. look.title.shadow / the card's "shadow" is the title's.
         _tla = lambda j: bool(_LTA) and len(lines) > 1 and j == len(lines) - 1 and c.get("last_line") is not False
 
@@ -1246,7 +1246,7 @@ for i, c in enumerate(edit.get("cards", [])):
         px = min(max(int(numf(c.get("size"), 96)), 30), fit(max(lines, key=len), 96, 70))
         rot = numf(c.get("rotate"), -3)
         paper = mat("paper") if c.get("kit", True) else ""
-        # Added by By Mel Ross (after 0.61.4): "color" and "shadow" on a note, set on the Edit page or by `set` (editor-core.mjs)
+        # Added by By Mel Ross (0.62.0): "color" and "shadow" on a note, set on the Edit page or by `set` (editor-core.mjs)
         _nsh = _theme.shadow_css(c.get("shadow"))
         _note_sh = f";text-shadow:{_nsh}" if _nsh else ""
         tape_src = mat("tape") if c.get("kit", True) else ""
@@ -2538,7 +2538,7 @@ for i, c in enumerate(_caps_all):
     # 0.19.0 (Style Menu C9): captions "accent_font": "head", "accent_italic": true
     acc_role = CAPS.get("accent_font", "accent") if CAPS.get("accent_font") in FAM else "accent"
     acc_it = ";font-style:italic" if CAPS.get("accent_italic") else ""
-    # Added by By Mel Ross (after 0.61.4): look.caption_accent {font, italic, weight} lays over the caption look's accent font
+    # Added by By Mel Ross (0.62.0): look.caption_accent {font, italic, weight} lays over the caption look's accent font
     if _LCA.get("font") in FAM:
         acc_role = _LCA["font"]
     if isinstance(_LCA.get("italic"), bool):
@@ -2681,7 +2681,7 @@ if HT and not CAPCUT:
             sfx("sparkle", t0, float(h["sound"]), "subtle", manual=True)
         print(f"hand trail {t0:.2f}-{t1:.2f}: {k_} stars")
 
-# ---- look settings as CSS (Added by By Mel Ross, after 0.61.4) -----------------------------------------------------------------
+# ---- look settings as CSS (Added by By Mel Ross, 0.62.0) -----------------------------------------------------------------
 # The theme.py "look" block (title accent, highlighted caption word, gradients) in place of hand-written rules. These come after
 # the theme's own CSS, so a look setting wins over the same thing said in raw CSS; a theme with no "look" block builds as before.
 _ACC_SHADOW = _theme.shadow_css(_LCA.get("shadow")) or brand.get(
