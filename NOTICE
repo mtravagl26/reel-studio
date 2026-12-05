@@ -527,3 +527,8 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   page has not picked one (review/review-shim.mjs, review/serve.mjs, review/editor-server.mjs, review/core.js,
   review/review.js, review/studio.js, scripts/review_sync.py, scripts/touchups.py, references/review-local.md;
   tests/reel-one-source-of-truth.test.mjs).
+- Skipping the cover is a choice, added by By Mel Ross (0.62.0). `cover.py <reel> skip` records that the person wants no
+  cover for a reel (`cover-skipped.txt`); `deliver.sh` then delivers the video and phone copy without one instead of
+  stopping, `--no-cover` does the same for one delivery, QA reports "skipped by their choice" and no longer lists the cover
+  as unchecked, and a delivery with caption drafts but no chosen caption says so (scripts/cover.py, scripts/deliver.sh,
+  scripts/qa.py, SKILL.md; tests/reel-cover-skip.test.mjs).
