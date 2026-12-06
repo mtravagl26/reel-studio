@@ -607,3 +607,9 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   (themes/lamplight/theme.json, scripts/theme.py, review/my-style.html, review/editor-server.mjs,
   assets/theme-thumbs/lamplight.jpg, references/themes.md, references/look-settings.md, SKILL.md;
   tests/reel-themes.test.mjs, tests/reel-look-settings.test.mjs, tests/reel-one-source-of-truth.test.mjs).
+- Highlight color on Touch-ups, pale colors readable, release 0.62.1, added by By Mel Ross. The per-reel Touch-ups page gets the
+  same Highlight color row as My style, written to the reel's own look settings (edit.json "look") and reset to My style's
+  color; a pale picked title ending or highlighted word gets a dark edge on its own (Outlines off is respected); Minimal's
+  highlighted word is heavy with a dark edge; a My style page data bug that dropped the brand colors is fixed
+  (review/editor.js, review/editor.html, review/editor-server.mjs, scripts/build_reel.py, themes/minimal/theme.json,
+  references/look-settings.md, package.json, .claude-plugin/plugin.json; tests/reel-themes.test.mjs, tests/reel-editor-page.test.mjs).

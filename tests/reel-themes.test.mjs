@@ -289,3 +289,21 @@ test("My style: the Highlight color row sits under Overall look with 10 named do
   assert.ok(at('id="colors"') < fine && at('id="captions"') < fine && at('id="opening"') < fine, "Colors, Captions and Opening stay above");
   assert.match(page, /for \(const grp of \["title_accent", "caption_accent"\]\)/, "one tap sets both parts");
 });
+
+// after 0.62.0: a pale picked color gets a dark edge on its own (title ending and highlighted words), even with Outlines off; the
+// default orange, a dark pick, and an Outlines "off" choice are left as they were. Minimal's highlighted word is heavy with a dark edge.
+test("a pale Highlight color gets a dark edge by itself; orange and dark picks do not; Outlines off is respected", { skip: skipReason }, () => {
+  const page = (brand) => { const c = makeReel(brand); const e = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")); e.cards = [{ type: "title", start: 0.1, end: 1.4, text: "five / tools" }]; fs.writeFileSync(path.join(c.reel, "edit.json"), JSON.stringify(e));
+    const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(path.join(c.reel, "proj", "index.html"), "utf8"); };
+  const look = (hex) => ({ title_accent: { color: hex }, caption_accent: { color: hex } });
+  const tla = (h) => h.match(/<div class="tl tla" style="([^"]*)"/)?.[1] || "", acc = (h) => h.match(/<span class="acc[^"]*" style="([^"]*)"/)?.[1] || "";
+  for (const th of ["lamplight", "minimal", "bold", "whimsical"]) {
+    const pale = page({ ...BRAND, theme: th, look: look("#F6E27A") });
+    assert.match(tla(pale), /-webkit-text-stroke:\.05em rgba\(25,22,18,\.8\);paint-order:stroke fill/, th + ": pale title ending");
+    const a = acc(pale); if (/color:#F6E27A/i.test(a)) assert.match(a, /-webkit-text-stroke:\.07em rgba\(25,22,18,\.8\)/, th + ": pale highlighted word"); else assert.equal(th, "bold", "only Bold keeps its own tile color for the highlighted word");
+    const orange = page({ ...BRAND, theme: th, look: look("#F08A4B") }); assert.doesNotMatch(tla(orange), /text-stroke/, th + ": orange is left alone"); assert.doesNotMatch(acc(orange), /text-stroke/);
+    const off = page({ ...BRAND, theme: th, look: look("#F6E27A"), outlines: { titles: false, captions: false } }); assert.doesNotMatch(tla(off), /text-stroke/, th + ": Outlines off"); assert.doesNotMatch(acc(off), /text-stroke/);
+  }
+  const plain = page({ ...BRAND, theme: "minimal" }); assert.doesNotMatch(tla(plain), /text-stroke/, "no pick, nothing added");
+  assert.match(plain, /\.cap \.acc \{[^}]*font-weight: 800 !important; -webkit-text-stroke: \.07em rgba\(25,22,18,\.8\); paint-order: stroke fill/, "Minimal's highlighted word is heavy with a dark edge");
+});

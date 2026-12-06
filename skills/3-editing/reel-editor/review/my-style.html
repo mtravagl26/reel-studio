@@ -47,7 +47,7 @@ details.fine > summary small { font-weight: 400; color: var(--mute); margin-left
 <p class="lede">Set this once. Every reel starts in it. A reel you already built keeps the style it was built in.</p>
 <div class="card">
   <div class="row"><div><b>Overall look</b><small>fonts and shapes for everything</small></div><div><div class="picks" id="themes" role="radiogroup" aria-label="Overall look"></div></div></div>
-  <div class="row"><div><b>Highlight color</b><small>one tap colors the end of your titles and your highlighted words</small></div><div><div class="sw" id="swatches" role="radiogroup" aria-label="Highlight color"></div><p class="hint" id="swsay"></p><p class="hint warn" id="swwarn" hidden></p></div></div>
+  <div class="row"><div><b>Highlight color</b><small>one tap colors the end of your titles and your highlighted words</small></div><div><div class="sw" id="swatches" role="radiogroup" aria-label="Highlight color"></div><p class="hint" id="swsay"></p></div></div>
   <div class="row"><div><b>Colors</b><small>tap a circle to change it</small></div><div class="colors" id="colors"></div></div>
   <div class="row"><div><b>Captions</b><small>how your words show</small></div><div><div class="picks" id="captions" role="radiogroup" aria-label="Captions"></div><p class="more"><button class="b" id="capmore" type="button" hidden></button></p></div></div>
   <div class="row"><div><b>Opening</b><small>your first 3 seconds</small></div><div><div class="picks" id="opening" role="radiogroup" aria-label="Opening"></div><p class="more"><button class="b" id="openmore" type="button" hidden></button></p></div></div>
@@ -121,10 +121,7 @@ details.fine > summary small { font-weight: 400; color: var(--mute); margin-left
     const box = $("#swatches"); box.textContent = ""; const cur = hlNow();
     const none = el("button", { type: "button", className: "none", textContent: "As the look has it" }); none.setAttribute("role", "radio"); none.setAttribute("aria-checked", String(cur === "")); none.setAttribute("aria-label", "As the look has it"); none.dataset.swatch = ""; none.addEventListener("click", () => setHighlight("")); box.append(none);
     for (const [hex, name] of SWATCHES) { const b = el("button", { type: "button", title: name }); b.style.setProperty("--sw", hex); b.style.setProperty("--tick", lum(hex) > 0.35 ? "#2C3325" : "#FFFFFF"); b.dataset.swatch = hex; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(cur === hex)); b.setAttribute("aria-label", name); b.addEventListener("click", () => setHighlight(hex)); box.append(b); }
-    const hit = SWATCHES.find(([h]) => h === cur), warn = $("#swwarn");
-    // a pale color over a light wall is hard to read; Outlines (below) put an edge around the words, so say so
-    const pale = !!hit && ratio(cur, "#FFFFFF") < 2.3 && !(pick.outlines.titles && pick.outlines.captions); warn.hidden = !pale;
-    warn.textContent = pale ? "A light color can be hard to read over a light wall. If it is, turn on Outlines for Titles and Captions below: they put an edge around the words." : "";
+    const hit = SWATCHES.find(([h]) => h === cur);   // a pale pick gets a dark edge on its own when the reel is built (scripts/build_reel.py)
     $("#swsay").textContent = cur === null ? "Your title ending and highlighted words have different colors (set under Fine-tune). Tap a dot to make them the same." : hit ? hit[1] + ". It colors both the end of your titles and your highlighted words." : cur ? "A color you picked under Fine-tune." : "Each look uses its own color. Tap a dot to use yours in any look.";
   }
   function drawLook() {

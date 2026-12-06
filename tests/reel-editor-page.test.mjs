@@ -667,6 +667,24 @@ test("My style: look settings and text_on_accent are saved to brand.json, cleane
   });
 });
 
+// after 0.62.0: the Highlight color dots on Touch-ups write the reel's own look settings (edit.json "look"); "" takes them out again.
+test("Touch-ups Highlight color: one color for this reel's title ending and highlighted words, replaced and reported, reset, and My style still sends its colors", { skip: skipReason }, async () => {
+  await withServer(async ({ get, post, home, reel }) => {
+    const edit = () => JSON.parse(fs.readFileSync(path.join(reel, "edit.json"), "utf8"));
+    const my = await (await get("/api/my-style")).json(); assert.equal(typeof my.colors?.pop, "string", "My style sends the brand's colors");
+    const page = fs.readFileSync(path.join(skill, "review", "editor.js"), "utf8");
+    for (const n of ["Butter yellow", "Bright orange", "Pastel Turquoise", "Grossular Green", "Peach Mousse", "Pastel Lavender", "Nantucket Breeze", "Taffy Butter", "Margarita", "Flushing Pink"]) assert.ok(page.includes(n), n);
+    const a = await post("/api/highlight-color", { color: "#99c5c4" }); assert.equal(a.ok, true, JSON.stringify(a)); assert.deepEqual(a.replaced, []);
+    assert.deepEqual(edit().look, { title_accent: { color: "#99C5C4" }, caption_accent: { color: "#99C5C4" } }); assert.equal(a.state.highlightColor.reel, "#99C5C4");
+    const b = await post("/api/highlight-color", { color: "#F6E27A" }); assert.equal(b.replaced.length, 2, "a different color already there is replaced and said so"); assert.equal(edit().look.caption_accent.color, "#F6E27A");
+    assert.equal((await post("/api/highlight-color", { color: "pink" })).ok, false);
+    const c = await post("/api/highlight-color", { color: "" }); assert.equal(c.ok, true); assert.equal("look" in edit(), false, "reset: My style's color is back"); assert.equal(c.state.highlightColor.reel, null);
+    // other look settings in the reel are kept when the color goes
+    const e = edit(); e.look = { gradient: { top: 0.5 }, title_accent: { color: "#F08A4B", weight: 700 } }; fs.writeFileSync(path.join(reel, "edit.json"), JSON.stringify(e));
+    await post("/api/highlight-color", { color: "" }); assert.deepEqual(edit().look, { gradient: { top: 0.5 }, title_accent: { weight: 700 } });
+  });
+});
+
 // Added by By Mel Ross (0.54.1): the HyperFrames agent skills are reading material for Claude. No script reads them, so
 // the setup check warns about them and never ends on MISSING because of them.
 test("the setup check warns about missing HyperFrames guides and does not stop on them", () => {

@@ -199,12 +199,13 @@ function stylePage() {
 }
 // Added by By Mel Ross (0.50.0): the My style page. 1 look, 3 colors, a caption look, an opening look and the sound setting,
 // picked once and kept in brand.json, so every reel starts in them and no look is picked inside a reel.
+// after 0.61.4: a saved theme "lamplight-bold" shows as Lamplight (Lamplight Bold was folded into it)
 function myStyle() {
   const b = brandJSON(), st = b.style && typeof b.style === "object" ? b.style : {};
   const thumb = (dir, id) => (exists(path.join(SKILL, "assets", dir, id + ".jpg")) ? `/${dir}/${id}.jpg` : null);
   const looks = menuLooks().filter((l) => l.status === "built");
   const pick = (group) => looks.filter((l) => l.group === group && thumb("look-thumbs", l.id)).map((l) => ({ id: l.id, name: l.label || l.name, says: l.says || l.does || "", thumb: thumb("look-thumbs", l.id) }));
-  return { name: String(b.name || ""), theme: typeof b.theme === "string" && b.theme !== "none" ? (b.theme === "lamplight-bold" ? "lamplight" : b.theme) : "",   // after 0.61.4: Lamplight Bold is Lamplight now colors: { main: "#141414", pop: "#B9C8A5", light: "#FFFFFF", ...(b.colors || {}) },
+  return { name: String(b.name || ""), theme: typeof b.theme === "string" && b.theme !== "none" ? (b.theme === "lamplight-bold" ? "lamplight" : b.theme) : "", colors: { main: "#141414", pop: "#B9C8A5", light: "#FFFFFF", ...(b.colors || {}) },
     captions: typeof st.captions === "string" ? st.captions : "", opening: typeof st.opening === "string" ? st.opening : "", sfx: b.sfx === "none" ? "none" : "subtle",
     // 0.55.0: the pace every new draft starts with (brand.json "pacing" and "speed"; a reel can still pick its own on the Cut tab)
     pacing: PRESET_SPEED[b.pacing] ? b.pacing : "natural", speed: Math.round(speedOf(b, null) * 100) / 100,
@@ -246,6 +247,25 @@ function setColors(body) {
   if (scope === "reel") { if (Object.keys(got).length) edit.colors = got; else delete edit.colors; }
   else { if (!Object.keys(got).length) throw new Error("pick at least 1 color"); brand.colors = { ...(brand.colors || {}), ...got }; delete edit.colors; writeJSON(P.brand, brand); }
   writeJSON(P.edit, edit);
+}
+// after 0.62.0: the Highlight color dots on Touch-ups. One color for this reel's title ending and highlighted words, written to the
+// reel's own look settings (edit.json "look"), which beat My style's and the theme's. "" takes the reel's colors out, so My style's color
+// (or the look's own) is back. A different color already there (set by hand in edit.json) is replaced and said so.
+function setHighlightColor(body) {
+  requireIdle();
+  const v = body.color == null ? "" : String(body.color);
+  if (v && !HEX.test(v)) throw new Error("a color must look like #B9C8A5");
+  snapshot("highlight color", null, true);
+  const edit = readJSON(P.edit, {}), look = edit.look && typeof edit.look === "object" ? { ...edit.look } : {}, replaced = [];
+  for (const [grp, name] of [["title_accent", "title ending"], ["caption_accent", "highlighted words"]]) {
+    const g = { ...(look[grp] && typeof look[grp] === "object" ? look[grp] : {}) };
+    if (v && g.color && String(g.color).toUpperCase() !== v.toUpperCase()) replaced.push(`the ${name} color ${g.color} set in edit.json`);
+    if (v) g.color = v.toUpperCase(); else delete g.color;
+    if (Object.keys(g).length) look[grp] = g; else delete look[grp];
+  }
+  if (Object.keys(look).length) edit.look = look; else delete edit.look;
+  writeJSON(P.edit, edit);
+  return replaced;
 }
 // Added by By Mel Ross (0.23.0): the highlighted caption word: its text color and an optional box behind it. For this reel
 // (edit.json "caption_highlight") or every reel (brand.json "caption_highlight"). An empty set for this reel goes back to the usual.
@@ -623,6 +643,7 @@ function view() {
     layout: edit.layout || brand.layout || "captions-low", layoutAll: brand.layout || "captions-low",
     captionLead: Number(edit.caption_lead ?? brand.caption_lead) || 0, captionLeadAll: Number(brand.caption_lead) || 0,
     sfxVol: volName(edit.mix?.effects ?? brand.mix?.effects ?? 0), sfxVolAll: volName(brand.mix?.effects ?? 0), hasFinal: exists(P.final),
+    highlightColor: { reel: (() => { const a = edit.look?.title_accent?.color, b = edit.look?.caption_accent?.color; return a && b && String(a).toUpperCase() === String(b).toUpperCase() ? String(a).toUpperCase() : a || b ? "mixed" : null; })(), mine: (() => { const l = core.cleanLook(brand.look); return l.title_accent?.color && l.title_accent.color === l.caption_accent?.color ? l.title_accent.color.toUpperCase() : null; })() },
     colors: { reel: edit.colors || null, all: { main: brand.colors?.main || "#141414", pop: brand.colors?.pop || "#B9C8A5", light: brand.colors?.light || "#FFFFFF" } },
     highlight: (() => { let all = {}, reel = null; try { all = cleanHighlight(brand.caption_highlight); } catch {} try { reel = edit.caption_highlight ? cleanHighlight(edit.caption_highlight) : null; } catch {} return { reel, all, base: highlightBase(edit, brand), handwritten: !!(edit.caption_colors || edit.caption_style) }; })(),
     hasMaster: exists(P.master), cutsStale, dirty: meta.edit_hash !== editHash(), canUndo: history().length > 0, undoLabel: history().slice(-1)[0]?.replace(/^[\d_-]+?-(?=[A-Za-z])/, "") || null,
@@ -1224,6 +1245,7 @@ const server = http.createServer(async (req, res) => {
         if (p === "/api/sfx-volume") { const b = JSON.parse((await readBody(req, 1e4)).toString() || "{}"); setSfxVolume(b); return json(res, 200, { ok: true, state: view() }); }
         if (p === "/api/live") { const b = JSON.parse((await readBody(req, 1e4)).toString() || "{}"); return json(res, 200, { ok: true, live: startLive(!!b.force) }); }
         if (p === "/api/sfx") { const b = JSON.parse((await readBody(req, 1e4)).toString() || "{}"); setSfx(b); return json(res, 200, { ok: true, state: view() }); }
+        if (p === "/api/highlight-color") { const b = JSON.parse((await readBody(req, 1e5)).toString() || "{}"); const replaced = setHighlightColor(b); return json(res, 200, { ok: true, replaced, state: view() }); }
         if (p === "/api/colors") { const b = JSON.parse((await readBody(req, 1e5)).toString() || "{}"); setColors(b); return json(res, 200, { ok: true, state: view() }); }
         if (p === "/api/caption-highlight") { const b = JSON.parse((await readBody(req, 1e5)).toString() || "{}"); setHighlight(b); return json(res, 200, { ok: true, state: view() }); }
         if (p === "/api/theme") { const b = JSON.parse((await readBody(req, 1e5)).toString() || "{}"); setTheme(b); return json(res, 200, { ok: true, state: view() }); }

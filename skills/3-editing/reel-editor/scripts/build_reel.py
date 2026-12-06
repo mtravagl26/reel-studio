@@ -287,6 +287,10 @@ CAP_CHOICE_CSS = ""
 # they were (titles: the look decides; captions: none). The outline takes the opposite of the text's own lightness, so
 # light words get a dark edge and dark words a light one.
 _OUT = brand.get("outlines") if isinstance(brand.get("outlines"), dict) else {}
+# after 0.62.0: a pale color picked for the title ending or the highlighted words (My style's Highlight color dots, or a reel's own) gets a dark
+# edge on its own, even with Outlines off, because pale words over a light wall cannot be read. Plain default colors are left as they were.
+_PALE_EDGE_COLOR = "rgba(25,22,18,.8)"
+_PALE_EDGE = lambda col: bool(col) and bool(re.fullmatch(r"#[0-9a-fA-F]{6}", str(col))) and _theme.luminance(str(col)) > 0.4
 
 
 def _edge(col):
@@ -907,6 +911,9 @@ for i, c in enumerate(edit.get("cards", [])):
                 if _LTA.get("color") and _theme.luminance(_LTA["color"]) > 0.3
                 else None
             )
+            # a pale picked color (a Highlight color dot) also gets a dark edge, so it reads on a light wall, unless Outlines for titles was turned off on My style
+            if _PALE_EDGE(_LTA.get("color")) and _OUT.get("titles") is not False:
+                o += f";-webkit-text-stroke:.05em {_PALE_EDGE_COLOR};paint-order:stroke fill"
             return o + (f";text-shadow:{sh}" if sh else "")
 
         _tsh = _theme.shadow_css(c.get("shadow") or _LT.get("shadow"))
@@ -2553,6 +2560,8 @@ for i, c in enumerate(_caps_all):
         if CAP_ACC_BG
         else ""
     )
+    if _LCA.get("color") and str(CAP_ACC).upper() == str(_LCA["color"]).upper() and not CAP_ACC_BG and _OUT.get("captions") is not False and _PALE_EDGE(CAP_ACC):
+        acc_box += f";-webkit-text-stroke:.07em {_PALE_EDGE_COLOR};paint-order:stroke fill"
     spans = "".join(
         (
             f'<span class="acc{" accbox" if CAP_ACC_BG else ""}" style="{blk}{font(acc_role, int(px * big))}{acc_it};color:{CAP_ACC}{acc_box}">{esc(case(w["text"]))}</span> '
