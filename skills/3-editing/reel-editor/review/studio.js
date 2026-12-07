@@ -510,7 +510,8 @@
     }
     $("#capmodenote").textContent = (CAPMODES.find((m) => m[0] === cur) || CAPMODES[0])[2];
     const lay = $("#caplay"); lay.textContent = "";
-    for (const [id, name] of [["captions-low", "Low, under my face"], ["captions-high", "High, above my head"], ["split", "Split screen: me in the bottom half"]]) {   // 0.61.0: the Split screen style
+    for (const [id, name] of [["captions-low", "Low, under my face"], ["captions-high", "High, above my head"], ["split", "Split screen: me in the bottom half"]].filter(([id]) => id !== "split" || layoutNow() === "split")) {   // split is a different reel layout, so it only shows when the reel is already in it (so it can be switched away from)
+        // 0.61.0: the Split screen style
       const b = el("button", { type: "button", textContent: name }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(id === layoutNow())); b.dataset.lay = id;
       b.addEventListener("click", () => mutate(() => { S.layout = id === ((R.style && R.style.layout) || "captions-low") ? null : id; })); lay.append(b);
     }
