@@ -490,15 +490,15 @@
       b.addEventListener("click", () => mutate(() => { S.theme = t.id === (R.theme ?? "") ? null : t.id; }));
       box.append(b);
     }
-    const base = R.colors || {}, now = { ...base, ...(S.colors || {}) }, sw = $("#swatches"); sw.textContent = "";
+    const base = R.colors || {}, now = { ...base, ...(S.colors || {}) }, sw = $("#swatches"); sw.textContent = ""; $("#colorreset").textContent = "";
     for (const [k, name, what] of [["main", "Main", "text and dark shapes"], ["pop", "Pop", "highlights and accents"], ["light", "Light", "card backgrounds"]]) {
       if (!HEX.test(now[k] || "")) continue;
       const inp = el("input", { type: "color", value: now[k] }); inp.setAttribute("aria-label", name + " color"); inp.dataset.color = k;
       inp.addEventListener("change", () => mutate(() => { S.colors = { ...base, ...(S.colors || {}), [k]: inp.value.toUpperCase() }; }));
       sw.append(el("label", {}, inp, el("span", { innerHTML: `<b>${name}</b>: ${what}` })));
     }
-    if (S.colors) { const r = el("button", { type: "button", className: "b sm", textContent: "Back to my brand colors" }); r.addEventListener("click", () => mutate(() => { S.colors = null; })); sw.append(r); }
-    $("#colornote").textContent = S.colors ? "This reel has its own colors. Every look uses these 3." : "These are your brand colors. Every look uses these 3. Changing one here changes it for this reel only.";
+    if (S.colors) { const r = el("button", { type: "button", className: "b sm", textContent: "Reset" }); r.addEventListener("click", () => mutate(() => { S.colors = null; })); $("#colorreset").append(r); }
+    $("#colornote").textContent = S.colors ? "This reel has its own colors." : "Your brand colors. Every look uses these 3.";
   }
   const CAPMODES = [["phrase", "Only words I mark", "The words you tap on the Cut tab get the highlight color."], ["spoken", "Each word as I say it", "Every word lights up while you say it."], ["word", "One word at a time", "Captions show 1 word at a time, big."]];
   const layoutNow = () => S.layout || (R.style && R.style.layout) || "captions-low";
@@ -514,7 +514,7 @@
       const b = el("button", { type: "button", textContent: name }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(id === layoutNow())); b.dataset.lay = id;
       b.addEventListener("click", () => mutate(() => { S.layout = id === ((R.style && R.style.layout) || "captions-low") ? null : id; })); lay.append(b);
     }
-    const hl = hlNow(), row = $("#capstyle"), set = (patch) => mutate(() => { S.highlight = { ...hlNow(), ...patch }; }); row.textContent = "";
+    const hl = hlNow(), row = $("#capstyle"), rst = $("#capreset"), set0 = (rst.textContent = ""), set = (patch) => mutate(() => { S.highlight = { ...hlNow(), ...patch }; }); row.textContent = "";
     const main = () => ((S.colors || {}).main || (R.colors || {}).main || "#141414").toUpperCase();
     const pick = (name, key, val, off) => { const inp = el("input", { type: "color", value: HEX.test(val || "") ? val : "#FFFFFF", disabled: !!off }); inp.setAttribute("aria-label", name); inp.dataset.hl = key;
       inp.addEventListener("change", () => set({ [key]: inp.value.toUpperCase() })); row.append(el("label", {}, inp, el("b", { textContent: name }))); };
@@ -523,8 +523,8 @@
     const sizeLab = el("b", { textContent: "Size " + size.value });
     size.addEventListener("input", () => { sizeLab.textContent = "Size " + size.value; }); size.addEventListener("change", () => set({ size: +size.value }));
     row.append(el("label", {}, sizeLab, size));
-    if (HEX.test(hl.words || "")) pick("Words", "words", hl.words);
-    if (HEX.test(hl.text || "")) pick("Highlighted word", "text", hl.text);
+    if (HEX.test(hl.words || "")) pick("Caption color", "words", hl.words);
+    if (HEX.test(hl.text || "")) pick("Highlight color", "text", hl.text);
     const boxOn = hl.bg && hl.bg !== "none", allOn = hl.box && hl.box !== "none";
     const c1 = el("input", { type: "checkbox", checked: !!boxOn, id: "hlon" }); c1.addEventListener("change", () => set(c1.checked ? { bg: (hl.text || "#FFFFFF").toUpperCase(), text: main(), textWas: hl.text } : { bg: "none", ...(hl.textWas ? { text: hl.textWas } : {}) }));   // unticking gives the word its color back
     row.append(el("label", {}, c1, el("b", { textContent: "Box behind the highlighted word" })));
@@ -532,13 +532,17 @@
     const c2 = el("input", { type: "checkbox", checked: !!allOn, id: "cbon" }); c2.addEventListener("change", () => set(c2.checked ? { box: "#FFFFFF", ...(/^#fff/i.test(hl.words || "") ? { words: main() } : {}) } : { box: "none" }));
     row.append(el("label", {}, c2, el("b", { textContent: "Box behind all the words" })));
     if (allOn) pick("Its color", "box", hl.box);
-    if (S.highlight || S.capmode || S.layout) { const r = el("button", { type: "button", className: "b sm", textContent: "Back to this look's captions" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; S.capmode = null; S.layout = null; })); row.append(r); }
+    if (S.highlight || S.capmode || S.layout) { const r = el("button", { type: "button", className: "b sm", textContent: "Reset" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; S.capmode = null; S.layout = null; })); rst.append(r); }
+    { const sm = $("#capsample"); sm.textContent = ""; const px = Math.round((hl.size || 96) * 0.3), boxA = hl.box && hl.box !== "none", boxH = hl.bg && hl.bg !== "none"; sm.style.fontSize = px + "px";   // the sample shows the words, the highlight and the boxes as set
+      const w = (t) => { const s = el("span", { textContent: t }); s.style.color = HEX.test(hl.words || "") ? hl.words : "#FFFFFF"; if (boxA) { s.className = "sw"; s.style.background = hl.box; } return s; };
+      const a = el("span", { className: "sa", textContent: "simple" }); a.style.color = HEX.test(hl.text || "") ? hl.text : "#FFFFFF"; if (boxH) a.style.background = hl.bg;
+      sm.append(w("make it "), a, w(" clear")); }
     // 0.61.4: say so when the words can't be read on their box, and what the build does about it (build_reel.py _readable)
     { const lum = (h) => { const c = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
       const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, ok = (a, b) => !(HEX.test(a || "") && HEX.test(b || "")) || ratio(a, b) >= 2.5;
       const bad = []; if (allOn && !ok(hl.words, hl.box)) bad.push("the words on their box"); if (!ok(hl.text, boxOn ? hl.bg : allOn ? hl.box : "")) bad.push("the highlighted word on its box");
       if (bad.length) row.append(el("p", { className: "hint warn", id: "capwarn", textContent: `These colors are too close to read: ${bad.join(" and ")}. Pick a darker or lighter color, or the build picks one that reads.` })); }
-    $("#capnote").textContent = S.highlight || S.capmode || S.layout ? "These are your choices for this reel. They stay as you set them, whatever look or colors you pick above." : "These follow the look you pick above until you change one. After that they stay as you set them.";
+    $("#capnote").textContent = S.highlight || S.capmode || S.layout ? "Changed for this reel only. They stay as you set them." : "These follow your style until you change one.";
   }
   // --- graphics on the line ---
   const KEEP = { k: "Keep", c: "Change", d: "Remove" };

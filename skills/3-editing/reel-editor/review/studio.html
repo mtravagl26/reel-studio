@@ -159,6 +159,8 @@ h3 { font-size: 15px; margin: 18px 0 8px; font-weight: 700; } .hint { font-size:
 .lookcard { text-align: left; padding: 12px; min-height: 44px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); cursor: pointer; font: inherit; }
 .lookcard b { display: block; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 21px; line-height: 1.1; } .lookcard span { display: block; font-size: 13px; margin-top: 4px; opacity: .85; }
 .lookcard[aria-checked="true"] { background: var(--ink); color: var(--bg); box-shadow: 3px 3px 0 var(--orange, #D98159); }
+#reelonly .rcard { border: 1.5px solid var(--line); border-radius: var(--r); padding: 4px 14px 14px; margin: 12px 0; } #reelonly .rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #reelonly .rhead h3 { margin: 12px 0 6px; }
+.capsample { background: #3a3a38; border-radius: var(--r); padding: 14px 16px; margin: 6px 0 10px; font-weight: 700; line-height: 1.5; min-height: 44px; } .capsample .sw { padding: 0 .25em; border-radius: .2em; } .capsample .sa { display: inline-block; padding: 0 .1em; border-radius: .2em; }
 .swatches { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; } .swatches label { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; }
 .swatches input[type=color] { width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: var(--r); background: none; cursor: pointer; }
 .swatches input[type=range] { width: 180px; } .swatches input[type=checkbox] { width: 20px; height: 20px; }
@@ -263,21 +265,28 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
         <div class="tlrow"><span class="hint">How many graphics Claude adds when it makes a draft:</span><span class="amt" id="amount" role="radiogroup" aria-label="How many graphics"></span></div>
       </details>
       <details id="reelonly">
-        <summary>Only this reel: different colors or captions</summary>
-        <p class="hint">Your style sets these for every reel. Change one here and it changes for this reel only.</p>
+        <summary>Only this reel: change colors or captions</summary>
+        <p class="hint">These start from your style. Change one and it changes for this reel only. Each card has its own Reset.</p>
       <div class="looks" id="looks" role="radiogroup" aria-label="Look for this reel" hidden></div>
-      <h3>Colors</h3>
-      <div class="swatches" id="swatches"></div>
-      <p class="hint" id="colornote"></p>
-        <h3>Captions</h3>
-      <h4>How the words light up</h4>
-      <div class="seg" id="capmodes" role="radiogroup" aria-label="How the words light up"></div>
-      <p class="hint" id="capmodenote"></p>
-      <h4>Where they sit</h4>
-      <div class="seg" id="caplay" role="radiogroup" aria-label="Where captions sit"></div>
-      <h4>Size and colors</h4>
-      <div class="swatches" id="capstyle"></div>
-      <p class="hint" id="capnote"></p>
+      <div class="rcard">
+        <div class="rhead"><h3>Colors</h3><span id="colorreset"></span></div>
+        <div class="swatches" id="swatches"></div>
+        <p class="hint" id="colornote"></p>
+      </div>
+      <div class="rcard">
+        <div class="rhead"><h3>When words light up, and where</h3><span id="capreset"></span></div>
+        <h4>How the words light up</h4>
+        <div class="seg" id="capmodes" role="radiogroup" aria-label="How the words light up"></div>
+        <p class="hint" id="capmodenote"></p>
+        <h4>Where they sit</h4>
+        <div class="seg" id="caplay" role="radiogroup" aria-label="Where captions sit"></div>
+      </div>
+      <div class="rcard">
+        <div class="rhead"><h3>Caption text</h3></div>
+        <div id="capsample" class="capsample" aria-hidden="true"></div>
+        <div class="swatches" id="capstyle"></div>
+        <p class="hint" id="capnote"></p>
+      </div>
       </details>
       <div class="next"><span></span><button class="b pri" type="button" data-next="audio">Next: 3 Sound</button></div>
     </section>
