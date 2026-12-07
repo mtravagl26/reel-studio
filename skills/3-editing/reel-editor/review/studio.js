@@ -768,6 +768,7 @@
         card.append(el("label", { textContent: "More pictures on this scene" }), more, el("p", { className: "hint", textContent: "Up to 6. You pick how they're arranged next." })); }
     }
     if (!g.mine && st !== "d" && Array.isArray(g.alts) && g.alts.length) card.append(tryAnother(g));   // 0.57.0
+    if (!g.mine && st !== "d") { const ml = moreLooks(g); if (ml) card.append(ml); }   // 0.63.0
     if (!g.mine) card.append(seg);   // 0.52.0: on something they added themselves, Keep means nothing and Remove is "Take it out of my reel"
     if (st === "c" && !g.mine) {
       const inp = el("input", { type: "text", placeholder: "For example: make it a list of 3", value: boardOf(g.id).note || "" }); inp.id = "gnote";
@@ -915,6 +916,38 @@
   // tile is a frame of the clip with that option's outline where it would sit, its kind and its words. Picking one swaps
   // it in at once, at the same moment in the reel, and it builds from the button. Settings that belong to the option
   // they are leaving (its own look, spot, size, reworded text) are cleared, since they don't carry over to another kind.
+  // 0.63.0: the looks a scene can switch to. Only the looks for the kind of scene it is: an opening gets hooks, a scene in the middle
+  // gets layouts, the last line gets endings. A look that works with the scene's own words is listed plainly; a look that needs a
+  // picture, a GIF or clips from the person says so, in words, and is never hidden. Picking one queues it for Claude to build.
+  let SCENELOOKS = null;
+  fetch("/api/scene-looks").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok) { SCENELOOKS = j.looks; if (R) renderDetail(); } }).catch(() => {});
+  function sceneKind(g) {
+    if (g.type === "cta") return "ending";
+    const line = GFX.filter((x) => !x.gone && !x.mine && !x.group).sort((a, b) => a.start - b.start);
+    if ((line[0] && line[0].id === g.id) || g.start < 4) return "hook";
+    return "layout";
+  }
+  const SCENE_WORDS = { hook: "an opening", layout: "a scene in the middle of the reel", ending: "the ending" };
+  function moreLooks(g) {
+    if (!SCENELOOKS || g.mine || g.group) return null;
+    const kind = sceneKind(g), have = new Set((g.alts || []).map((a) => a && a.lookId).filter(Boolean));
+    const fits = SCENELOOKS.filter((l) => l.scenes.includes(kind) && !have.has(l.id));
+    if (!fits.length) return null;
+    const picked = boardOf(g.id).lookPick, pick = (l) => mutate(() => { S.board[g.id] = { ...boardOf(g.id), state: "c", lookPick: l.id, note: `Use the "${l.name}" look (${l.id}) for this scene.${l.needs ? ` It needs: ${l.needs.text}.` : ""}` }; });
+    const d = el("details", { className: "morelooks" }); d.dataset.kind = kind; d.open = !!picked;
+    d.append(el("summary", { textContent: `More looks for ${SCENE_WORDS[kind]} (${fits.length})` }));
+    const row = (l) => {
+      const b = el("button", { type: "button", className: "b sm", textContent: l.needs ? "Use it anyway" : "Use this look" }); b.dataset.pick = l.id; b.addEventListener("click", () => pick(l));
+      const r = el("div", { className: "mlook" + (picked === l.id ? " on" : "") }, el("b", { textContent: l.name }), el("span", { className: "hint", textContent: l.when ? l.when.replace(/^card type[^:]*:\s*/i, "") : "" }));
+      if (l.needs) r.append(el("p", { className: "warn need", textContent: `Not recommended without this. If you still want it, you'd need: ${l.needs.text}.` }));
+      r.append(b); return r;
+    };
+    const ready = fits.filter((l) => !l.needs), need = fits.filter((l) => l.needs);
+    if (ready.length) { d.append(el("h4", { textContent: "Work with this scene's own words" })); ready.forEach((l) => d.append(row(l))); }
+    if (need.length) { d.append(el("h4", { textContent: "Need something from you" })); need.forEach((l) => d.append(row(l))); }
+    if (picked) { const l = fits.find((x) => x.id === picked); if (l) d.append(el("p", { className: "hint", textContent: l.needs ? `You picked ${l.name}. Add what it needs with the button under "What should change?" below, then Claude builds it at your next build.` : `You picked ${l.name}. Claude builds it at your next build, with this scene's words.` })); }
+    return d;
+  }
   function tryAnother(g) {
     const wrap = el("div", { className: "tryrow" }), tiles = el("div", { className: "fits arrs" }), cur = Number.isInteger(boardOf(g.id).alt) && g.alts[boardOf(g.id).alt] ? boardOf(g.id).alt : -1;
     const key = P.toSrc(Math.min(P.cutDur - 0.05, g.start + 0.4)).toFixed(1), base = decisions();
@@ -925,6 +958,7 @@
       const cv = el("canvas"); cv.width = 176; cv.height = 312; cv.dataset.key = key; if (THUMBS.has(key)) paint(cv, THUMBS.get(key)); else thumbQ.push({ src: +key, key });
       const [x, y, w, h] = o.place, box = el("i", { className: "opt", textContent: plainName(o) }); Object.assign(box.style, { left: x / 10.8 + "%", top: y / 19.2 + "%", width: w / 10.8 + "%", height: h / 19.2 + "%" });
       const b = el("button", { type: "button", className: "fit" }, el("span", { className: "fr" }, cv, box), el("b", { textContent: k < 0 ? "As drafted" : (g.alts[k].name && String(g.alts[k].name).slice(0, 40)) || plainName(o) }), el("small", { textContent: words(o) || plainName(o) }));
+      if (k >= 0 && g.alts[k].why) b.append(el("small", { className: "why", textContent: String(g.alts[k].why).slice(0, 90) }));   // 0.63.0: why this one is recommended
       b.dataset.alt = String(k); b.setAttribute("aria-pressed", String(k === cur));
       b.addEventListener("click", () => mutate(() => { S.board[g.id] = as(k); })); tiles.append(b);
     }

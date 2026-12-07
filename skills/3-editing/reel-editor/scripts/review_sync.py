@@ -7,7 +7,8 @@ The cut timeline is computed by review/core.js (run with node), the same file th
 proposal.json (Claude writes this per reel):
   {"title", "proposedCut": [[srcStart, srcEnd], ...] (kept lines), "accentWords": ["claude", ...],
    "cards": [{"id","type","kind","what","anchor":"word","after":srcSec,"end_anchor"?,"place":[x,y,w,h], "sfx":{"name","db"}, ...build_reel fields}]}
-   A card may carry "alts": up to 3 other ways to show the same line, each {"type", "name"?, ...build_reel fields}.
+
+   An alternate may also carry "why" (one short reason it is recommended, shown on its tile) and "lookId" (a Style Menu look id).
    The Edit page offers them as "Try another"; the pick swaps in at the same words and builds with no further help.
 """
 
@@ -659,6 +660,8 @@ def do_import(reel, review):
                 "mine",
                 "alts",  # 0.57.0: the alternates stay in the draft (proposal.json), not on the built card
                 "alt",
+                "why",  # 0.63.0: page-only notes on an alternate
+                "lookId",
                 "name",
                 "group",  # 0.53.0: several pictures on 1 scene: which scene, which picture, how many, and how arranged
                 "gk",
