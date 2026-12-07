@@ -827,7 +827,7 @@ for i, c in enumerate(edit.get("cards", [])):
         # the hook says it: captions step aside ("quiet": false keeps them)
         if c.get("quiet", True):
             quiet.append((a, b))
-        # Added by By Mel Ross (0.19.0, Style Menu H6-H19, L22, L23): *word* = that word in the highlight color; "font": head | body |
+        # Added by By Mel Ross (0.19.0, Style Menu H6-H19, L22, L23): *word* = that word in the highlight color ("accent_text": a hex color for that word's letters when it sits on a marker, default the main color); "font": head | body |
         # accent | hand | serif; "italic": true; "sub": a small line under the headline; "labels": ["before", "after"] = 2 small
         # labels under it with a mark between them.
         tfont = c.get("font", "head")
@@ -838,7 +838,7 @@ for i, c in enumerate(edit.get("cards", [])):
         hi_css = (
             f"color:{hi_col}"
             if _contrast(hi_col, c.get("color", MAIN)) >= 2.2
-            else f"background:{hi_col};color:{MAIN};padding:0 .14em;border-radius:.14em;-webkit-text-stroke:0;text-shadow:none"
+            else f"background:{hi_col};color:{c.get('accent_text', MAIN)};padding:0 .14em;border-radius:.14em;-webkit-text-stroke:0;text-shadow:none"
         )
         # Added by By Mel Ross (0.48.0, Style Menu C17): ^!^ colors 1 character. brand.json "title_char": "auto" (or "char":
         # "auto" on the card) colors the closing ! or ? of a title that marks nothing itself; "char": false turns it off.

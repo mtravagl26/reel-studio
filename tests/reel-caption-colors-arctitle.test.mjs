@@ -135,3 +135,12 @@ test("caption colors: words that can't be read on their box are swapped for a co
   const nobox = makeReel({ edit: { captions: caps, caption_highlight: { words: "#FFFFFF", text: "#FFFFFF" } } });
   assert.match(capStyle(nobox.html), /color:#FFFFFF/); assert.doesNotMatch(nobox.out, /can't be read/);
 });
+
+// Added by By Mel Ross (0.63.0): a marked word in a title that sits on a marker box (its color is too close to the title's) takes
+// the main color for its letters, unless the card says "accent_text" (white on marigold, for one).
+test("a title's marked word on a marker: letters default to the main color, and accent_text overrides", { skip: skipReason }, () => {
+  const card = (extra) => ({ type: "title", text: "make it *simple*", color: "#FFFFFF", accent_color: "#F5A800", start: 0.3, end: 3, ...extra });
+  const mark = (html) => html.match(/background:#F5A800;color:(#[0-9a-fA-F]{6})/i)?.[1]?.toUpperCase();
+  assert.equal(mark(makeReel({ edit: { cards: [card({})] } }).html), "#0D2B2D", "default: the main color");
+  assert.equal(mark(makeReel({ edit: { cards: [card({ accent_text: "#FFFFFF" })] } }).html), "#FFFFFF", "accent_text: white letters");
+});
