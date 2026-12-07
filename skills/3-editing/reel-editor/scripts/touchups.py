@@ -22,7 +22,7 @@ import card_timing  # Added by By Mel Ross: a card's "on_word" is carried as the
 # what an import writes; any other key in edit.json was added by hand
 BUILT_KEYS = {"captions", "punch", "cards", "hash", "theme", "colors", "caption_highlight", "sfx", "sfx_events", "caption_mode", "layout"}
 # 0.62.0: the reel-wide look. It can be set on the review page or by hand in edit.json; resolve_look() decides which stands
-LOOK_KEYS = ("theme", "colors", "caption_highlight", "sfx", "caption_mode", "layout")
+LOOK_KEYS = ("theme", "colors", "caption_highlight", "sfx", "caption_mode", "layout", "caption_style")
 LOOK_NAMES = {
     "theme": "look",
     "colors": "colors",
@@ -30,6 +30,7 @@ LOOK_NAMES = {
     "sfx": "sound effects setting",
     "caption_mode": "caption style",
     "layout": "caption position",
+    "caption_style": "caption height",
 }
 TIME_KEYS = ("start", "end")
 EPS = 0.03

@@ -188,7 +188,7 @@ try {
   assert.match(await js(`document.querySelector("#gdetail .giphy-mark").textContent`), /Powered By\s+GIPHY/);
   await click('#gdetail [data-state="k"]');
   assert.equal(await js(`getComputedStyle(document.querySelector("#looks")).display`), "none", "0.51.0: the old look grid is really hidden (in 0.50.0 its own styling kept it on screen)");
-  assert.ok(await js(`document.querySelector("#scenes").getBoundingClientRect().top < document.querySelector("#reelonly").getBoundingClientRect().top`), "scenes come first; this-reel-only colors and captions are folded under them");
+  assert.ok(await js(`document.querySelector("#reelonly").getBoundingClientRect().top < document.querySelector("#scenes").getBoundingClientRect().top`), "captions and colors for this reel come first, so captions are set before the scenes");
   // 0.51.0: the Scenes strip. A "Just you" scene offers 3 ways to add; words build from the button, a description goes to Claude
   await until(`document.querySelectorAll("#scenes .scn").length >= 2 && !!document.querySelector('#scenes .scn[data-scene^="you@"]')`, "the scene strip, with a Just you scene");
   assert.equal(await js(`!!document.querySelector("#lookbook") || !!document.querySelector("#addform") || !!document.querySelector("#addg")`), false, "no catalog and no old add form on this tab");

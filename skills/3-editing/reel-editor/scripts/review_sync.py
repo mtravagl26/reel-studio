@@ -465,6 +465,12 @@ def look_settings(d):
     # 0.26.0: captions above the head or at the bottom; 0.61.0: "split" is the Split screen style
     if d.get("layout") in ("captions-high", "captions-low", "split"):
         out["layout"] = d["layout"]
+    # 0.63.0: the captions dragged to an exact height on the page (100 to 1800, the build's own limits). The height is the low
+    # position's, so a dragged reel is "captions-low" unless it is a Split screen reel (which ignores it).
+    cy = d.get("capY")
+    if isinstance(cy, (int, float)) and not isinstance(cy, bool) and 100 <= cy <= 1800 and out.get("layout") != "split":
+        out["caption_style"] = {"y": int(cy)}
+        out["layout"] = "captions-low"
     # 0.23.0: caption colors picked on the review page
     if isinstance(d.get("highlight"), dict):
         import theme as _th
@@ -488,6 +494,10 @@ def decisions_from_look(d, look):
             d["capmode"] = v
         elif k == "caption_highlight":
             d["highlight"] = _th._highlight(v)
+        elif k == "caption_style":
+            y = v.get("y") if isinstance(v, dict) else None
+            if isinstance(y, (int, float)) and not isinstance(y, bool):
+                d["capY"] = int(y)
         else:  # colors, layout: same words on both sides
             d[k] = v
     return d
@@ -553,7 +563,7 @@ def do_import(reel, review):
         saved = json.load(open(review))
         if also_cut:
             saved["cut"] = d["cut"]
-        for k in ("theme", "sfxAll", "capmode", "highlight", "colors", "layout"):
+        for k in ("theme", "sfxAll", "capmode", "highlight", "colors", "layout", "capY"):
             if look_back and k in d and d[k] != saved.get(k):
                 saved[k] = d[k]
         saved["updatedAt"] = f"touch-ups-{len(d['cut'])}-{also_cut[0] if also_cut else 'look'}"
