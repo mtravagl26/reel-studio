@@ -1,268 +1,273 @@
 {
- "_note": "Added 0.63.0. For the Edit page's scene look picker (review/studio.js moreLooks). scenes: what kind of scene a look can go on (hook = the opening, layout = a scene in the middle, ending = the last line). needs: what the person must supply before the look works: text is a plain phrase, photos/clips are counts. A look with no needs works with the scene's own words alone. Captions looks are not listed: they are set once, under Captions. Keep this in step with assets/style-menu.json (tests/look_needs_check.py).",
- "looks": {
-  "H2": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H3": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "L7": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H6": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H7": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H10": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H12": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H14": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H15": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H16": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H17": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H19": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "L22": {
-   "scenes": [
-    "hook"
-   ]
-  },
-  "H11": {
-   "scenes": [
-    "hook",
-    "ending"
-   ]
-  },
-  "L23": {
-   "scenes": [
-    "hook",
-    "layout"
-   ]
-  },
-  "H8": {
-   "scenes": [
-    "hook"
-   ],
-   "needs": {
-    "text": "your logo as an image file",
-    "photos": 1
-   }
-  },
-  "H13": {
-   "scenes": [
-    "hook"
-   ],
-   "needs": {
-    "text": "a reaction GIF or a picture for the relatable line",
-    "photos": 1
-   }
-  },
-  "H20": {
-   "scenes": [
-    "hook"
-   ],
-   "needs": {
-    "text": "a Mac, for the sparkles that follow your hand (without one, only the arched title builds)",
-    "mac": true
-   }
-  },
-  "L4": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L6": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L8": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L10": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L14": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L15": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L16": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L17": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L24": {
-   "scenes": [
-    "layout"
-   ]
-  },
-  "L21": {
-   "scenes": [
-    "ending"
-   ]
-  },
-  "L1": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "a slide, a screenshot or a screen recording to show",
-    "photos": 1
-   }
-  },
-  "L2": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "3 photos of the work you're talking about",
-    "photos": 3
-   }
-  },
-  "L9": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "1 photo to stick beside your face",
-    "photos": 1
-   }
-  },
-  "L11": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "a picture, logo or screenshot for the top half",
-    "photos": 1
-   }
-  },
-  "L12": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "3 or more photos of finished work",
-    "photos": 3
-   }
-  },
-  "L13": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "2 logos, one for each side of your face",
-    "photos": 2
-   }
-  },
-  "L19": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "a reaction GIF",
-    "photos": 1
-   }
-  },
-  "L20": {
-   "scenes": [
-    "layout",
-    "ending"
-   ],
-   "needs": {
-    "text": "the cover or last slide of your carousel, as a picture",
-    "photos": 1
-   }
-  },
-  "L25": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "a picture or screen recording for each chapter",
-    "photos": 2
-   }
-  },
-  "L26": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "2 or more pictures of the objects (background removal needs a Mac; without one they get a white sticker border)",
-    "photos": 2
-   }
-  },
-  "L27": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "several short video clips of your work",
-    "clips": 3
-   }
-  },
-  "L28": {
-   "scenes": [
-    "layout"
-   ],
-   "needs": {
-    "text": "a picture or video clip to fill the screen",
-    "photos": 1
-   }
+  "_note": "Added 0.63.0. For the Edit page's scene look picker (review/studio.js moreLooks). scenes: what kind of scene a look can go on (hook = the opening, layout = a scene in the middle, ending = the last line). needs: what the person must supply before the look works: text is a plain phrase, photos/clips are counts. A look with no needs works with the scene's own words alone. Captions looks are not listed: they are set once, under Captions. Keep this in step with assets/style-menu.json (tests/look_needs_check.py).",
+  "looks": {
+    "H2": {
+      "scenes": [
+        "hook"
+      ],
+      "number": true
+    },
+    "H3": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "L7": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "H6": {
+      "scenes": [
+        "hook"
+      ],
+      "number": true
+    },
+    "H7": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "H10": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "H12": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "H14": {
+      "scenes": [
+        "hook"
+      ],
+      "number": true
+    },
+    "H15": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "H16": {
+      "scenes": [
+        "hook"
+      ],
+      "number": true
+    },
+    "H17": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "H19": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "L22": {
+      "scenes": [
+        "hook"
+      ]
+    },
+    "H11": {
+      "scenes": [
+        "hook",
+        "ending"
+      ]
+    },
+    "L23": {
+      "scenes": [
+        "hook",
+        "layout"
+      ]
+    },
+    "H8": {
+      "scenes": [
+        "hook"
+      ],
+      "needs": {
+        "text": "your logo as an image file",
+        "photos": 1
+      }
+    },
+    "H13": {
+      "scenes": [
+        "hook"
+      ],
+      "needs": {
+        "text": "a reaction GIF or a picture for the relatable line",
+        "photos": 1
+      }
+    },
+    "H20": {
+      "scenes": [
+        "hook"
+      ],
+      "needs": {
+        "text": "a Mac, for the sparkles that follow your hand (without one, only the arched title builds)",
+        "mac": true
+      }
+    },
+    "L4": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L6": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L8": {
+      "scenes": [
+        "layout"
+      ],
+      "number": true
+    },
+    "L10": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L14": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L15": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L16": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L17": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L24": {
+      "scenes": [
+        "layout"
+      ]
+    },
+    "L21": {
+      "scenes": [
+        "ending"
+      ]
+    },
+    "L1": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "a slide, a screenshot or a screen recording to show",
+        "photos": 1
+      }
+    },
+    "L2": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "3 photos of the work you're talking about",
+        "photos": 3
+      }
+    },
+    "L9": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "1 photo to stick beside your face",
+        "photos": 1
+      }
+    },
+    "L11": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "a picture, logo or screenshot for the top half",
+        "photos": 1
+      }
+    },
+    "L12": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "3 or more photos of finished work",
+        "photos": 3
+      }
+    },
+    "L13": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "2 logos, one for each side of your face",
+        "photos": 2
+      }
+    },
+    "L19": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "a reaction GIF",
+        "photos": 1
+      }
+    },
+    "L20": {
+      "scenes": [
+        "layout",
+        "ending"
+      ],
+      "needs": {
+        "text": "the cover or last slide of your carousel, as a picture",
+        "photos": 1
+      }
+    },
+    "L25": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "a picture or screen recording for each chapter",
+        "photos": 2
+      }
+    },
+    "L26": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "2 or more pictures of the objects (background removal needs a Mac; without one they get a white sticker border)",
+        "photos": 2
+      }
+    },
+    "L27": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "several short video clips of your work",
+        "clips": 3
+      }
+    },
+    "L28": {
+      "scenes": [
+        "layout"
+      ],
+      "needs": {
+        "text": "a picture or video clip to fill the screen",
+        "photos": 1
+      }
+    }
   }
- }
 }

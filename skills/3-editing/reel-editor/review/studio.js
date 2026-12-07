@@ -928,24 +928,42 @@
     return "layout";
   }
   const SCENE_WORDS = { hook: "an opening", layout: "a scene in the middle of the reel", ending: "the ending" };
+  // 0.64.0: thin rows, a tiny picture each. Tap a row and the example frame of that look shows in the player (#lookex), tagged "Example".
+  const lookEx = (l) => { const x = $("#lookex"); if (!x) return; if (!l) { x.hidden = true; return; } x.querySelector("img").src = `/look-thumbs/${l.id}.jpg`; x.hidden = false; };
+  { const x = $("#lookex"); if (x) x.querySelector(".lxx").addEventListener("click", () => { x.hidden = true; document.querySelectorAll(".mlook.open").forEach((r) => r.classList.remove("open")); }); }
+  const hasNumber = (g) => { const t = [capsIn(g), g.text, g.title, g.value, g.label].filter((v) => typeof v === "string").join(" "); return /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|hundred|thousand|million|billion|half|double|triple)\b/i.test(t); };
+  const capsIn = (g) => CAPS.filter((c) => !c.gone && c.start < (g.end || g.start + 3) && c.end > g.start).map(capText).join(" ");
+  const oneLine = (t) => { const s = String(t || "").replace(/^card type[^:]*:\s*/i, ""); const m = /^(.{12,110}?[.!?])(\s|$)/.exec(s); return (m ? m[1] : s.slice(0, 110)); };
   function moreLooks(g) {
+    lookEx(null);
     if (!SCENELOOKS || g.mine || g.group) return null;
     const kind = sceneKind(g), have = new Set((g.alts || []).map((a) => a && a.lookId).filter(Boolean));
     const fits = SCENELOOKS.filter((l) => l.scenes.includes(kind) && !have.has(l.id));
     if (!fits.length) return null;
-    const picked = boardOf(g.id).lookPick, pick = (l) => mutate(() => { S.board[g.id] = { ...boardOf(g.id), state: "c", lookPick: l.id, note: `Use the "${l.name}" look (${l.id}) for this scene.${l.needs ? ` It needs: ${l.needs.text}.` : ""}` }; });
+    // a look built around a real number needs one from the person when this scene's words don't have one
+    const need = (l) => l.needs || (l.number && !hasNumber(g) ? { text: "a real number from you (this scene's words don't have one)" } : null);
+    const picked = boardOf(g.id).lookPick, pick = (l) => mutate(() => { const n = need(l); S.board[g.id] = { ...boardOf(g.id), state: "c", lookPick: l.id, note: `Use the "${l.name}" look (${l.id}) for this scene.${n ? ` It needs: ${n.text}.` : ""}` }; });
     const d = el("details", { className: "morelooks" }); d.dataset.kind = kind; d.open = !!picked;
+    d.addEventListener("toggle", () => { if (!d.open) lookEx(null); });
     d.append(el("summary", { textContent: `More looks for ${SCENE_WORDS[kind]} (${fits.length})` }));
     const row = (l) => {
-      const b = el("button", { type: "button", className: "b sm", textContent: l.needs ? "Use it anyway" : "Use this look" }); b.dataset.pick = l.id; b.addEventListener("click", () => pick(l));
-      const r = el("div", { className: "mlook" + (picked === l.id ? " on" : "") }, el("b", { textContent: l.name }), el("span", { className: "hint", textContent: l.when ? l.when.replace(/^card type[^:]*:\s*/i, "") : "" }));
-      if (l.needs) r.append(el("p", { className: "warn need", textContent: `Not recommended without this. If you still want it, you'd need: ${l.needs.text}.` }));
-      r.append(b); return r;
+      const n = need(l), r = el("div", { className: "mlook" + (picked === l.id ? " on" : "") }); r.dataset.look = l.id;
+      const face = el("img", { src: `/look-thumbs/${l.id}.jpg`, alt: "", loading: "lazy" }); face.addEventListener("error", () => face.replaceWith(el("i")));
+      const head = el("button", { type: "button", className: "ml", "aria-expanded": "false" }, face, el("span", {}, el("b", { textContent: l.name }), el("small", { textContent: n ? `Needs ${n.text.split(/ \(|, | since /)[0]}` : oneLine(l.when) })), el("span", { className: "hint", textContent: picked === l.id ? "Picked" : "" }));
+      const more = el("div", { className: "more" }); more.hidden = true;
+      if (n) more.append(el("p", { className: "hint", textContent: oneLine(l.when) }));
+      if (n) more.append(el("p", { className: "warn need", textContent: `Not recommended without this. If you still want it, you'd need: ${n.text}.` }));
+      const b = el("button", { type: "button", className: "b sm", textContent: n ? "Use it anyway" : "Use this look" }); b.dataset.pick = l.id; b.addEventListener("click", () => pick(l)); more.append(b);
+      head.addEventListener("click", () => {
+        const open = more.hidden; d.querySelectorAll(".mlook").forEach((x) => { x.classList.remove("open"); x.querySelector(".more").hidden = true; x.querySelector(".ml").setAttribute("aria-expanded", "false"); });
+        if (open) { more.hidden = false; r.classList.add("open"); head.setAttribute("aria-expanded", "true"); lookEx(l); } else lookEx(null);
+      });
+      r.append(head, more); return r;
     };
-    const ready = fits.filter((l) => !l.needs), need = fits.filter((l) => l.needs);
+    const ready = fits.filter((l) => !need(l)), needy = fits.filter((l) => need(l));
     if (ready.length) { d.append(el("h4", { textContent: "Work with this scene's own words" })); ready.forEach((l) => d.append(row(l))); }
-    if (need.length) { d.append(el("h4", { textContent: "Need something from you" })); need.forEach((l) => d.append(row(l))); }
-    if (picked) { const l = fits.find((x) => x.id === picked); if (l) d.append(el("p", { className: "hint", textContent: l.needs ? `You picked ${l.name}. Add what it needs with the button under "What should change?" below, then Claude builds it at your next build.` : `You picked ${l.name}. Claude builds it at your next build, with this scene's words.` })); }
+    if (needy.length) { d.append(el("h4", { textContent: "Need something from you" })); needy.forEach((l) => d.append(row(l))); }
+    if (picked) { const l = fits.find((x) => x.id === picked); if (l) d.append(el("p", { className: "hint", textContent: need(l) ? `You picked ${l.name}. Add what it needs with the button under "What should change?" below, then Claude builds it at your next build.` : `You picked ${l.name}. Claude builds it at your next build, with this scene's words.` })); }
     return d;
   }
   function tryAnother(g) {
