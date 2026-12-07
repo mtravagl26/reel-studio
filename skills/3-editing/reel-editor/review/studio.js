@@ -179,6 +179,14 @@
     const tick = () => { if (mode !== "final") return; if (v.ended) { stop(); return; } setPos(v.currentTime); if (atStop()) return; pendingOv(pos); marks(pos); loop = requestAnimationFrame(tick); };
     loop = requestAnimationFrame(tick);
   }
+  // 0.63.0: click a time and the player plays about 3 s around it (half a second before, 2.5 s after), then rests on that moment.
+  // Added for the Sound tab's effect list; the sound itself is played at its moment when it is switched on.
+  function peek(t, sfx) {
+    if (!P) return;
+    const from = Math.max(0, t - 0.5), until = Math.min(P.cutDur - 0.05, t + 2.5);
+    playFrom(from, until, Math.min(P.cutDur - 0.05, t));
+    if (sfx) setTimeout(() => { if (mode !== "paused") playSfx(sfx.name, sfx.db, {}); }, Math.round((t - from) * 1000));
+  }
   function playRough(from = pos) {
     stop(); mode = "rough"; v.playbackRate = P.speed; setPos(from); v.currentTime = P.toSrc(pos); playing();
     v.play().catch(() => { stop(); pill("Playback was blocked. Tap play again.", true); });
@@ -1082,7 +1090,9 @@
         ctl.append(sel);
       }
       ctl.append(tg);
-      row.append(el("span", { className: "ct", textContent: fmt(g.start) }), el("span", { className: "cname" }, name, el("small", { textContent: g.kind })), ctl); cues.append(row);
+      const tbtn = el("button", { type: "button", className: "ct", textContent: fmt(g.start) }); tbtn.title = "Play about 3 seconds from here"; tbtn.setAttribute("aria-label", `Play 3 seconds from ${fmt(g.start)}`); tbtn.dataset.peek = String(g.start);
+      tbtn.addEventListener("click", () => peek(g.start, off ? null : { name, db: g.sfx.db }));   // 0.63.0: a short look at this moment, with its sound
+      row.append(tbtn, el("span", { className: "cname" }, name, el("small", { textContent: g.kind })), ctl); cues.append(row);
     }
     // how loud, and music: the reel's own settings
     const vol = $("#sfxvol"), has = !!(TU && TU.built !== false && TU.music); vol.textContent = "";
