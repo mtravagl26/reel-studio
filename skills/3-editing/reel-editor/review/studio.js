@@ -527,7 +527,7 @@
     const hl = hlNow(), row = $("#capstyle"), rst = $("#capreset"), set0 = (rst.textContent = ""), set = (patch) => mutate(() => { S.highlight = { ...hlNow(), ...patch }; }); row.textContent = "";
     const main = () => ((S.colors || {}).main || (R.colors || {}).main || "#141414").toUpperCase();
     const pick = (name, key, val, off) => { const inp = el("input", { type: "color", value: HEX.test(val || "") ? val : "#FFFFFF", disabled: !!off }); inp.setAttribute("aria-label", name); inp.dataset.hl = key;
-      inp.addEventListener("change", () => set({ [key]: inp.value.toUpperCase() })); row.append(el("label", {}, inp, el("b", { textContent: name }))); };
+      inp.addEventListener("input", () => drawSample({ [key]: inp.value.toUpperCase() })); inp.addEventListener("change", () => set({ [key]: inp.value.toUpperCase() })); row.append(el("label", {}, inp, el("b", { textContent: name }))); };
     const size = el("input", { type: "range", min: 36, max: 160, step: 2, value: hl.size || 96, id: "csize" });   // 0.61.1: down to 36 (was 60)
     size.setAttribute("aria-label", "Caption size");
     const sizeLab = el("b", { textContent: "Size " + size.value });
@@ -543,10 +543,11 @@
     row.append(el("label", {}, c2, el("b", { textContent: "Box behind all the words" })));
     if (allOn) pick("Its color", "box", hl.box);
     if (S.highlight || S.capmode || S.layout || S.capY != null) { const r = el("button", { type: "button", className: "b sm", textContent: "Reset" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; S.capmode = null; S.layout = null; S.capY = null; })); rst.append(r); }
-    { const sm = $("#capsample"); sm.textContent = ""; const px = Math.round((hl.size || 96) * 0.3), boxA = hl.box && hl.box !== "none", boxH = hl.bg && hl.bg !== "none"; sm.style.fontSize = px + "px";   // the sample shows the words, the highlight and the boxes as set
+    function drawSample(patch) { const hl = { ...hlNow(), ...(patch || {}) }, sm = $("#capsample"); sm.textContent = ""; const px = Math.round((hl.size || 96) * 0.3), boxA = hl.box && hl.box !== "none", boxH = hl.bg && hl.bg !== "none"; sm.style.fontSize = px + "px";   // the sample shows the words, the highlight and the boxes as set
       const w = (t) => { const s = el("span", { textContent: t }); s.style.color = HEX.test(hl.words || "") ? hl.words : "#FFFFFF"; if (boxA) { s.className = "sw"; s.style.background = hl.box; } return s; };
       const a = el("span", { className: "sa", textContent: "simple" }); a.style.color = HEX.test(hl.text || "") ? hl.text : "#FFFFFF"; if (boxH) a.style.background = hl.bg;
       sm.append(w("make it "), a, w(" clear")); }
+    drawSample();   // also redrawn while a color is being dragged, before the picker closes
     // 0.61.4: say so when the words can't be read on their box, and what the build does about it (build_reel.py _readable)
     { const lum = (h) => { const c = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
       const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, ok = (a, b) => !(HEX.test(a || "") && HEX.test(b || "")) || ratio(a, b) >= 2.5;
