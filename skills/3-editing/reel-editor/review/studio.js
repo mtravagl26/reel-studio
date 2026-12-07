@@ -868,6 +868,27 @@
   // 0.61.2: on the Scenes tab the play button plays the selected scene, so this button plays on through the rest of the reel
   const showPlayOn = () => { const b = $("#playon"); if (b) b.disabled = !(P && sceneSel()); };   // always there on this tab, so picking a scene never shifts the page
   $("#playon").addEventListener("click", () => { if (mode !== "paused") { stopAt = stopBack = null; stop(); } playFrom(pos); });
+  // The scenes strip is wider than the screen. Arrows and a visible scrollbar show that it moves, and a mouse wheel over it moves it
+  // sideways (a plain wheel only goes up and down, so nobody would guess to hold Shift). At either end the wheel goes back to the page.
+  function scnNav() {
+    const box = $("#scenes"), a = $("#scnprev"), b = $("#scnnext"), hint = $("#scnhint"); if (!box || !a || !b) return;
+    const max = box.scrollWidth - box.clientWidth, over = max > 2;
+    a.disabled = !over || box.scrollLeft <= 2; b.disabled = !over || box.scrollLeft >= max - 2; a.hidden = b.hidden = !over;
+    if (hint) { const n = box.querySelectorAll(".scn").length; hint.textContent = over ? `${n} scenes. Use the arrows, drag the bar under them, or scroll the mouse wheel over the pictures.` : ""; hint.hidden = !over; }
+  }
+  { const box = $("#scenes");
+    if (box) {
+      $("#scnprev").addEventListener("click", () => box.scrollBy({ left: -Math.max(160, box.clientWidth * 0.8), behavior: "smooth" }));
+      $("#scnnext").addEventListener("click", () => box.scrollBy({ left: Math.max(160, box.clientWidth * 0.8), behavior: "smooth" }));
+      box.addEventListener("scroll", scnNav, { passive: true });
+      box.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;   // a trackpad's sideways swipe already works
+        const max = box.scrollWidth - box.clientWidth; if (max <= 2) return;
+        if ((e.deltaY < 0 && box.scrollLeft <= 0) || (e.deltaY > 0 && box.scrollLeft >= max - 1)) return;   // at an end: let the page scroll
+        e.preventDefault(); box.scrollLeft += e.deltaY;
+      }, { passive: false });
+      window.addEventListener("resize", scnNav);
+    } }
   function renderScenes() {
     showPlayOn();
     const box = $("#scenes"); if (!box || !P) return; const keep = box.scrollLeft; box.textContent = ""; thumbQ = [];
@@ -898,7 +919,7 @@
       prev = sc;
       box.append(b);
     }
-    box.scrollLeft = keep; thumbNext();
+    box.scrollLeft = keep; thumbNext(); scnNav();
   }
   // 0.52.0: "How it shows" as 2 small pictures of the frame, so the choice is seen before it is made: the picture small
   // with the speaker still on screen, or filling the whole frame. `img` is the picked picture when there is one.
