@@ -255,18 +255,8 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <h2>Your scenes</h2>
       <p class="hint" id="styleline">Your look, colors and captions come from My style. You set them once, for every reel.</p>
       <p><a class="b sm" id="mystylelink" href="/my-style" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Change my style</a> <button class="b sm" id="styleback" type="button" hidden>Use my style on this reel</button></p>
-      <p class="lede">Your reel from start to end. Each picture is 1 stretch of it, and shows what's on screen there. Tap one to change it. Tap a <b>+</b> to add a scene there.</p>
-      <div id="scenes" role="list" aria-label="Your reel, scene by scene"></div>
-      <div id="gdetail"></div>
-      <details id="finetime">
-        <summary>Fine timing: drag a graphic along the reel</summary>
-        <div class="tlrow" style="justify-content:flex-start"><span class="amt" id="tlzoom" role="radiogroup" aria-label="Zoom the line"></span></div>
-        <div class="tlwrap" id="tlwrap"><div class="tl" id="tl" aria-label="Your reel, start to end, with its graphics"></div></div>
-        <p class="hint">Drag a block to change when it shows. Drag its right edge to change how long it stays.</p>
-        <div class="tlrow"><span class="hint">How many graphics Claude adds when it makes a draft:</span><span class="amt" id="amount" role="radiogroup" aria-label="How many graphics"></span></div>
-      </details>
-      <details id="reelonly">
-        <summary>Only this reel: change colors or captions</summary>
+      <details id="reelonly" open>
+        <summary>Captions and colors for this reel</summary>
         <p class="hint">These start from your style. Change one and it changes for this reel only. Each card has its own Reset.</p>
       <div class="looks" id="looks" role="radiogroup" aria-label="Look for this reel" hidden></div>
       <div class="rcard">
@@ -289,6 +279,16 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
         <div class="swatches" id="capstyle"></div>
         <p class="hint" id="capnote"></p>
       </div>
+      </details>
+      <p class="lede">Your reel from start to end. Each picture is 1 stretch of it, and shows what's on screen there. Tap one to change it. Tap a <b>+</b> to add a scene there.</p>
+      <div id="scenes" role="list" aria-label="Your reel, scene by scene"></div>
+      <div id="gdetail"></div>
+      <details id="finetime">
+        <summary>Fine timing: drag a graphic along the reel</summary>
+        <div class="tlrow" style="justify-content:flex-start"><span class="amt" id="tlzoom" role="radiogroup" aria-label="Zoom the line"></span></div>
+        <div class="tlwrap" id="tlwrap"><div class="tl" id="tl" aria-label="Your reel, start to end, with its graphics"></div></div>
+        <p class="hint">Drag a block to change when it shows. Drag its right edge to change how long it stays.</p>
+        <div class="tlrow"><span class="hint">How many graphics Claude adds when it makes a draft:</span><span class="amt" id="amount" role="radiogroup" aria-label="How many graphics"></span></div>
       </details>
       <div class="next"><span></span><button class="b pri" type="button" data-next="audio">Next: 3 Sound</button></div>
     </section>
