@@ -4,7 +4,7 @@
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const fmt = (t) => { t = Math.max(0, +t || 0); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`; };
-  const blank = () => ({ theme: null, colors: null, highlight: null, capmode: null, layout: null, sfxAll: null, sfxPick: {}, cut: null, restoredFillers: [], restoredPauses: [], trimmedPauses: [], captions: null, board: {}, wanted: [], amount: null, sfxOff: {}, notes: {}, brandRequest: "", revisions: [], buildRequest: null });
+  const blank = () => ({ theme: null, colors: null, highlight: null, capmode: null, layout: null, capY: null, sfxAll: null, sfxPick: {}, cut: null, restoredFillers: [], restoredPauses: [], trimmedPauses: [], captions: null, board: {}, wanted: [], amount: null, sfxOff: {}, notes: {}, brandRequest: "", revisions: [], buildRequest: null });
   const v = $("#v"), ov = $("#ov");
   let R = null, B = null, S = blank(), P = null, CAPS = [], GFX = [], ref = null;
   let tab = "trim", mode = "idle", loop = null, pos = 0, timer = null, dirty = false, mine = null, saving = Promise.resolve();
@@ -266,6 +266,7 @@
   const hlNow = () => { const { mode: _m, ...look } = lookCaps(); return { ...look, ...(S.highlight || {}) }; };
   const capMode = () => S.capmode || lookCaps().mode || "phrase";
   function capTop(cap) {
+    if (S.capY != null && (S.layout || R.style.layout || "captions-low") !== "split") return S.capY;   // 0.63.0: dragged to an exact height
     const z = (R.style && R.style.zones) || { top: 290, middle: 900, bottom: R.style.capY || 1250 };
     const lay = S.layout || R.style.layout || "captions-low";
     if (lay === "split") return z.seam || 923;   // 0.61.0: on the seam of the split screen
@@ -512,8 +513,8 @@
     const lay = $("#caplay"); lay.textContent = "";
     for (const [id, name] of [["captions-low", "Low, under my face"], ["captions-high", "High, above my head"], ["split", "Split screen: me in the bottom half"]].filter(([id]) => id !== "split" || layoutNow() === "split")) {   // split is a different reel layout, so it only shows when the reel is already in it (so it can be switched away from)
         // 0.61.0: the Split screen style
-      const b = el("button", { type: "button", textContent: name }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(id === layoutNow())); b.dataset.lay = id;
-      b.addEventListener("click", () => mutate(() => { S.layout = id === ((R.style && R.style.layout) || "captions-low") ? null : id; })); lay.append(b);
+      const b = el("button", { type: "button", textContent: name }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(S.capY == null && id === layoutNow())); b.dataset.lay = id;
+      b.addEventListener("click", () => mutate(() => { S.layout = id === ((R.style && R.style.layout) || "captions-low") ? null : id; S.capY = null; })); lay.append(b);   // a preset replaces a dragged height
     }
     const hl = hlNow(), row = $("#capstyle"), rst = $("#capreset"), set0 = (rst.textContent = ""), set = (patch) => mutate(() => { S.highlight = { ...hlNow(), ...patch }; }); row.textContent = "";
     const main = () => ((S.colors || {}).main || (R.colors || {}).main || "#141414").toUpperCase();
@@ -533,7 +534,7 @@
     const c2 = el("input", { type: "checkbox", checked: !!allOn, id: "cbon" }); c2.addEventListener("change", () => set(c2.checked ? { box: "#FFFFFF", ...(/^#fff/i.test(hl.words || "") ? { words: main() } : {}) } : { box: "none" }));
     row.append(el("label", {}, c2, el("b", { textContent: "Box behind all the words" })));
     if (allOn) pick("Its color", "box", hl.box);
-    if (S.highlight || S.capmode || S.layout) { const r = el("button", { type: "button", className: "b sm", textContent: "Reset" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; S.capmode = null; S.layout = null; })); rst.append(r); }
+    if (S.highlight || S.capmode || S.layout || S.capY != null) { const r = el("button", { type: "button", className: "b sm", textContent: "Reset" }); r.addEventListener("click", () => mutate(() => { S.highlight = null; S.capmode = null; S.layout = null; S.capY = null; })); rst.append(r); }
     { const sm = $("#capsample"); sm.textContent = ""; const px = Math.round((hl.size || 96) * 0.3), boxA = hl.box && hl.box !== "none", boxH = hl.bg && hl.bg !== "none"; sm.style.fontSize = px + "px";   // the sample shows the words, the highlight and the boxes as set
       const w = (t) => { const s = el("span", { textContent: t }); s.style.color = HEX.test(hl.words || "") ? hl.words : "#FFFFFF"; if (boxA) { s.className = "sw"; s.style.background = hl.box; } return s; };
       const a = el("span", { className: "sa", textContent: "simple" }); a.style.color = HEX.test(hl.text || "") ? hl.text : "#FFFFFF"; if (boxH) a.style.background = hl.bg;
@@ -543,7 +544,7 @@
       const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, ok = (a, b) => !(HEX.test(a || "") && HEX.test(b || "")) || ratio(a, b) >= 2.5;
       const bad = []; if (allOn && !ok(hl.words, hl.box)) bad.push("the words on their box"); if (!ok(hl.text, boxOn ? hl.bg : allOn ? hl.box : "")) bad.push("the highlighted word on its box");
       if (bad.length) row.append(el("p", { className: "hint warn", id: "capwarn", textContent: `These colors are too close to read: ${bad.join(" and ")}. Pick a darker or lighter color, or the build picks one that reads.` })); }
-    $("#capnote").textContent = S.highlight || S.capmode || S.layout ? "Changed for this reel only. They stay as you set them." : "These follow your style until you change one.";
+    $("#capnote").textContent = S.highlight || S.capmode || S.layout || S.capY != null ? "Changed for this reel only. They stay as you set them." : "These follow your style until you change one.";
   }
   // --- graphics on the line ---
   const KEEP = { k: "Keep", c: "Change", d: "Remove" };
@@ -616,7 +617,23 @@
   }
   $("#tl").addEventListener("click", (e) => { if (!P || e.target.closest(".tlb")) return; const r = $("#tl").getBoundingClientRect(); seekCut(((e.clientX - r.left) / r.width) * P.cutDur); drawSel(); });
   // --- on the video: the picked graphic's outline. A popup goes anywhere and snaps to the centre line; text moves up and down.
+  // 0.63.0: drag the captions up or down on the video. The box sits where the captions are; the height is kept as S.capY.
+  const CAPH = 190;
+  function drawCapSel() {
+    const box = $("#csel"), show = tab === "style" && mode === "paused" && !splitOn();
+    box.hidden = !show; if (!show) return;
+    Object.assign(box.style, { top: capTop(null) / 19.2 + "%", height: CAPH / 19.2 + "%" });
+  }
+  $("#csel").addEventListener("pointerdown", (e) => {
+    const box = $("#csel"); if (e.button) return; e.preventDefault();
+    const k = 1920 / $("#player").clientHeight, y0 = e.clientY, top0 = capTop(null); let ny = top0, moved = false;
+    try { box.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has nothing to capture */ }
+    const move = (ev) => { moved = true; ny = Math.round(Math.max(100, Math.min(top0 + (ev.clientY - y0) * k, 1800))); box.style.top = ny / 19.2 + "%"; };
+    const up = () => { box.removeEventListener("pointermove", move); if (!moved || Math.abs(ny - top0) < 4) return; mutate(() => { S.capY = ny; }); };
+    box.addEventListener("pointermove", move); box.addEventListener("pointerup", up, { once: true }); box.addEventListener("pointercancel", up, { once: true });
+  });
   function drawSel() {
+    drawCapSel();
     const box = $("#gsel"), g = GFX.find((x) => x.id === selG);
     const show = tab === "style" && g && !g.gone && boardOf(g.id).state !== "d" && Array.isArray(g.place) && g.type !== "cutaway" && pos >= g.start - 0.05 && pos < g.end;   // a cutaway fills the frame: nothing to drag
     box.hidden = !show; $("#gguide").hidden = true; if (!show) return;

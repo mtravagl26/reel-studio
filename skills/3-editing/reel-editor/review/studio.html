@@ -208,6 +208,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
 .tl .tlb { touch-action: none; } .tl .tlb .grip { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; border-left: 1.5px solid var(--ink); background: rgba(44,51,37,.18); }
 .tl .tlb.drag { opacity: .8; z-index: 4; } .tl .tlb.dragged::before { content: "↔ "; }
 #gsel { position: absolute; border: 2px dashed #fff; outline: 2px dashed #2C3325; outline-offset: -4px; border-radius: 6px; z-index: 5; touch-action: none; cursor: grab; display: flex; align-items: flex-start; }
+#csel { position: absolute; left: 0; right: 0; border: 2px dashed #fff; outline: 2px dashed #2C3325; outline-offset: -4px; border-radius: 6px; z-index: 6; touch-action: none; cursor: ns-resize; } #csel[hidden] { display: none; } #csel span { background: #2C3325; color: #F4F1E8; font: 600 11px/1.4 "Libre Franklin", system-ui, sans-serif; padding: 1px 6px; border-radius: 0 0 4px 0; white-space: nowrap; display: inline-block; pointer-events: none; }
 #gsel[hidden] { display: none; } #gsel.fixed { cursor: default; border-style: dotted; } #gsel span { background: #2C3325; color: #F4F1E8; font: 600 11px/1.4 "Libre Franklin", system-ui, sans-serif; padding: 1px 6px; border-radius: 0 0 4px 0; white-space: nowrap; }
 #gguide { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; border-left: 2px solid #D98159; z-index: 4; pointer-events: none; } #gguide[hidden] { display: none; }
 /* ---- lookbook ---- */
@@ -280,6 +281,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
         <p class="hint" id="capmodenote"></p>
         <h4>Where they sit</h4>
         <div class="seg" id="caplay" role="radiogroup" aria-label="Where captions sit"></div>
+        <p class="hint">Or drag the captions on the video: pause it and pull the dashed box up or down.</p>
       </div>
       <div class="rcard">
         <div class="rhead"><h3>Caption text</h3></div>
@@ -370,7 +372,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
     </section>
   </main>
   <aside class="side" aria-label="Preview">
-    <div id="player"><video id="v" playsinline preload="metadata"></video><iframe id="live" title="Live preview of your reel" tabindex="-1" aria-hidden="true" style="display:none"></iframe><div id="ov"></div><div id="gsel" hidden></div><i id="gguide" hidden></i></div>
+    <div id="player"><video id="v" playsinline preload="metadata"></video><iframe id="live" title="Live preview of your reel" tabindex="-1" aria-hidden="true" style="display:none"></iframe><div id="ov"></div><div id="gsel" hidden></div><div id="csel" hidden><span>Drag to move captions</span></div><i id="gguide" hidden></i></div>
     <div>
       <div class="bar"><button id="playbtn" type="button" aria-label="Play">▶</button><input id="scrub" type="range" min="0" max="1" step="0.1" value="0" aria-label="Where you are in the reel"><span id="clock">0:00 / 0:00</span></div>
       <p><button class="b sm" id="playon" type="button" hidden>Play on from here</button></p>
