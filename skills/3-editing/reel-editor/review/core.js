@@ -132,7 +132,7 @@
     const keep = { id: g.id, w0: g.w0, alts: g.alts, alt: k };
     if (g.w1 != null) keep.w1 = g.w1;
     if (alt.type === g.type && g.sfx && !("sfx" in alt)) keep.sfx = g.sfx;
-    const { id: _i, w0: _a, w1: _b, alts: _c, anchor: _d, after: _e, end_anchor: _f, ...rest } = alt;
+    const { id: _i, w0: _a, w1: _b, alts: _c, anchor: _d, after: _e, end_anchor: _f, why: _w, lookId: _l, ...rest } = alt;   // 0.63.0: "why" and "lookId" are for the page only
     return { ...keep, ...rest };
   }
   const SELF_SHAPES = { title: "Headline", tag: "Label", note: "Note", quote: "Quote box", list: "List" };

@@ -143,6 +143,13 @@ function menuLooks() {
   const looks = (readJSON(MENU_FILE, {}).looks) || {};
   return Object.entries(looks).map(([id, l]) => ({ id, name: l.name, group: l.group, status: l.status, missing: l.missing || null, needs: l.needs || null, does: l.does || null, says: l.says || null, label: l.label || null, recipe: l.recipe || null }));
 }
+// Added by By Mel Ross (0.63.0): the looks a scene can switch to, for the Edit page's scene look picker. Each look says which kinds
+// of scene it fits (hook, layout, ending) and what the person has to supply for it (assets/look-needs.json). The page shows only the
+// looks for the kind of scene it is on: an opening gets hooks, never the whole library.
+function sceneLooks() {
+  const raw = readJSON(MENU_FILE, {}).looks || {}, ln = readJSON(path.join(SKILL, "assets", "look-needs.json"), {}).looks || {};
+  return Object.entries(ln).filter(([id]) => raw[id]).map(([id, n]) => ({ id, name: raw[id].label || raw[id].name, when: raw[id].when || raw[id].says || "", scenes: Array.isArray(n.scenes) ? n.scenes : [], needs: n.needs || null }));
+}
 const menuExtras = () => (readJSON(path.join(SKILL, "assets", "style-extras.json"), {}).extras) || [];   // 0.10.1: animations and moving extras
 function stylePicks() { const p = readJSON(PICKS_FILE, {}); return { ids: Array.isArray(p.ids) ? p.ids : [], extras: Array.isArray(p.extras) ? p.extras : [], theme: typeof p.theme === "string" ? p.theme : "", at: p.at && typeof p.at === "object" ? p.at : {} }; }
 // Added by By Mel Ross (0.27.0): the lines of this reel, so a picked look can be put on a line ("Put it here"). Cut times when
@@ -1112,6 +1119,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === "/look-preview.jpg") { const f = LOOKP.image(); if (!f) { res.writeHead(404).end(); return; } res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }); fs.createReadStream(f).pipe(res); return; }
     if (p === "/my-style") return sendFile(req, res, path.join(HERE, "my-style.html"));
+    if (p === "/api/scene-looks" && req.method === "GET") return json(res, 200, { ok: true, looks: sceneLooks() });
     if (p === "/api/my-style" && req.method === "GET") return json(res, 200, { ok: true, ...myStyle() });
     if (p === "/api/my-style" && req.method === "POST") {
       try { return json(res, 200, { ok: true, ...setMyStyle(JSON.parse((await readBody(req, 1e5)).toString() || "{}")) }); }
