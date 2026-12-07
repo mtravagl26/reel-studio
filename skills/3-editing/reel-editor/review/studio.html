@@ -160,6 +160,8 @@ h3 { font-size: 15px; margin: 18px 0 8px; font-weight: 700; } .hint { font-size:
 .lookcard b { display: block; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 21px; line-height: 1.1; } .lookcard span { display: block; font-size: 13px; margin-top: 4px; opacity: .85; }
 .lookcard[aria-checked="true"] { background: var(--ink); color: var(--bg); box-shadow: 3px 3px 0 var(--orange, #D98159); }
 .morelooks { margin: 10px 0; border: 1.5px solid var(--line); border-radius: var(--r); padding: 4px 12px; } .morelooks summary { cursor: pointer; font-weight: 600; min-height: 32px; } .morelooks h4 { margin: 12px 0 4px; font-size: 14px; } .mlook { padding: 8px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; justify-items: start; } .mlook.on { font-weight: 600; } .mlook .need { margin: 4px 0; } .fit .why { display: block; font-style: italic; opacity: .85; }
+#reelonly .rcard { border: 1.5px solid var(--line); border-radius: var(--r); padding: 4px 14px 14px; margin: 12px 0; } #reelonly .rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #reelonly .rhead h3 { margin: 12px 0 6px; }
+.capsample { background: #3a3a38; border-radius: var(--r); padding: 14px 16px; margin: 6px 0 10px; font-weight: 700; line-height: 1.5; min-height: 44px; } .capsample .sw { padding: 0 .25em; border-radius: .2em; } .capsample .sa { display: inline-block; padding: 0 .1em; border-radius: .2em; }
 .swatches { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; } .swatches label { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; }
 .swatches input[type=color] { width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: var(--r); background: none; cursor: pointer; }
 .swatches input[type=range] { width: 180px; } .swatches input[type=checkbox] { width: 20px; height: 20px; }
@@ -178,7 +180,7 @@ h3 { font-size: 15px; margin: 18px 0 8px; font-weight: 700; } .hint { font-size:
 main > section[data-p] + section[data-p] { margin-top: 16px; }
 /* ---- Audio tab ---- */
 .cue { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .cue.off .cname { text-decoration: line-through; opacity: .55; }
-.cue .ct { font: 13px/1 ui-monospace, Menlo, monospace; } .cue .cname { font-size: 15px; } .cue .cname small { display: block; font-size: 13px; opacity: .75; }
+.cue .ct { font: 13px/1 ui-monospace, Menlo, monospace; } .cue button.ct { background: none; border: 0; padding: 8px 0; min-height: 36px; text-align: left; cursor: pointer; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; } .cue .cname { font-size: 15px; } .cue .cname small { display: block; font-size: 13px; opacity: .75; }
 .cue .cctl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } .cue select { min-height: 36px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; padding: 0 6px; max-width: 150px; }
 @media (max-width: 560px) { .cue { grid-template-columns: 44px 1fr; } .cue .cctl { grid-column: 1 / -1; justify-content: flex-start; } }
 #cues { margin-top: 12px; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .pair figure { margin: 0; } .pair figcaption { font-size: 14px; font-weight: 600; margin-bottom: 4px; } .pair audio, #musicbox audio { width: 100%; }
@@ -207,6 +209,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
 .tl .tlb { touch-action: none; } .tl .tlb .grip { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; border-left: 1.5px solid var(--ink); background: rgba(44,51,37,.18); }
 .tl .tlb.drag { opacity: .8; z-index: 4; } .tl .tlb.dragged::before { content: "↔ "; }
 #gsel { position: absolute; border: 2px dashed #fff; outline: 2px dashed #2C3325; outline-offset: -4px; border-radius: 6px; z-index: 5; touch-action: none; cursor: grab; display: flex; align-items: flex-start; }
+#csel { position: absolute; left: 0; right: 0; border: 2px dashed #fff; outline: 2px dashed #2C3325; outline-offset: -4px; border-radius: 6px; z-index: 6; touch-action: none; cursor: ns-resize; } #csel[hidden] { display: none; } #csel span { background: #2C3325; color: #F4F1E8; font: 600 11px/1.4 "Libre Franklin", system-ui, sans-serif; padding: 1px 6px; border-radius: 0 0 4px 0; white-space: nowrap; display: inline-block; pointer-events: none; }
 #gsel[hidden] { display: none; } #gsel.fixed { cursor: default; border-style: dotted; } #gsel span { background: #2C3325; color: #F4F1E8; font: 600 11px/1.4 "Libre Franklin", system-ui, sans-serif; padding: 1px 6px; border-radius: 0 0 4px 0; white-space: nowrap; }
 #gguide { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; border-left: 2px solid #D98159; z-index: 4; pointer-events: none; } #gguide[hidden] { display: none; }
 /* ---- lookbook ---- */
@@ -253,6 +256,31 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
       <h2>Your scenes</h2>
       <p class="hint" id="styleline">Your look, colors and captions come from My style. You set them once, for every reel.</p>
       <p><a class="b sm" id="mystylelink" href="/my-style" target="_top" style="display:inline-flex;align-items:center;text-decoration:none">Change my style</a> <button class="b sm" id="styleback" type="button" hidden>Use my style on this reel</button></p>
+      <details id="reelonly" open>
+        <summary>Captions and colors for this reel</summary>
+        <p class="hint">These start from your style. Change one and it changes for this reel only. Each card has its own Reset.</p>
+      <div class="looks" id="looks" role="radiogroup" aria-label="Look for this reel" hidden></div>
+      <div class="rcard">
+        <div class="rhead"><h3>Colors</h3><span id="colorreset"></span></div>
+        <div class="swatches" id="swatches"></div>
+        <p class="hint" id="colornote"></p>
+      </div>
+      <div class="rcard">
+        <div class="rhead"><h3>When words light up, and where</h3><span id="capreset"></span></div>
+        <h4>How the words light up</h4>
+        <div class="seg" id="capmodes" role="radiogroup" aria-label="How the words light up"></div>
+        <p class="hint" id="capmodenote"></p>
+        <h4>Where they sit</h4>
+        <div class="seg" id="caplay" role="radiogroup" aria-label="Where captions sit"></div>
+        <p class="hint">Or drag the captions on the video: pause it and pull the dashed box up or down.</p>
+      </div>
+      <div class="rcard">
+        <div class="rhead"><h3>Caption text</h3></div>
+        <div id="capsample" class="capsample" aria-hidden="true"></div>
+        <div class="swatches" id="capstyle"></div>
+        <p class="hint" id="capnote"></p>
+      </div>
+      </details>
       <p class="lede">Your reel from start to end. Each picture is 1 stretch of it, and shows what's on screen there. Tap one to change it. Tap a <b>+</b> to add a scene there.</p>
       <div id="scenes" role="list" aria-label="Your reel, scene by scene"></div>
       <div id="gdetail"></div>
@@ -262,23 +290,6 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
         <div class="tlwrap" id="tlwrap"><div class="tl" id="tl" aria-label="Your reel, start to end, with its graphics"></div></div>
         <p class="hint">Drag a block to change when it shows. Drag its right edge to change how long it stays.</p>
         <div class="tlrow"><span class="hint">How many graphics Claude adds when it makes a draft:</span><span class="amt" id="amount" role="radiogroup" aria-label="How many graphics"></span></div>
-      </details>
-      <details id="reelonly">
-        <summary>Only this reel: different colors or captions</summary>
-        <p class="hint">Your style sets these for every reel. Change one here and it changes for this reel only.</p>
-      <div class="looks" id="looks" role="radiogroup" aria-label="Look for this reel" hidden></div>
-      <h3>Colors</h3>
-      <div class="swatches" id="swatches"></div>
-      <p class="hint" id="colornote"></p>
-        <h3>Captions</h3>
-      <h4>How the words light up</h4>
-      <div class="seg" id="capmodes" role="radiogroup" aria-label="How the words light up"></div>
-      <p class="hint" id="capmodenote"></p>
-      <h4>Where they sit</h4>
-      <div class="seg" id="caplay" role="radiogroup" aria-label="Where captions sit"></div>
-      <h4>Size and colors</h4>
-      <div class="swatches" id="capstyle"></div>
-      <p class="hint" id="capnote"></p>
       </details>
       <div class="next"><span></span><button class="b pri" type="button" data-next="audio">Next: 3 Sound</button></div>
     </section>
@@ -362,7 +373,7 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
     </section>
   </main>
   <aside class="side" aria-label="Preview">
-    <div id="player"><video id="v" playsinline preload="metadata"></video><iframe id="live" title="Live preview of your reel" tabindex="-1" aria-hidden="true" style="display:none"></iframe><div id="ov"></div><div id="gsel" hidden></div><i id="gguide" hidden></i></div>
+    <div id="player"><video id="v" playsinline preload="metadata"></video><iframe id="live" title="Live preview of your reel" tabindex="-1" aria-hidden="true" style="display:none"></iframe><div id="ov"></div><div id="gsel" hidden></div><div id="csel" hidden><span>Drag to move captions</span></div><i id="gguide" hidden></i></div>
     <div>
       <div class="bar"><button id="playbtn" type="button" aria-label="Play">▶</button><input id="scrub" type="range" min="0" max="1" step="0.1" value="0" aria-label="Where you are in the reel"><span id="clock">0:00 / 0:00</span></div>
       <p><button class="b sm" id="playon" type="button" hidden>Play on from here</button></p>
