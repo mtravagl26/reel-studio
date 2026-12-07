@@ -597,3 +597,19 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   reads, a text-fit check with a `badge` plate and a sticker contrast check, repeats kept on purpose in the false-start
   finder, a receipt that reads the mix, a render that does not repeat itself, answers to typed notes, and a copied
   caption that is chosen (package.json, .claude-plugin/plugin.json).
+- Lamplight made over, and a Highlight color row on My style, added by By Mel Ross. Lamplight's captions are white with no
+  bar or box, a highlighted word is the serif italic a little larger, dark gradients sit top and bottom, the title's last
+  line is heavy and bright, and the look's bright orange (#F08A4B) is a default set on the look's own title_accent and
+  caption_accent, so the brand's colors stay the brand's and a pick on My style wins. The separate "Lamplight Bold"
+  name is folded into Lamplight ("lamplight-bold" in a brand.json or edit.json still opens it). My style gets one
+  Highlight color row under Overall look (As the look has it, plus 10 colors) that sets the Title ending and the
+  Highlighted words together in every look, and the per-part rows move under a closed Fine-tune
+  (themes/lamplight/theme.json, scripts/theme.py, review/my-style.html, review/editor-server.mjs,
+  assets/theme-thumbs/lamplight.jpg, references/themes.md, references/look-settings.md, SKILL.md;
+  tests/reel-themes.test.mjs, tests/reel-look-settings.test.mjs, tests/reel-one-source-of-truth.test.mjs).
+- Highlight color on Touch-ups, pale colors readable, release 0.62.1, added by By Mel Ross. The per-reel Touch-ups page gets the
+  same Highlight color row as My style, written to the reel's own look settings (edit.json "look") and reset to My style's
+  color; a pale picked title ending or highlighted word gets a dark edge on its own (Outlines off is respected); Minimal's
+  highlighted word is heavy with a dark edge; a My style page data bug that dropped the brand colors is fixed
+  (review/editor.js, review/editor.html, review/editor-server.mjs, scripts/build_reel.py, themes/minimal/theme.json,
+  references/look-settings.md, package.json, .claude-plugin/plugin.json; tests/reel-themes.test.mjs, tests/reel-editor-page.test.mjs).

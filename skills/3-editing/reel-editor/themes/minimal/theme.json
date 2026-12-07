@@ -70,7 +70,7 @@
   },
   "css": [
     ".cap { left: 40px; right: auto; max-width: 560px; text-align: left; text-transform: lowercase; font-weight: 700 !important; line-height: 1.02; -webkit-text-stroke: 0.6px rgba(0,0,0,.35); text-shadow: 0 0 2px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.55), 0 4px 22px rgba(0,0,0,.55); }",
-    ".cap .acc { text-transform: uppercase; }",
+    ".cap .acc { text-transform: uppercase; font-weight: 800 !important; -webkit-text-stroke: .07em rgba(25,22,18,.8); paint-order: stroke fill; text-shadow: 0 4px 18px rgba(0,0,0,.45) !important; }",
     ".title { -webkit-text-stroke: 1.5px rgba(0,0,0,.4); text-shadow: 0 0 2px rgba(0,0,0,.85), 0 2px 6px rgba(0,0,0,.7), 0 4px 22px rgba(0,0,0,.55), 0 0 60px rgba(0,0,0,.45); }",
     ".asub { -webkit-text-stroke: 7px rgba(25,22,18,.8); paint-order: stroke fill; text-shadow: 0 4px 18px rgba(0,0,0,.45) !important; }",
     ".arcs text { stroke: rgba(25,22,18,.8); stroke-width: 7px; stroke-linejoin: round; paint-order: stroke fill; }",

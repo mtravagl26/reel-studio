@@ -238,20 +238,72 @@ test("outlines: on or off for titles and captions, with an edge that is the oppo
 
 // Added by By Mel Ross (0.58.0): the Lamplight look, its 3 new graphics (which work in any look), and a color of its own
 // for 1 look (brand.json "look_colors").
-test("Lamplight: halo, caption bars, 1 big italic word; statement, search and formula cards; a look's own accent", { skip: skipReason }, () => {
+test("Lamplight: white words with no box, orange serif highlights, dark gradients, 1 big italic word; statement, search and formula cards; a look's own accent", { skip: skipReason }, () => {
   const page = (brand, cards) => { const c = makeReel(brand); if (cards) { const e = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")); e.cards = cards; fs.writeFileSync(path.join(c.reel, "edit.json"), JSON.stringify(e)); }
     const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(path.join(c.reel, "proj", "index.html"), "utf8"); };
-  const cards = [{ id: "s1", type: "statement", start: 0.2, end: 1.4, over: "remember:", text: "a bold line", accent: "big line / second line" },
+  const cards = [{ id: "t1", type: "title", start: 0.1, end: 0.19, text: "five / tools" }, { id: "s1", type: "statement", start: 0.2, end: 1.4, over: "remember:", text: "a bold line", accent: "big line / second line" },
     { id: "q1", type: "search", start: 1.5, end: 2.4, text: "how to start", note: "a short note" }, { id: "f1", type: "formula", start: 2.5, end: 3.4, parts: ["one", "two", "three"], done: 2 }];
   const html = page({ ...BRAND, theme: "lamplight" }, cards);
-  assert.match(html, /#behind::before \{[^}]*radial-gradient/, "the halo"); assert.match(html, /\.cap span \{ background: #[0-9A-Fa-f]{6};/, "caption bars in the accent color");
+  // after 0.61.4: the orange, the serif highlight, the bold title ending and the gradients are the look's own settings (a "look" block), not CSS and not brand colors
+  assert.doesNotMatch(html, /\.cap span[^{]*\{[^}]*background: #/, "no box or bar behind the caption words"); assert.match(html, /\.cap \.acc \{[^}]*font-size: 1\.45em !important/, "the highlighted word is a little larger");
+  assert.match(html, /#back::before \{[^}]*linear-gradient\(to bottom, rgba\(0,0,0,0\.66\) 0%/, "dark gradients at the top and bottom");
+  assert.match(html, /<span class="acc"[^>]*font-style:italic[^>]*color:#F08A4B/, "highlighted word: serif italic, bright orange"); assert.match(html, /<div class="tl tla" style="[^"]*color:#F08A4B/, "the title's last line is bright orange");
+  assert.match(html, /<div id="c0" class="cap[^"]*" style="[^"]*color:#FFFFFF/, "white caption words");
   assert.match(html, /\.cap span\.acc:only-child \{[^}]*font-size: 3\.1em !important/, "1 accent word alone is drawn big"); assert.match(html, /Poppins/); assert.match(html, /Instrument Serif/);
   assert.match(html, /<div id="[^"]+" class="stmt"><div class="stin"><div class="so"[^>]*>remember:<\/div><div class="st"[^>]*>a bold line<\/div><div class="sa"[^>]*>big line<\/div><div class="sa"[^>]*>second line<\/div>/i);
   assert.match(html, /<div id="[^"]+" class="srw"[^>]*><div class="srb"><i class="srg"><\/i><span class="srt"[^>]*>how to start<\/span><\/div><div class="srn"[^>]*>a short note<\/div>/);
   assert.equal((html.match(/class="fmc on"/g) || []).length, 2, "2 parts filled"); assert.equal((html.match(/class="fmc"/g) || []).length, 1, "1 still dashed"); assert.match(html, /content: "\\2713"/, "a real check mark in the CSS");
-  const plain = page({ ...BRAND }, cards); assert.match(plain, /class="stmt"/, "the 3 graphics work with no look picked"); assert.doesNotMatch(plain, /#behind::before/);
+  const plain = page({ ...BRAND }, cards); assert.match(plain, /class="stmt"/, "the 3 graphics work with no look picked"); assert.doesNotMatch(plain, /#back::before/);
   const pop = (h) => (h.match(/class="sa" style="[^"]*color:(#[0-9A-Fa-f]{6})/) || [])[1];
   const own = page({ ...BRAND, theme: "lamplight", look_colors: { lamplight: { pop: "#F2A541", light: "nope" } } }, cards), other = page({ ...BRAND, theme: "bold", look_colors: { lamplight: { pop: "#F2A541" } } }, cards);
   assert.equal(pop(own), "#F2A541", "this look takes its own accent"); assert.equal(pop(other), pop(plain), "another look keeps the brand's"); assert.equal(pop(html), pop(plain));
   const fonts = path.join(skill, "themes", "_fonts"); for (const f of ["Poppins-Bold.ttf", "Poppins-SemiBold.ttf", "InstrumentSerif-Italic.ttf", "OFL-Poppins.txt", "OFL-InstrumentSerif.txt"]) assert.ok(fs.existsSync(path.join(fonts, f)), f + " ships with its licence");
+});
+
+// after 0.61.4: Lamplight's orange is the look's default (theme.json "look"), never a brand or theme color, so a color picked on
+// My style (the Highlight color dots write look.title_accent.color and look.caption_accent.color to brand.json) wins in every look.
+test("Lamplight's orange is a default: the My style Highlight color beats it, the brand's colors stay the brand's, and the old name still opens it", { skip: skipReason }, () => {
+  const load = (brand) => { const c = makeReel(brand); const r = themePy(`print(json.dumps(theme.load_brand(${JSON.stringify(c.home)}, ${JSON.stringify(c.reel)}, quiet=True)))`, c.env); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+  const t = JSON.parse(fs.readFileSync(path.join(skill, "themes", "lamplight", "theme.json"), "utf8"));
+  assert.equal(t.look.title_accent.color, "#F08A4B"); assert.equal(t.look.caption_accent.color, "#F08A4B"); assert.equal(t.look.caption_accent.box, "none");
+  for (const k of ["main", "pop", "light", "caption_accent"]) assert.equal(t.brand.colors?.[k], undefined, "no orange written into the colors: " + k);
+  assert.equal(t.colors, undefined); assert.ok(!fs.existsSync(path.join(skill, "themes", "lamplight-bold")), "only 1 Lamplight");
+  const base = { ...BRAND, theme: "lamplight" };
+  const d = load(base); assert.equal(d.look.title_accent.color, "#F08A4B"); assert.equal(d.look.caption_accent.color, "#F08A4B"); assert.equal(d.colors.pop, "#aabbcc", "the brand's accent is still the brand's"); assert.equal(d.colors.caption_accent, "#F08A4B");
+  const mine = load({ ...base, look: { title_accent: { color: "#99C5C4" }, caption_accent: { color: "#99C5C4" } } });
+  assert.equal(mine.look.title_accent.color, "#99C5C4", "My style's pick wins over the look's default"); assert.equal(mine.look.caption_accent.color, "#99C5C4"); assert.equal(mine.colors.caption_accent, "#99C5C4"); assert.equal(mine.colors.pop, "#aabbcc");
+  assert.equal(mine.look.title_accent.font, "head", "only the color was replaced"); assert.equal(mine.look.caption_accent.italic, true);
+  const old = load({ ...BRAND, theme: "lamplight-bold" }); assert.equal(old.look.caption_accent.color, "#F08A4B", "the old name opens Lamplight"); assert.equal(old._theme.name.toLowerCase(), "lamplight");
+  for (const th of ["bold", "minimal", "whimsical", "editorial", "handwritten"]) { const o = load({ ...BRAND, theme: th, look: { title_accent: { color: "#F6E27A" }, caption_accent: { color: "#F6E27A" } } }); assert.equal(o.look.title_accent.color, "#F6E27A", th); assert.equal(o.look.caption_accent.color, "#F6E27A", th); assert.equal(o.colors.caption_accent, "#F6E27A", th); }
+});
+
+test("My style: the Highlight color row sits under Overall look with 10 named dots, and the per-part rows are under a closed Fine-tune", () => {
+  const page = fs.readFileSync(path.join(skill, "review", "my-style.html"), "utf8");
+  const at = (t) => { const i = page.indexOf(t); assert.ok(i >= 0, t); return i; };
+  assert.ok(at('aria-label="Overall look"') < at('id="swatches"') && at('id="swatches"') < at("<b>Colors</b>"), "Highlight color is directly under Overall look");
+  const want = [["#F6E27A", "Butter yellow"], ["#F08A4B", "Bright orange"], ["#99C5C4", "Pastel Turquoise"], ["#DBE5A9", "Grossular Green"], ["#FFCDB6", "Peach Mousse"], ["#D8A0C3", "Pastel Lavender"], ["#B7D1EA", "Nantucket Breeze"], ["#D2B3D5", "Taffy Butter"], ["#B5C38E", "Margarita"], ["#FCCCDC", "Flushing Pink"]];
+  assert.deepEqual(JSON.parse(page.match(/const SWATCHES = (\[\[.*?\]\]);/)[1]), want, "10 colors, in this order");
+  assert.ok(page.includes('"As the look has it"')); assert.match(page, /setAttribute\("aria-label", name\)/); assert.match(page, /aria-checked/);
+  const fine = at('<details class="fine" id="fine">'), end = at("</details>"); assert.doesNotMatch(page.slice(fine, fine + 40), / open/, "closed by default");
+  for (const id of ['id="lk-title_accent"', 'id="lk-caption_accent"']) assert.ok(at(id) > fine && at(id) < end, id + " is inside Fine-tune");
+  assert.ok(at('id="colors"') < fine && at('id="captions"') < fine && at('id="opening"') < fine, "Colors, Captions and Opening stay above");
+  assert.match(page, /for \(const grp of \["title_accent", "caption_accent"\]\)/, "one tap sets both parts");
+});
+
+// after 0.62.0: a pale picked color gets a dark edge on its own (title ending and highlighted words), even with Outlines off; the
+// default orange, a dark pick, and an Outlines "off" choice are left as they were. Minimal's highlighted word is heavy with a dark edge.
+test("a pale Highlight color gets a dark edge by itself; orange and dark picks do not; Outlines off is respected", { skip: skipReason }, () => {
+  const page = (brand) => { const c = makeReel(brand); const e = JSON.parse(fs.readFileSync(path.join(c.reel, "edit.json"), "utf8")); e.cards = [{ type: "title", start: 0.1, end: 1.4, text: "five / tools" }]; fs.writeFileSync(path.join(c.reel, "edit.json"), JSON.stringify(e));
+    const r = build(c); assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(path.join(c.reel, "proj", "index.html"), "utf8"); };
+  const look = (hex) => ({ title_accent: { color: hex }, caption_accent: { color: hex } });
+  const tla = (h) => h.match(/<div class="tl tla" style="([^"]*)"/)?.[1] || "", acc = (h) => h.match(/<span class="acc[^"]*" style="([^"]*)"/)?.[1] || "";
+  for (const th of ["lamplight", "minimal", "bold", "whimsical"]) {
+    const pale = page({ ...BRAND, theme: th, look: look("#F6E27A") });
+    assert.match(tla(pale), /-webkit-text-stroke:\.05em rgba\(25,22,18,\.8\);paint-order:stroke fill/, th + ": pale title ending");
+    const a = acc(pale); if (/color:#F6E27A/i.test(a)) assert.match(a, /-webkit-text-stroke:\.07em rgba\(25,22,18,\.8\)/, th + ": pale highlighted word"); else assert.equal(th, "bold", "only Bold keeps its own tile color for the highlighted word");
+    const orange = page({ ...BRAND, theme: th, look: look("#F08A4B") }); assert.doesNotMatch(tla(orange), /text-stroke/, th + ": orange is left alone"); assert.doesNotMatch(acc(orange), /text-stroke/);
+    const off = page({ ...BRAND, theme: th, look: look("#F6E27A"), outlines: { titles: false, captions: false } }); assert.doesNotMatch(tla(off), /text-stroke/, th + ": Outlines off"); assert.doesNotMatch(acc(off), /text-stroke/);
+  }
+  const plain = page({ ...BRAND, theme: "minimal" }); assert.doesNotMatch(tla(plain), /text-stroke/, "no pick, nothing added");
+  assert.match(plain, /\.cap \.acc \{[^}]*font-weight: 800 !important; -webkit-text-stroke: \.07em rgba\(25,22,18,\.8\); paint-order: stroke fill/, "Minimal's highlighted word is heavy with a dark edge");
 });

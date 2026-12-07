@@ -40,17 +40,39 @@ missing leaves the look as it is. A value that isn't valid (a color that isn't `
 
 Shadow values: `"#RRGGBB"` is a soft shadow in that color, `"none"` is no shadow.
 
-### Lamplight Bold, as settings
+### Lamplight, as settings
 
-The look that needed 11 lines of CSS:
+The shipped Lamplight look is written this way in its `theme.json`, with no CSS for the colors, so its orange is a default that
+the My style page's **Highlight color** dots (or any `brand.json` `look`) replace:
 
 ```json
 "look": {
   "title_accent":   {"color": "#F08A4B", "font": "head", "weight": 700, "italic": false},
-  "caption_accent": {"color": "#F08A4B", "font": "accent", "weight": 700, "italic": true, "box": "none"},
+  "caption_accent": {"color": "#F08A4B", "font": "accent", "weight": 400, "italic": true, "box": "none"},
   "gradient":       {"top": 0.66, "bottom": 0.7}
 }
 ```
+
+### The Highlight color dots
+
+My style has one row, **Highlight color**, under Overall look: "As the look has it" and 10 colors. A dot writes the same color
+to `look.title_accent.color` and `look.caption_accent.color` in `brand.json`; "As the look has it" takes both colors out
+again. It works in every look. The per-part rows (Title ending, Highlighted words, Gradients, Words on an accent box) are
+under **Fine-tune**, closed until opened. A pale dot gets a dark edge by itself (next section).
+
+### Pale colors get an edge by themselves, and Touch-ups has the dots too
+
+A pale color (relative luminance over 0.4: Butter yellow, Grossular Green, Peach Mousse, Nantucket Breeze, Flushing Pink and
+most of the others, but not the bright orange) set as `look.title_accent.color` or `look.caption_accent.color` is drawn with a
+dark edge (`-webkit-text-stroke` `rgba(25,22,18,.8)`, `paint-order: stroke fill`), even with Outlines off, because pale words
+over a light wall cannot be read. A plain default color is never changed. Turning Outlines off for titles or captions on My
+style (an explicit "No outline") turns the edge off for that part. A caption highlight on a tile or box keeps its own colors.
+Minimal's highlighted word is heavy with a dark edge of its own, in every color.
+
+The per-reel **Touch-ups** page has the same Highlight color row (the same 10 colors, in the same order). It writes
+`edit.json` `"look"` (`title_accent.color` and `caption_accent.color`) for that reel only, which beats My style's and the
+theme's; "As my style has it" takes the two colors out again. A different color already in `edit.json` is replaced and the
+page says so. `POST /api/highlight-color {"color": "#RRGGBB" | ""}`.
 
 ## `text_on_accent`: one setting for text on the accent box
 

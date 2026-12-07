@@ -450,6 +450,14 @@ async function giphySearch() {
 }
 
 // ---- settings, versions
+// after 0.62.0: Highlight color. The same 10 colors, in the same order, as the My style page; one tap colors this reel's title ending and highlighted words.
+const HL_SWATCHES = [["#F6E27A", "Butter yellow"], ["#F08A4B", "Bright orange"], ["#99C5C4", "Pastel Turquoise"], ["#DBE5A9", "Grossular Green"], ["#FFCDB6", "Peach Mousse"], ["#D8A0C3", "Pastel Lavender"], ["#B7D1EA", "Nantucket Breeze"], ["#D2B3D5", "Taffy Butter"], ["#B5C38E", "Margarita"], ["#FCCCDC", "Flushing Pink"]];
+function highlightBox() {
+  const hc = S.highlightColor || {}, cur = hc.reel, mixed = cur === "mixed";
+  const dot = (hex, name) => `<button type="button" class="hldot" role="radio" data-a="hlcolor" data-v="${hex}" aria-label="${esc(name)}" title="${esc(name)}" aria-checked="${cur === hex}" style="--sw:${hex}"></button>`;
+  return `<label class="f">Highlight color</label><div class="hlrow" role="radiogroup" aria-label="Highlight color"><button type="button" class="hlnone" role="radio" data-a="hlcolor" data-v="" aria-label="As my style has it" aria-checked="${!cur}">As my style has it</button>${HL_SWATCHES.map(([h, n]) => dot(h, n)).join("")}</div>
+    <p class="help" style="margin:6px 0 12px">${mixed ? "The title ending and the highlighted words have different colors set in edit.json. Tap a dot to make them the same." : cur ? `${esc((HL_SWATCHES.find(([h]) => h === cur) || [0, "Your color"])[1])}, for this reel only. Tap "As my style has it" to go back to ${hc.mine ? "your My style color" : "the look's own color"}.` : `One tap colors the end of the titles and the highlighted words in this reel. Now: ${hc.mine ? "your My style color" : "the look's own color"}.`}</p>`;
+}
 function renderSettings() {
   loadRecs();
   const L = S.textDefault.layer || "front";
@@ -514,7 +522,7 @@ function renderSettings() {
     <label class="f">When captions appear</label>
     <div class="seg">${[[0, "On the word"], [0.1, "0.1 s early"], [0.2, "0.2 s early"], [0.3, "0.3 s early"]].map(([v, t]) => `<button class="${Math.abs((S.captionLead || 0) - v) < 0.001 ? "on" : ""}" data-a="lead" data-v="${v}" data-s="reel">${t}</button>`).join("")}</div>
     <p class="help" style="margin:8px 0">If captions show up after you say the word, pick an earlier one and re-render. For every reel: ${[0, 0.1, 0.2].map((v) => `<button class="sm" data-a="lead" data-v="${v}" data-s="all">${v ? v + " s early" : "on the word"}</button>`).join(" ")} (now ${S.captionLeadAll ? S.captionLeadAll + " s early" : "on the word"}).</p><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">`;
-  $("#settings").innerHTML = themeBox + colorBox + layBox + hlBox + `<label class="f">Where text goes by default (every reel)</label><div class="seg"><button class="${L === "front" ? "on" : ""}" data-a="default" data-v="front">In front of me</button><button class="${L === "behind" ? "on" : ""}" data-a="default" data-v="behind">Behind me</button></div>
+  $("#settings").innerHTML = themeBox + highlightBox() + colorBox + layBox + hlBox + `<label class="f">Where text goes by default (every reel)</label><div class="seg"><button class="${L === "front" ? "on" : ""}" data-a="default" data-v="front">In front of me</button><button class="${L === "behind" ? "on" : ""}" data-a="default" data-v="behind">Behind me</button></div>
     <p class="help" style="margin-top:8px">Text sits in the top area above your head. This only sets the layer new text starts on; you can change any single piece of text. ${S.hasTextDefault ? "" : "(Not saved in the brand file yet: the built-in default is in front.)"}</p>`;
 }
 function renderVersions() {
@@ -638,6 +646,9 @@ document.addEventListener("click", async (e) => {
     const highlight = a === "hl-reset" ? {} : { words: $("#hlWords").value, text: $("#hlText").value, bg: $("#hlOn").checked ? $("#hlBg").value : "none",
       box: $("#cbOn").checked ? $("#cbColor").value : "none", size: +$("#cSize").value };   // 0.27.0: box behind all the words, caption size
     try { await post("/api/caption-highlight", { highlight, scope: a === "hl-reset" ? "reel" : el.dataset.v }); toast(a === "hl-reset" ? "Back to your usual caption colors" : el.dataset.v === "all" ? "Saved for every reel" : "Saved for this reel"); } catch (er) { toast(er.message, true); }
+  }
+  else if (a === "hlcolor") {   // after 0.62.0
+    try { const j = await post("/api/highlight-color", { color: el.dataset.v }); toast((el.dataset.v ? "Highlight color set for this reel: re-render to see it" : "Back to your My style color: re-render to see it") + (j.replaced?.length ? `. It replaced ${j.replaced.join(" and ")}.` : "")); } catch (er) { toast(er.message, true); }
   }
   else if (a === "colors-save" || a === "colors-reset") {   // 0.16.0
     const colors = a === "colors-reset" ? {} : Object.fromEntries([...document.querySelectorAll("#settings [data-color]")].map((x) => [x.dataset.color, x.value]));
