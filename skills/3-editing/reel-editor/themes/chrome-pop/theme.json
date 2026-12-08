@@ -1,0 +1,76 @@
+{
+  "name": "Chrome Pop",
+  "summary": "Playful and bright: captions build up word by word in a small pale-lime serif italic, the highlighted word turns chunky rounded and brighter lime, and 2 or 3 punchline words pop in below the chin as iridescent chrome balloon letters.",
+  "look": {
+    "caption_accent": {
+      "color": "#D7F25A",
+      "font": "accent",
+      "weight": 900,
+      "italic": false,
+      "box": "none"
+    }
+  },
+  "brand": {
+    "fonts": {
+      "head": {
+        "family": "Nunito",
+        "file": "Nunito-Black.ttf",
+        "weight": 900
+      },
+      "body": {
+        "family": "Lora",
+        "file": "Lora-Italic.ttf",
+        "weight": 400,
+        "style": "italic"
+      },
+      "accent": {
+        "family": "Nunito",
+        "file": "Nunito-Black.ttf",
+        "weight": 900,
+        "style": "normal"
+      },
+      "hand": {
+        "family": "Pacifico",
+        "file": "Pacifico-Regular.ttf",
+        "weight": 400,
+        "style": "normal"
+      }
+    },
+    "paper_edges": "clean",
+    "colors": {
+      "caption": "#E6F5A0"
+    },
+    "captions": {
+      "mode": "phrase",
+      "case": "sentence",
+      "size": 62,
+      "y": 1560,
+      "tracking": -0.005,
+      "reveal": "pop"
+    },
+    "caption_accent_shadow": "0 1px 2px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.45), 0 4px 22px rgba(0,0,0,.4)",
+    "title_outline": null,
+    "title_tracking": -0.02,
+    "zoom": {
+      "scale": 1.0,
+      "seconds": 1.2,
+      "ease": "sine.inOut",
+      "every": 60
+    }
+  },
+  "cards": {
+    "title": {
+      "color": "#FFFFFF",
+      "align": "center"
+    },
+    "chrome": {
+      "y": 1330,
+      "w": 860
+    }
+  },
+  "css": [
+    ".cap { line-height: 1.1; text-shadow: 0 1px 2px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.45), 0 4px 22px rgba(0,0,0,.4); }",
+    ".cap .acc { font-size: 1.065em !important; letter-spacing: .005em; }",
+    ".title { text-shadow: 0 2px 4px rgba(0,0,0,.35), 0 4px 22px rgba(0,0,0,.45); }"
+  ]
+}

@@ -2,7 +2,7 @@
 
 > Modified by By Mel Ross (see NOTICE): adds the reel editor's pieces and the brand fonts; the FavStash preview images are not included here.
 
-This repository provides instructions and media helpers. Apart from the Montserrat, Lora, Inter, Caveat, Anton, Fredoka, Pacifico and Libre Franklin fonts, it does not vendor the projects below; setup or the creator installs them.
+This repository provides instructions and media helpers. Apart from the Montserrat, Lora, Inter, Caveat, Anton, Fredoka, Pacifico, Nunito and Libre Franklin fonts, it does not vendor the projects below; setup or the creator installs them.
 
 | Project | Role | License note |
 | --- | --- | --- |
@@ -20,7 +20,9 @@ This repository provides instructions and media helpers. Apart from the Montserr
 | [Caveat](https://github.com/googlefonts/caveat) | Handwriting font for the Style Menu cards (`polaroids`, `xlist`, `tiles`, `popup` captions, title overlines) **bundled** in `skills/3-editing/reel-editor/assets/fonts/` (Latin subset of the Bold weight, WOFF2, as served by Google Fonts) | SIL Open Font License 1.1, Copyright 2014 The Caveat Project Authors; no Reserved Font Name; `skills/3-editing/reel-editor/assets/fonts/OFL-Caveat.txt` |
 | [Anton](https://github.com/googlefonts/AntonFont) | Head font of the Bold and Handwritten themes **bundled** in `skills/3-editing/reel-editor/themes/_fonts/` (from google/fonts) | SIL Open Font License 1.1; `skills/3-editing/reel-editor/themes/_fonts/OFL-Anton.txt` |
 | [Fredoka](https://github.com/hafontia/Fredoka-One) | Head and body font of the Whimsical theme **bundled** in `skills/3-editing/reel-editor/themes/_fonts/` (variable font, from google/fonts) | SIL Open Font License 1.1; `skills/3-editing/reel-editor/themes/_fonts/OFL-Fredoka.txt` |
-| [Pacifico](https://github.com/googlefonts/Pacifico) | Accent font of the Whimsical theme **bundled** in `skills/3-editing/reel-editor/themes/_fonts/` (from google/fonts) | SIL Open Font License 1.1; `skills/3-editing/reel-editor/themes/_fonts/OFL-Pacifico.txt` |
+| [Pacifico](https://github.com/googlefonts/Pacifico) | Accent font of the Whimsical theme and the free chrome words of the Chrome Pop look **bundled** in `skills/3-editing/reel-editor/themes/_fonts/` (from google/fonts) | SIL Open Font License 1.1; `skills/3-editing/reel-editor/themes/_fonts/OFL-Pacifico.txt` |
+| [Nunito](https://github.com/googlefonts/nunito) | Head and highlighted-word font of the Chrome Pop look **bundled** in `skills/3-editing/reel-editor/themes/_fonts/` (`Nunito-Black.ttf`: a static weight-900 instance of the Nunito variable font from google/fonts, made with fontTools' instancer) | SIL Open Font License 1.1, Copyright 2014 The Nunito Project Authors; no Reserved Font Name; `skills/3-editing/reel-editor/themes/_fonts/OFL-Nunito.txt` |
+| [OpenAI Images API](https://platform.openai.com/docs/guides/image-generation) (`gpt-image-2`) | Optional chrome words for the Chrome Pop look (`scripts/chrome_word.py`), only when the creator has their own OpenAI key; otherwise the chrome is drawn locally in SVG | A paid service with its own terms (about $0.20 a word as of 2026-12-08); only the word and a fixed style prompt are sent |
 | [ElevenLabs Scribe](https://elevenlabs.io/) | Optional transcription in `reel-editor`, only when the creator adds their own API key; otherwise local Whisper | A paid service with its own terms; audio is sent to it only when a key is set |
 | [PDQ](https://github.com/facebook/ThreatExchange/tree/main/pdq) via `pdqhash` | Frame hashing for the optional duplicate check | BSD-style upstream license; installed with pip, verify the installed package |
 | [NumPy](https://numpy.org/), [SciPy](https://scipy.org/), [OpenCV](https://opencv.org/) | Optional duplicate check and breakout-card plates | BSD / Apache-2.0 upstream; installed with pip |

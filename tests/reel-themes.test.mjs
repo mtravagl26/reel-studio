@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { ff, py, run, scripts, skill, skipReason, tmp } from "./reel-helpers.mjs";
 
-const NAMES = ["editorial", "bold", "handwritten", "whimsical", "minimal", "lamplight"];
+const NAMES = ["editorial", "bold", "handwritten", "whimsical", "minimal", "lamplight", "chrome-pop"];
 const BRAND = { name: "Test Co", colors: { main: "#112233", pop: "#aabbcc", light: "#fdfdfd" }, sfx: "none",
   fonts: { head: { family: "Georgia", weight: 700 } }, captions: { size: 92, y: 1250 } };
 
@@ -25,7 +25,7 @@ const build = (c, args = []) => py("build_reel.py", [c.reel, ...args], c.env);
 const html = (c) => fs.readFileSync(path.join(c.reel, "proj", "index.html"), "utf8");
 const themePy = (code, env) => run("python3", ["-c", `import sys, json; sys.path.insert(0, ${JSON.stringify(scripts)}); import theme\n${code}`], env);
 
-test("the 5 built-in themes are complete: fonts on disk with a licence, nothing that is not styling", { skip: skipReason }, () => {
+test("the 7 built-in themes are complete: fonts on disk with a licence, nothing that is not styling", { skip: skipReason }, () => {
   for (const n of NAMES) {
     const dir = path.join(skill, "themes", n), t = JSON.parse(fs.readFileSync(path.join(dir, "theme.json"), "utf8"));
     assert.ok(t.name && t.summary, `${n}: name and summary`);
@@ -124,7 +124,7 @@ test("sound effects: on by default, Minimal starts silent, and the person's swit
 // Added by By Mel Ross (0.46.0). Cards follow the look: every built-in theme says which font stands in for handwriting, and the
 // clean looks draw label strips straight.
 test("every built-in theme sets the font and edges its cards use", { skip: skipReason }, () => {
-  const want = { bold: ["Inter", "clean"], editorial: ["Lora", "clean"], minimal: ["Inter", "clean"], handwritten: ["Caveat", undefined], whimsical: ["Fredoka", undefined], lamplight: ["Shadows Into Light", "clean"] };
+  const want = { bold: ["Inter", "clean"], editorial: ["Lora", "clean"], minimal: ["Inter", "clean"], handwritten: ["Caveat", undefined], whimsical: ["Fredoka", undefined], lamplight: ["Shadows Into Light", "clean"], "chrome-pop": ["Pacifico", "clean"] };
   for (const n of NAMES) {
     const t = JSON.parse(fs.readFileSync(path.join(skill, "themes", n, "theme.json"), "utf8"));
     assert.equal(t.brand.fonts.hand?.family, want[n][0], `${n}: hand font`);

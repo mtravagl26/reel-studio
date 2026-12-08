@@ -176,7 +176,7 @@ try {
   assert.match(await text("#giphy"), /Off until you turn it on/, "GIPHY stays off without a key, behind its warning");   // 0.35.0
   // 0.33.0: See them on my clip, then tap a still to use that theme
   await click('[data-a="see-themes"]');
-  await until(`document.querySelectorAll(".tpgrid img").length === 6`, "6 theme stills (my brand + 5 themes)", 120000);
+  await until(`document.querySelectorAll(".tpgrid img").length === 8`, "8 theme stills (my brand + 7 looks)", 120000);
   await until(`[...document.querySelectorAll(".tpgrid img")].every((i) => i.complete && i.naturalWidth > 0)`, "the stills to load");
   await click('[data-a="theme-pick"][data-v="minimal"]');
   await until(`document.querySelector("#themePick")?.value === "minimal"`, "Minimal picked from its still");

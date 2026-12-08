@@ -15,6 +15,10 @@ edit.json (written by auto_edit.py, then Claude marks accents and adds cards):
      card   {title: "my stack", rows: ["a","b"]}     white UI card, rows appear one by one (lists, steps, tools); no dot in its header (0.34.5; "dot": true or brand.json "list_dot": true brings it back)
      tag    {text: "open source", y: 300}            small pill label that pops on (name drops); text_color: "#fff" sets the words' colour, also on a theme's pill graphic (0.22.0)
      (every card: leave out "end" and it clears when the phrase it starts in finishes)
+     chrome {text: "wow", y?: 1330, w?: 860, tilt?, src?, engine?: auto | css | openai, sound?}   (0.63.0) a punchline word as a chrome
+                                                     foil balloon that pops in below the chin and floats about 1 s (end defaults to start + 1.3);
+                                                     the caption line steps aside. Free SVG chrome by default; OpenAI (about $0.20 a word) only
+                                                     with the person's own key. See references/chrome-words.md.
      cta    {text: "comment EDIT", y?: 1360}         call-to-action pill (kept above the bottom ~420 px IG covers); CAPS word = pop color
      shot   {src: "shots/tool.png", label: "heyclicky.com", y?: 130}   website screenshot in a browser window (make it with screenshot.sh);
                                                      set y lower (e.g. 1000) when the face sits high in frame
@@ -789,6 +793,17 @@ for _k, _c in enumerate(_pics):
             _c["pos"], _d["pos"] = "side-left", "side-right"
             break
 quiet = []  # spans where a card carries its own words, so captions step aside
+# Added by By Mel Ross (0.63.0, Chrome Pop): spans where a chrome balloon word is up. A caption line that overlaps one by more
+# than 0.15 s is not drawn, and a line that is still up when the word pops in is cleared at that moment (the word replaces it).
+HUSH = []
+import chrome_word as _chrome
+
+CHROME_CONF = _chrome.settings(brand, edit)
+CHROME_FONT = False  # the free chrome's script font goes into the page only when a word is drawn with it
+CHROME_N = 0
+for _c in edit.get("cards", []):
+    if _c.get("type") == "chrome" and not isinstance(_c.get("end"), (int, float)):
+        _c["end"] = round(min(float(_c.get("start", 0)) + 1.3, DUR), 3)  # pop in, float about 1 s, pop out
 # 0.31.0: spans where captions sit over a picture or a screen (split, slide), so they get a dark box to stay readable
 boxed = []
 cut_caps = (
@@ -1091,6 +1106,77 @@ for i, c in enumerate(edit.get("cards", [])):
         js.append(
             f'tl.fromTo("#{cid} .stin > div",{{y:26,opacity:0}},{{y:0,opacity:1,duration:0.4,ease:"power2.out",stagger:0.14}},{q(a + 0.1)});'
         )
+    elif kind == "chrome":
+        # Added by By Mel Ross (0.63.0, the Chrome Pop look; works in any look): a word as an inflated chrome foil balloon that
+        # pops in on a punchline: 0 -> 110% -> 100% with a wobble in 0.25 s, floats for about 1 s, pops out. It sits below the
+        # chin, never on the face, with a soft drop shadow, and the caption line steps aside while it is up.
+        # {type:"chrome", text:"wow", start, end?, y?: centre (1330), w?: width (860), tilt?, src?: your own PNG, engine?}.
+        # The picture: src if given, else an OpenAI one (only with a key, about $0.20 a word, made once and kept), else the
+        # free chrome drawn here in SVG (scripts/chrome_word.py).
+        word_ = str(c.get("text", "")).strip()
+        if not word_ and not c.get("src"):
+            print(f"card {i} (chrome) has no text - skipped")
+            continue
+        conf_ = {**CHROME_CONF, **({"engine": c["engine"]} if c.get("engine") in ("auto", "css", "openai") else {})}
+        w_ = int(max(300, min(1000, numf(c.get("w"), 860))))
+        tilt_ = max(-10.0, min(10.0, numf(c.get("tilt"), (-4, 3, -3)[CHROME_N % 3])))
+        CHROME_N += 1
+        lead_ = 0.05
+        src_, how_ = None, "css"
+        if c.get("src"):
+            src_, how_ = img(str(c["src"])), "your picture"
+        else:
+            _png = _chrome.png_for(word_, conf_, may_spend=not os.environ.get("REEL_PROJ_DIR"))
+            if _png:
+                (reel / "chrome").mkdir(exist_ok=True)
+                _keep = reel / "chrome" / f"{_chrome.slug(word_)}.png"
+                if not _keep.exists() or _keep.stat().st_size != _png.stat().st_size:
+                    shutil.copyfile(_png, _keep)
+                src_, how_ = img(str(_keep)), "OpenAI"
+        if src_:
+            try:
+                _pw, _ph = _chrome._probe(proj / src_)
+            except Exception:
+                _pw, _ph = 1000, 430
+            h_ = int(w_ * _ph / max(_pw, 1))
+            if h_ > 400:  # a short word: keep its letters the size of a longer one's
+                w_, h_ = int(w_ * 400 / h_), 400
+            inner_ = f'<img class="chi" src="{src_}" style="width:{w_}px;height:{h_}px" alt="{html.escape(word_, quote=True)}" />'
+        else:
+            inner_, w_, h_ = _chrome.svg(word_.lower(), w_, f"cw{i}")  # lowercase, like the OpenAI words
+            CHROME_FONT = True
+        # below the chin: the head from the speaker's outline when there is one, else where a talking head usually sits
+        _head = None
+        if (reel / "cutout" / "matte.mkv").exists():
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import cutout as _cut
+
+            _head = _cut.head_box(reel, a, b, W, H)
+        _head = _head or {"cx": W // 2, "top": 560, "w": 420, "h": 540}
+        _chin = _head["top"] + _head["h"]
+        cy_ = int(numf(c.get("y"), 1330))
+        if SPLIT:  # a split screen: the word sits in the top panel, away from the presenter
+            cy_ = int(max(270 + h_ / 2, min(cy_, 900 - h_ / 2)))
+        elif cy_ - h_ / 2 < _chin + 20:
+            cy_ = int(_chin + 20 + h_ / 2)
+            print(f"card {i} (chrome): moved down to y {cy_}, below the chin")
+        cy_ = min(cy_, int(1700 - h_ / 2))  # above Instagram's caption and buttons
+        front.append(
+            f'<div id="{cid}" class="chrome" style="left:{(W - w_) // 2}px;top:{int(cy_ - h_ / 2)}px;width:{w_}px;height:{h_}px">{inner_}</div>'
+        )
+        t_in, t_out = a - lead_, max(b, a + 0.6)
+        HUSH.append((t_in, t_out + 0.2))
+        js.append(
+            f'tl.set("#{cid}",{{autoAlpha:1,scale:0,rotation:{tilt_ - 8:g}}},{q(t_in)});'
+            f'tl.to("#{cid}",{{scale:1.10,rotation:{tilt_ + 3:g},duration:0.15,ease:"power2.out"}},{q(t_in)});'
+            f'tl.to("#{cid}",{{scale:1.0,rotation:{tilt_:g},duration:0.10,ease:"sine.inOut"}},{q(t_in + 0.15)});'
+            f'tl.to("#{cid}",{{y:"-=10",rotation:{tilt_ - 1.5:g},duration:{max(0.1, (t_out - t_in - 0.25) / 2):.3f},ease:"sine.inOut",yoyo:true,repeat:1}},{q(t_in + 0.25)});'
+            f'tl.to("#{cid}",{{scale:1.12,duration:0.08,ease:"power1.out"}},{q(t_out)});'
+            f'tl.to("#{cid}",{{scale:0,autoAlpha:0,duration:0.12,ease:"power2.in"}},{q(t_out + 0.08)});'
+        )
+        if c.get("sound"):
+            sfx("pop", t_in, -16)
+        print(f'chrome word "{word_}" at {a:.2f} s: {how_}')
     elif kind == "search":
         # Added by By Mel Ross (0.58.0, with the Lamplight look; works in any look): a search bar near the top with the words
         # typed into it, and an optional handwritten note under it. {type:"search", text:"what they typed", note?: "a short
@@ -2450,6 +2536,19 @@ if STEADY:
 for i, c in enumerate(_caps_all):
     if any(a - 0.05 <= c["start"] < b for a, b in quiet):
         continue
+    # 0.63.0: a chrome word replaces the caption line while it is up. A line that is showing when the word pops in is
+    # cleared at that moment; a line that starts while the word is up waits for it to go, or is left out if too little is left.
+    _gone = False
+    for ha, hb in sorted(HUSH):
+        if c["start"] < ha < c["end"]:
+            c["end"] = ha
+        elif ha - 0.05 <= c["start"] < hb:
+            if c["end"] - hb < 0.4:
+                _gone = True
+                break
+            c["start"] = hb
+    if _gone or c["end"] - c["start"] < 0.15:
+        continue
     c["y"] = c.pop("_spot") if STEADY else cap_y(c)
     if c["y"] is None:
         continue
@@ -2513,6 +2612,9 @@ for i, c in enumerate(_caps_all):
     cap_font = CAPS.get("font") if CAPS.get("font") in FAM else "body"
     STACK = bool(CAPS.get("stack")) and len(ws) > 1
     WRITE = CAPS.get("reveal") == "write" and not SPOKEN
+    # Added by By Mel Ross (0.63.0, Chrome Pop): "reveal": "pop" = each word appears at its moment with a small rise (0.14 s),
+    # the line building up word by word; the highlighted word too.
+    POPW = CAPS.get("reveal") == "pop" and not SPOKEN and not WRITE
     px = (
         fit(max((w["text"] for w in ws), key=len), CAP_PX)
         if STACK
@@ -2529,7 +2631,9 @@ for i, c in enumerate(_caps_all):
             st_ += font("body", int(px * 0.8)) + ";"
         if WRITE:
             st_ += "clip-path:inset(-20% 100% -20% 0%);"
-        return (f' id="c{i}w{k}"' if WRITE else "") + (f' style="{st_}"' if st_ else "")
+        if POPW:
+            st_ += "display:inline-block;visibility:hidden;opacity:0;"
+        return (f' id="c{i}w{k}"' if WRITE or POPW else "") + (f' style="{st_}"' if st_ else "")
 
     # editorial = dramatic size contrast on the emphasis word
     big = 1.7 if CAPS.get("style") == "editorial" else 1.12
@@ -2564,7 +2668,7 @@ for i, c in enumerate(_caps_all):
         acc_box += f";-webkit-text-stroke:.07em {_PALE_EDGE_COLOR};paint-order:stroke fill"
     spans = "".join(
         (
-            f'<span class="acc{" accbox" if CAP_ACC_BG else ""}" style="{blk}{font(acc_role, int(px * big))}{acc_it};color:{CAP_ACC}{acc_box}">{esc(case(w["text"]))}</span> '
+            f'<span{f' id="c{i}w{k}"' if POPW else ""} class="acc{" accbox" if CAP_ACC_BG else ""}" style="{blk}{"display:inline-block;visibility:hidden;opacity:0;" if POPW else ""}{font(acc_role, int(px * big))}{acc_it};color:{CAP_ACC}{acc_box}">{esc(case(w["text"]))}</span> '
             if w.get("accent")
             else f"<span{wstyle(w, k)}>{wtxt(w)}</span> "
         )
@@ -2605,7 +2709,13 @@ for i, c in enumerate(_caps_all):
         f'<div id="c{i}" class="cap{" capbg" if _cbg else ""}" style="top:{max(int(numf(c.get("y"), CAP_Y)), SAFE_TOP)}px;{font(cap_font, int(px))};color:{CAP};letter-spacing:{CAPS.get("tracking", -0.02)}em">{spans.strip()}</div>'
     )
     show(f"#c{i}", c["start"], c["end"], 0.06)
-    if not WRITE:
+    if POPW:
+        for k, w in enumerate(ws):
+            t_ = q(max(c["start"], w["t"]) if k else c["start"])
+            js.append(
+                f'tl.set("#c{i}w{k}",{{autoAlpha:1}},{t_});tl.fromTo("#c{i}w{k}",{{y:10,scale:.92}},{{y:0,scale:1,duration:.14,ease:"back.out(2)"}},{t_});'
+            )
+    elif not WRITE:
         js.append(
             f'tl.fromTo("#c{i}",{{scale:0.86,y:14}},{{scale:1,y:0,duration:0.16,ease:"back.out(2)"}},{q(c["start"])});'
         )
@@ -2703,11 +2813,22 @@ if _LTA.get("color") or _LTA.get("font") or _LTA.get("weight"):
     # a *highlighted* word inside the last line keeps the line's color, as the settings say (it used to take its own)
     LOOK_CSS += "\n.title .tla * { color: inherit !important; }"
 
+# Added by By Mel Ross (0.63.0): the free chrome words are set in Pacifico (OFL, themes/_fonts)
+if CHROME_FONT:
+    _pac = Path(__file__).resolve().parent.parent / "themes" / "_fonts" / "Pacifico-Regular.ttf"
+    if _pac.exists():
+        shutil.copy(_pac, proj / "fonts" / _pac.name)
+        font_css.append(
+            f'@font-face {{ font-family: "Chrome Pacifico"; src: url("fonts/{_pac.name}") format("truetype"); font-display: block; }}'
+        )
+
 # ---- assemble -----------------------------------------------------------------------------------------------------
 doc = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8" />
 <style>
 {chr(10).join(font_css)}
+.chrome {{ position: absolute; transform-origin: 50% 50%; filter: drop-shadow(0 16px 26px rgba(0,0,0,.38)) drop-shadow(0 2px 4px rgba(0,0,0,.25)); }}
+.chrome > img, .chrome > svg {{ display: block; }}
 #trail {{ position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 38%; }}   /* same origin as #cam: it zooms with the video, in front of the cards */
 .spk {{ position: absolute; overflow: visible; opacity: 0; filter: drop-shadow(0 0 5px rgba(255,196,60,.95)) drop-shadow(0 0 14px rgba(255,170,30,.55)); }}
 html, body {{ margin: 0; background: #000; overflow: hidden; }}

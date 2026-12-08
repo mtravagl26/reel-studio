@@ -11,7 +11,7 @@ A theme is the look of a reel. It is kept apart from the brand.
 
 Pick a theme and the person's colors fill it in. Switching theme never changes their colors or name.
 
-## The 5 themes that ship
+## The 7 themes that ship
 
 | Theme | What it looks like | Style Menu looks that suit it |
 |---|---|---|
@@ -20,6 +20,8 @@ Pick a theme and the person's colors fill it in. Switching theme never changes t
 | `handwritten` | A handwritten line over heavy caps, torn-paper labels, photos framed like prints. | H3, C1, L2, L6, L9 |
 | `whimsical` | Round letters, one script word, small stars round the title, labels and photos that tilt. | H5, L2, L9, the `orbit` card |
 | `minimal` (0.32.0) | Big stacked caps in a warm cream serif (Instrument Serif) over the torso, small one-word lowercase captions low on the left, a hand-drawn emphasis word now and then. Nothing bounces. | L6, L9 |
+| `lamplight` (0.58.0) | White captions with no box, the highlighted word in a serif italic in bright orange, dark gradients top and bottom. Calm. | L29 statement screen |
+| `chrome-pop` (0.63.0) | Captions build up word by word in a small pale-lime serif italic, the highlighted word turns chunky rounded bright lime, and 2 or 3 punchline words pop in below the chin as chrome balloon letters. | the `chrome` card |
 
 ### Using `minimal`
 
@@ -46,7 +48,7 @@ Cream on a white or very bright top is hard to read even with the soft shadow. C
 Ask which theme they want in the setup interview, and show them before they choose:
 
 ```bash
-python3 scripts/storyboard.py <reel> --out <new folder> --option "A=theme:editorial" --option "B=theme:bold" --option "C=theme:handwritten" --option "D=theme:whimsical" --option "E=theme:minimal"
+python3 scripts/storyboard.py <reel> --out <new folder> --option "A=theme:editorial" --option "B=theme:bold" --option "C=theme:handwritten" --option "D=theme:whimsical" --option "E=theme:minimal" --option "F=theme:lamplight" --option "G=theme:chrome-pop"
 ```
 
 That makes one image with the same moments of their reel in each theme. Stills only, no render.
@@ -134,3 +136,18 @@ There is one Lamplight. A "Lamplight Bold" look, which was this one written as s
 `brand.json` `"look_colors": {"lamplight": {"pop": "#F2A541"}}` lays those colors over the brand's 3 while that look is in
 use. Other looks keep the brand's. Colors set for 1 reel still win. Keys: `main`, `pop`, `light`, each `#RRGGBB`.
 
+
+## Chrome Pop (0.63.0)
+
+Playful and bright, for talking to the camera. Captions build up word by word (`"reveal": "pop"` in the look's captions
+block: each word appears at its moment with a small rise) in Lora Italic, pale lime `#E6F5A0`, at y 1560 with a subtle
+shadow. A highlighted word (`"accent": true`) turns into Nunito Black in bright lime `#D7F25A`, a little larger. The lime is
+the look's own default (its `look` block), so a Highlight color picked on My style wins and the brand's colors stay theirs.
+
+Its signature is the `chrome` card: a punchline word as an iridescent silver foil balloon that pops in under the chin,
+floats for about a second and pops out, while the caption line steps aside. Use 2 or 3 per reel. It is free by default
+(drawn in SVG) and can be made by OpenAI for about $0.20 a word when the person has their own key. The card, the cost,
+the key and the fonts (Arial Rounded MT Bold was the design font; Nunito Black is the free stand-in) are in
+`chrome-words.md`.
+
+`"reveal": "pop"` works in any look: put it in `captions` in `brand.json` or `theme_overrides`.

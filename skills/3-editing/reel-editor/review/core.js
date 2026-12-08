@@ -88,6 +88,7 @@
     if (g.type === "cutaway" || g.type === "statement") return [0, 0, 1080, 1920];   // 0.52.0: a cutaway fills the frame; 0.58.0: so does a statement screen
     if (g.type === "search") return [110, num(g.y, 250), 860, g.note ? 190 : 110];   // 0.58.0
     if (g.type === "formula") return [70, num(g.y, 250), 940, 100];
+    if (g.type === "chrome") { const w = Math.max(300, Math.min(1000, num(g.w, 860))); return r([(1080 - w) / 2, num(g.y, 1330) - 190, w, 380]); }   // 0.63.0: a chrome balloon word, centred below the chin
     if (g.type === "popup" || g.type === "sticker") {
       const w = Math.max(80, Math.min(900, num(g.size, g.type === "sticker" ? 260 : 360))), h = w;
       if (typeof g.x === "number" && typeof g.y === "number") return r([g.x - w / 2, g.y - h / 2, w, h]);
