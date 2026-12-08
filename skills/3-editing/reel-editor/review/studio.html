@@ -170,6 +170,7 @@ h3 { font-size: 15px; margin: 18px 0 8px; font-weight: 700; } .hint { font-size:
 .capsample { background: #3a3a38; border-radius: var(--r); padding: 14px 16px; margin: 6px 0 10px; font-weight: 700; line-height: 1.5; min-height: 44px; } .capsample .sw { padding: 0 .25em; border-radius: .2em; } .capsample .sa { display: inline-block; padding: 0 .1em; border-radius: .2em; }
 .swatches { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; } .swatches label { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; }
 .swatches input[type=color] { width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: var(--r); background: none; cursor: pointer; }
+.titleend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .hldot { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--sw); border: 1.5px solid var(--ink); cursor: pointer; } .hldot[aria-checked="true"] { outline: 3px solid var(--ink); outline-offset: 2px; } .titleend [role=radio][aria-checked="true"]:not(.hldot) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .swatches input[type=range] { width: 180px; } .swatches input[type=checkbox] { width: 20px; height: 20px; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; } .seg button, .amt button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .seg button[aria-checked="true"], .seg button[aria-pressed="true"], .amt button[aria-checked="true"] { background: var(--ink); color: var(--bg); }
@@ -270,6 +271,10 @@ main > section[data-p] + section[data-p] { margin-top: 16px; }
         <div class="rhead"><h3>Colors</h3><span id="colorreset"></span></div>
         <div class="swatches" id="swatches"></div>
         <p class="hint" id="colornote"></p>
+        <h3 style="margin:14px 0 4px;font-size:15px">Title ending color</h3>
+        <p class="hint" style="margin-top:0">The last line of a two-line title, for this reel only. It colors the words, with no box behind them.</p>
+        <div class="titleend" id="titleend" role="radiogroup" aria-label="Title ending color"></div>
+        <p class="hint" id="titleendnote" aria-live="polite"></p>
       </div>
       <div class="rcard">
         <div class="rhead"><h3>When words light up, and where</h3><span id="capreset"></span></div>

@@ -231,7 +231,7 @@ def resolve_look(touch, fresh):
     return use, kept, lost
 
 
-def apply(touch, edit, keep, speed):
+def apply(touch, edit, keep, speed, brand=None):
     """Lay the collected touch-ups over a freshly imported edit (in place). Returns (kept, not_kept): lists of plain sentences."""
     if not touch:
         return [], []
@@ -241,6 +241,12 @@ def apply(touch, edit, keep, speed):
         ]
     tl = Timeline(keep, speed)
     kept, lost = [], []
+    # 0.63.1: the settings added by hand go in FIRST. "caption_lead" decides where an on_word graphic lands (the word's time
+    # less the lead), so it has to be in the edit before the graphics are placed. Laying it in last put every on_word graphic
+    # on its bare word time, later by the whole lead, on every build started from the page.
+    for k, v in touch["extra"].items():
+        edit[k] = v
+        kept.append(f'the "{k}" setting added by hand')
     name = (
         lambda c: f'{c.get("type", "sound")} "{str(c.get("text") or c.get("name") or (c.get("src")[0] if isinstance(c.get("src"), list) else c.get("src")) or "")[:30]}"'
     )
@@ -286,7 +292,7 @@ def apply(touch, edit, keep, speed):
         if len(cards) < n:
             kept.append(f"graphic {i} stays deleted")
     # Added by By Mel Ross: put every "on_word" card on its word in this cut (before the sort, so the order follows the words)
-    done, problems = card_timing.resolve_cards(edit)
+    done, problems = card_timing.resolve_cards(edit, brand)
     for d_ in done:
         kept.append(f'{d_["name"]} on the word "{d_["word"]}" at {d_["start"]:.1f}s')
     lost.extend(problems)
@@ -349,9 +355,6 @@ def apply(touch, edit, keep, speed):
         fixed += 1
     if fixed:
         kept.append(f"{fixed} caption word fix{'es' if fixed != 1 else ''}")
-    for k, v in touch["extra"].items():
-        edit[k] = v
-        kept.append(f'the "{k}" setting added by hand')
     if touch["dropped"]:
         kept.append(
             f'{len(touch["dropped"])} dropped piece{"s" if len(touch["dropped"]) != 1 else ""} (now shown as cut words on the review page)'
