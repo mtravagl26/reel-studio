@@ -918,7 +918,7 @@ for i, c in enumerate(edit.get("cards", [])):
 
         _tsh = _theme.shadow_css(c.get("shadow") or _LT.get("shadow"))
         back.append(
-            f'<div id="{cid}" class="title" style="{font(tfont, sizes[0])}{ital}{f";text-shadow:{_tsh}" if _tsh else ""};top:{c.get("y", brand.get("title_y", 360))}px;color:{c.get("color", MAIN)};letter-spacing:{brand.get("title_tracking", -0.045) if tfont == "head" else -0.01}em;line-height:{.88 if tfont == "head" else 1.04}">'
+            f'<div id="{cid}" class="title" style="{font(tfont, sizes[0])}{ital}{f";text-shadow:{_tsh}" if _tsh else ""};top:{c.get("y", brand.get("title_y", 360))}px{f";left:{int(numf(c.get('x'), W / 2) - W / 2)}px" if "x" in c else ""};color:{c.get("color", MAIN)};letter-spacing:{brand.get("title_tracking", -0.045) if tfont == "head" else -0.01}em;line-height:{.88 if tfont == "head" else 1.04}">'
             # Style Menu H3/L7: a small handwritten (or italic serif) line above the headline
             + (
                 f'<div class="tl ol" style="{font(c.get("overline_font", "hand"), c.get("overline_size", 78))};color:{c.get("overline_color", LIGHT)};letter-spacing:0;text-align:{c.get("align", "left")};padding-bottom:6px">{esc(c["overline"])}</div>'
@@ -2765,6 +2765,7 @@ html, body {{ margin: 0; background: #000; overflow: hidden; }}
 .chiprow {{ display: flex; justify-content: center; gap: 22px; }}
 .chip {{ display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 10px 26px rgba(0,0,0,.28); }}
 .cap.capbg span.cb {{ padding: .08em .3em; border-radius: .16em; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-shadow: none; }}
+.cap.capbg span.cb:has(> .acc:only-child) {{ background: transparent !important; }}   /* a lone big highlighted word has no dark bar behind it */
 .ctaw {{ top: 1360px; }}   /* above Instagram's caption + buttons zone (bottom ~420 px) */
 .tag, .cta {{ display: inline-block; color: #fff; padding: 18px 42px; border-radius: 80px; letter-spacing: -.02em; box-shadow: 0 14px 34px rgba(0,0,0,.2); }}
 .shot {{ position: absolute; left: 70px; top: 130px; width: 940px; border-radius: 26px; overflow: hidden; background: #fff; box-shadow: 0 34px 80px rgba(0,0,0,.3); }}
