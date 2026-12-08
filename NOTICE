@@ -613,3 +613,16 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   highlighted word is heavy with a dark edge; a My style page data bug that dropped the brand colors is fixed
   (review/editor.js, review/editor.html, review/editor-server.mjs, scripts/build_reel.py, themes/minimal/theme.json,
   references/look-settings.md, package.json, .claude-plugin/plugin.json; tests/reel-themes.test.mjs, tests/reel-editor-page.test.mjs).
+- Chrome Pop look and chrome balloon words, release 0.63.0, added by By Mel Ross. A 7th shipped look: captions that build up
+  word by word ("reveal": "pop") in Lora Italic, pale lime #E6F5A0, a heavy rounded highlighted word in bright lime #D7F25A
+  (the look's own default, so a Highlight color picked on My style wins), and a new "chrome" card that works in any look: a
+  punchline word as an iridescent chrome foil balloon that pops in below the chin (0 -> 110% -> 100% with a wobble in 0.25 s),
+  floats about 1 s and pops out, with a soft drop shadow, while the caption line steps aside. The chrome is drawn free in SVG
+  (Pacifico, a lit height map, pastel tints, a highlight and a seam: original work); with the creator's own OpenAI key it can
+  be made with gpt-image-2 on green and keyed to a see-through PNG (about $0.20 a word, made once and kept in
+  ~/reels/chrome-words). Nunito Black (OFL) stands in for Arial Rounded MT Bold, which can't be shipped. The frame check
+  skips a chrome word's SVG letters, which the build sizes itself (themes/chrome-pop/theme.json, themes/_fonts/Nunito-Black.ttf,
+  themes/_fonts/OFL-Nunito.txt, scripts/chrome_word.py, scripts/build_reel.py, scripts/frame_safety.py,
+  scripts/split_style.py, review/core.js, review/studio.js, assets/theme-thumbs/chrome-pop.jpg, references/chrome-words.md,
+  references/themes.md, SKILL.md, README.md, THIRD_PARTY_NOTICES.md, package.json, .claude-plugin/plugin.json;
+  tests/reel-chrome-pop.test.mjs and the theme lists in the existing tests).

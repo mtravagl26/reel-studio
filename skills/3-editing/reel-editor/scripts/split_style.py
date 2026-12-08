@@ -46,6 +46,7 @@ PANEL_Y = {
     "tiles": 300,
     "search": 330,
     "formula": 330,
+    "chrome": 600,  # 0.63.0: the centre of a chrome word, in the top panel
     "card": 290,
     "strip": 300,
     "sticker": 560,

@@ -55,6 +55,8 @@ MEASURE_JS = r"""
       while (w.nextNode()) {
         var tn = w.currentNode;
         if (!tn.nodeValue.trim()) continue;
+        // 0.63.0: a chrome word's letters are an SVG drawing sized by the build to fit (Chrome reports SVG text boxes too wide)
+        if (tn.parentNode && tn.parentNode.closest && tn.parentNode.closest('.chrome')) continue;
         var rg = document.createRange();
         rg.selectNodeContents(tn);
         var rs = rg.getClientRects();
