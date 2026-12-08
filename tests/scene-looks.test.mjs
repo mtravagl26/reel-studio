@@ -41,3 +41,12 @@ test("an alternate's page-only notes never reach the built card", () => {
   assert.equal(out.type, "card");
   assert.ok(!("why" in out) && !("lookId" in out), "why and lookId stay on the page");
 });
+
+test("looks built around a real number are flagged, so the page asks for one when the scene's words have none", () => {
+  for (const id of ["H2", "H6", "H14", "H16", "L8"]) assert.equal(needs[id].number, true, `${id} is built around a number`);
+  assert.ok(!needs.L16.number && !needs.H3.number, "list and headline looks don't need a number");
+});
+
+test("every look in the scene picker has a thumbnail to show as its example", () => {
+  for (const id of Object.keys(needs)) assert.ok(fs.existsSync(path.join(skill, "assets", "look-thumbs", id + ".jpg")), `${id} has an example picture`);
+});

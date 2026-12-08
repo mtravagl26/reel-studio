@@ -148,7 +148,7 @@ function menuLooks() {
 // looks for the kind of scene it is on: an opening gets hooks, never the whole library.
 function sceneLooks() {
   const raw = readJSON(MENU_FILE, {}).looks || {}, ln = readJSON(path.join(SKILL, "assets", "look-needs.json"), {}).looks || {};
-  return Object.entries(ln).filter(([id]) => raw[id]).map(([id, n]) => ({ id, name: raw[id].label || raw[id].name, when: raw[id].when || raw[id].says || "", scenes: Array.isArray(n.scenes) ? n.scenes : [], needs: n.needs || null }));
+  return Object.entries(ln).filter(([id]) => raw[id]).map(([id, n]) => ({ id, name: raw[id].label || raw[id].name, when: raw[id].when || raw[id].says || "", scenes: Array.isArray(n.scenes) ? n.scenes : [], needs: n.needs || null, number: !!n.number }));
 }
 const menuExtras = () => (readJSON(path.join(SKILL, "assets", "style-extras.json"), {}).extras) || [];   // 0.10.1: animations and moving extras
 function stylePicks() { const p = readJSON(PICKS_FILE, {}); return { ids: Array.isArray(p.ids) ? p.ids : [], extras: Array.isArray(p.extras) ? p.extras : [], theme: typeof p.theme === "string" ? p.theme : "", at: p.at && typeof p.at === "object" ? p.at : {} }; }
