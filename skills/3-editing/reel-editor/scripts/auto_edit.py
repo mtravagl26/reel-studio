@@ -1,12 +1,40 @@
 #!/usr/bin/env python3
 """Draft edit.json from the cut master's transcript: captions chunked in the brand's caption mode and punch-ins on a
 steady rhythm. Claude then only marks accent words and adds 3-6 cards - no design work.
-Usage: python3 auto_edit.py <reel-folder>     (needs <reel-folder>/master_transcript.json; see SKILL.md step 5)"""
+Usage: python3 auto_edit.py <reel-folder> [--force]     (needs <reel-folder>/master_transcript.json; see SKILL.md step 5)
+0.63.1: it only starts a reel. It stops if edit.json already holds graphics or the reel was built from the review page
+(editor/import-base.json), because it writes a blank edit.json over them. --force does it anyway, after copying the edit to
+editor/pre-auto-edit/. After a review-page import, change edit.json by hand or import again; do not run this."""
 
 import json, os, re, sys
 from pathlib import Path
 
 reel = Path(sys.argv[1]).expanduser()
+
+
+def _guard():
+    import shutil
+
+    cur = reel / "edit.json"
+    try:
+        has = bool(json.load(open(cur)).get("cards"))
+    except (OSError, ValueError):
+        has = False
+    if not (has or (reel / "editor" / "import-base.json").exists()):
+        return
+    if "--force" not in sys.argv:
+        sys.exit(
+            "STOPPED: this reel already has an edit built from the review page or with graphics in it, and auto_edit.py would replace it "
+            "with a blank one (no graphics, no hand settings). Nothing was changed. Edit edit.json by hand or import the review again. "
+            "To start over on purpose: python3 auto_edit.py <reel> --force (the current edit is copied to editor/pre-auto-edit/ first)."
+        )
+    if cur.exists():
+        (reel / "editor" / "pre-auto-edit").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(cur, reel / "editor" / "pre-auto-edit" / "edit.json")
+        print("copied the current edit.json to editor/pre-auto-edit/edit.json")
+
+
+_guard()
 home = Path(os.environ.get("REELS_HOME", "~/reels")).expanduser()
 # Added by By Mel Ross (themes): the look is laid over brand.json
 sys.path.insert(0, str(Path(__file__).resolve().parent))

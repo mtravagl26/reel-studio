@@ -318,3 +318,23 @@ test("style menu: every built caption and opening look has a short plain label, 
     const y = l.recipe?.brand?.captions?.y; if (typeof y === "number") assert.ok(y >= 240, `${id}: captions at y ${y}`);
   }
 });
+
+// 0.63.1: auto_edit.py only starts a reel. After a review-page import (or with graphics in edit.json) it stops instead of writing a blank edit.json.
+test("auto_edit stops on a reel that already has graphics or was imported from the review page; --force copies the edit aside first", { skip: skipReason }, () => {
+  const dir = tmp("autoguard"), reel = path.join(dir, "reel"), home = path.join(dir, "home");
+  fs.mkdirSync(reel); fs.mkdirSync(home); fs.mkdirSync(path.join(reel, "editor"));
+  fs.writeFileSync(path.join(home, "brand.json"), JSON.stringify({ captions: { mode: "phrase" } }));
+  fs.writeFileSync(path.join(reel, "master_transcript.json"), JSON.stringify([{ text: "hello", start: 0.4, end: 0.7 }, { text: "world", start: 0.8, end: 1.1 }]));
+  const mine = JSON.stringify({ captions: [], punch: [], cards: [{ id: "a1", type: "title", text: "keep me" }], caption_lead: 0.28 });
+  fs.writeFileSync(path.join(reel, "edit.json"), mine);
+  const blocked = py("auto_edit.py", [reel], { REELS_HOME: home });
+  assert.notEqual(blocked.status, 0); assert.match(blocked.stderr + blocked.stdout, /STOPPED/);
+  assert.equal(fs.readFileSync(path.join(reel, "edit.json"), "utf8"), mine, "nothing was changed");
+  fs.writeFileSync(path.join(reel, "edit.json"), JSON.stringify({ captions: [], punch: [], cards: [] }));
+  fs.writeFileSync(path.join(reel, "editor", "import-base.json"), "{}");
+  assert.notEqual(py("auto_edit.py", [reel], { REELS_HOME: home }).status, 0, "an imported reel is guarded even with no graphics");
+  fs.writeFileSync(path.join(reel, "edit.json"), mine);
+  const forced = py("auto_edit.py", [reel, "--force"], { REELS_HOME: home });
+  assert.equal(forced.status, 0, forced.stdout + forced.stderr);
+  assert.equal(fs.readFileSync(path.join(reel, "editor", "pre-auto-edit", "edit.json"), "utf8"), mine, "the old edit is kept");
+});

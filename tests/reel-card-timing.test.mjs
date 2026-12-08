@@ -168,3 +168,16 @@ test("build: an on_word card shows when the word is heard, notes for cards that 
   assert.match(r.stdout, /^warning: sticker "q1" was NOT placed/m);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(reel, "edit.json"), "utf8")).cards[0].start, 0, "the build resolves in memory; edit.json is not rewritten");
 });
+
+test("touch-ups: a caption_lead set by hand is laid in BEFORE on_word graphics are placed (a page build must not push them late)", { skip: skipReason }, () => {
+  const out = pyJSON(`
+none = {"added": [], "changed": [], "deleted": []}
+card = {"id": "t1", "type": "title", "text": "TABLE", "on_word": "table", "start": 2.12, "end": 3.5}
+touch = {"speed": 1.0, "dropped": [], "words": [], "cards": {"added": [{"item": card, "src": {"start": 2.12, "end": 3.5}}], "changed": [], "deleted": []},
+         "sounds": none, "extra": {"caption_lead": 0.3}, "look": {}, "base_look": {}}
+edit = {"captions": [{"start": 1, "end": 3, "words": [{"text": "the", "t": 1.1}, {"text": "table", "t": 2.5}]}], "cards": []}
+kept, lost = T.apply(touch, edit, [[0, 10]], 1.0)
+print(json.dumps([edit["cards"][0]["start"], edit["caption_lead"], lost]))
+`);
+  assert.deepEqual(out, [2.12, 0.3, []], "2.5 - 0.3 - 0.08, not the bare word time 2.42");
+});

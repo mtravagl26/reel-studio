@@ -748,3 +748,36 @@ test("receipt: sound effects come from the last mix, not from edit.json", async 
   const out = spawnSync("node", [path.join(review, "receipt.mjs"), dir], { encoding: "utf8" });
   assert.equal(out.status, 0, out.stderr); assert.match(out.stdout, /- 21 sound effects in the mix\n/);
 });
+
+// 0.63.1: the Edit page can color only the end of the titles (part "title"), leaving the caption words alone, and its Colors card says how
+test("Edit page Title ending color: part \"title\" colors only title_accent and reset removes only it; the page has the control and warns about *stars*", { skip: skipReason }, async () => {
+  await withServer(async ({ post, reel }) => {
+    const edit = () => JSON.parse(fs.readFileSync(path.join(reel, "edit.json"), "utf8"));
+    const e = edit(); e.look = { caption_accent: { color: "#F08A4B" } }; fs.writeFileSync(path.join(reel, "edit.json"), JSON.stringify(e));
+    const a = await post("/api/highlight-color", { color: "#f6e27a", part: "title" });
+    assert.equal(a.ok, true, JSON.stringify(a)); assert.deepEqual(a.replaced, []);
+    assert.deepEqual(edit().look, { caption_accent: { color: "#F08A4B" }, title_accent: { color: "#F6E27A" } }, "the caption words keep their color");
+    assert.equal(a.state.highlightColor.title, "#F6E27A");
+    const b = await post("/api/highlight-color", { color: "", part: "title" });
+    assert.deepEqual(edit().look, { caption_accent: { color: "#F08A4B" } }); assert.equal(b.state.highlightColor.title, null);
+  });
+  const js = fs.readFileSync(path.join(skill, "review", "studio.js"), "utf8"), html = fs.readFileSync(path.join(skill, "review", "studio.html"), "utf8");
+  assert.ok(html.includes('id="titleend"') && html.includes("Title ending color"), "the Colors card has the row");
+  assert.ok(js.includes('part: "title"') && js.includes("*word*"), "the page sends part title and warns about stars");
+});
+
+// 0.63.1: "Quieter" on the Sound tab also lowers the ceiling under the voice's peaks, and the page says what the last mix did
+test("Sound effects volume: quieter sets effects -6 and effects_under_peak 10; normal takes both out; the last mix is described", { skip: skipReason }, async () => {
+  await withServer(async ({ get, post, reel }) => {
+    const edit = () => JSON.parse(fs.readFileSync(path.join(reel, "edit.json"), "utf8"));
+    await post("/api/sfx-volume", { level: "quieter", scope: "reel" });
+    assert.deepEqual(edit().mix, { effects: -6, effects_under_peak: 10 });
+    await post("/api/sfx-volume", { level: "louder", scope: "reel" });
+    assert.deepEqual(edit().mix, { effects: 4 });
+    await post("/api/sfx-volume", { level: "normal", scope: "reel" });
+    assert.equal("mix" in edit(), false);
+    fs.writeFileSync(path.join(reel, "mix_report.json"), JSON.stringify({ effects: 13, effects_capped: 13, effects_shift_db: -10.9, effects_peak_cap_db: -25.7, voice_lufs: -26.9 }));
+    const st = await (await get("/api/state")).json();
+    assert.deepEqual(st.sfxMixed, { count: 13, capped: 13, shift: -10.9, voiceLufs: -26.9, underPeak: 3 });
+  });
+});

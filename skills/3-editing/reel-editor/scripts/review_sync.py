@@ -792,7 +792,11 @@ def do_import(reel, review):
     touchups.ensure_ids(out)
     # what this import wrote, before touch-ups: the next import compares with it
     touchups.save_base(reel, out, keep, P.get("speed") or reel_json.get("speed") or 1.0)
-    kept, lost = touchups.apply(carry, out, keep, P.get("speed") or reel_json.get("speed") or 1.0)
+    import theme as _theme_ct
+
+    kept, lost = touchups.apply(
+        carry, out, keep, P.get("speed") or reel_json.get("speed") or 1.0, _theme_ct.load_brand(HOME, reel, quiet=True)
+    )
     json.dump(out, open(reel / "edit.json", "w"), indent=1)
     print(
         f"cut {P['cutDur']:.1f}s from {len(P['spans'])} spans; {len(caps)} captions; {len(cards)} graphics; hash {P['hash']}"

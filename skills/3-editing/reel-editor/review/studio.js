@@ -508,6 +508,25 @@
     }
     if (S.colors) { const r = el("button", { type: "button", className: "b sm", textContent: "Reset" }); r.addEventListener("click", () => mutate(() => { S.colors = null; })); $("#colorreset").append(r); }
     $("#colornote").textContent = S.colors ? "This reel has its own colors." : "Your brand colors. Every look uses these 3.";
+    renderTitleEnd();
+  }
+  // 0.63.1: the color of the last line of a two-line title, for this reel. One tap writes it to the reel's own look settings
+  // (edit.json "look"), which a build keeps. It colors the words themselves: no box behind them (a box comes from *stars* in a title's text).
+  const TITLE_END = [["#F6E27A", "Butter yellow"], ["#F08A4B", "Bright orange"], ["#99C5C4", "Pastel Turquoise"], ["#DBE5A9", "Grossular Green"], ["#FFCDB6", "Peach Mousse"], ["#D8A0C3", "Pastel Lavender"], ["#B7D1EA", "Nantucket Breeze"], ["#FFFFFF", "White"]];
+  function renderTitleEnd() {
+    const box = $("#titleend"); if (!box) return;
+    const now = TU && TU.highlightColor ? TU.highlightColor.title : null; box.textContent = "";
+    const set = async (hex) => {
+      try { const j = await (await fetch("/api/highlight-color", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ color: hex, part: "title" }) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save"); TU = j.state; renderTitleEnd(); $("#titleendnote").textContent = hex ? "Saved for this reel. It shows in your next build." : "Back to the look's own color. It shows in your next build."; }
+      catch (e) { $("#titleendnote").textContent = e.message; }
+    };
+    const none = el("button", { type: "button", className: "b sm", textContent: "As the look has it" }); none.setAttribute("role", "radio"); none.setAttribute("aria-checked", String(!now)); none.addEventListener("click", () => set(""));
+    box.append(none);
+    for (const [hex, name] of TITLE_END) {
+      const b = el("button", { type: "button", className: "hldot" }); b.setAttribute("role", "radio"); b.setAttribute("aria-label", name); b.title = name; b.setAttribute("aria-checked", String(now === hex)); b.style.setProperty("--sw", hex); b.dataset.titleend = hex;
+      b.addEventListener("click", () => set(hex)); box.append(b);
+    }
+    if (now && !TITLE_END.some(([h]) => h === now)) { const b = el("button", { type: "button", className: "hldot" }); b.setAttribute("role", "radio"); b.setAttribute("aria-label", "Your color " + now); b.title = now; b.setAttribute("aria-checked", "true"); b.style.setProperty("--sw", now); box.append(b); }
   }
   const CAPMODES = [["phrase", "Only words I mark", "The words you tap on the Cut tab get the highlight color."], ["spoken", "Each word as I say it", "Every word lights up while you say it."], ["word", "One word at a time", "Captions show 1 word at a time, big."]];
   const layoutNow = () => S.layout || (R.style && R.style.layout) || "captions-low";
@@ -796,6 +815,7 @@
           if (Object.keys(s2).length) cur.set = s2; else delete cur.set; S.board[g.id] = cur;
         }));
         card.append(el("label", { textContent: name }, inp));
+        if (f === "text" && (g.type === "title" || g.type === "arctitle")) card.append(el("p", { className: "hint", textContent: "Plain words only. A word between stars (*word*) gets a colored box behind it. To color the last line, use Title ending color under Scenes, Colors." }));
       }
       const pickSel = (key, name, opts) => { const sel = el("select"); sel.append(...opts.map(([v, t]) => new Option(t, v))); sel.value = boardOf(g.id)[key] || ""; sel.dataset.place = key;
         sel.addEventListener("change", () => mutate(() => { const cur = { ...boardOf(g.id) }; if (sel.value) cur[key] = sel.value; else delete cur[key]; if (key === "where") delete cur.xy; S.board[g.id] = cur; })); return el("label", { textContent: name }, sel); };
@@ -1115,7 +1135,9 @@
   const sfxOnNow = () => (S.sfxAll ? S.sfxAll === "on" : sfxStart());
   const sfxUrl = (name) => (R.assets && R.assets.sfx && R.assets.sfx[name]) || `/sfx/${encodeURIComponent(name)}.wav`;
   function playSfx(name, db, btn) { const a = new Audio(sfxUrl(name)); a.volume = Math.min(1, Math.pow(10, ((db ?? -12) + 8) / 20)); const fail = () => { btn.textContent = "Can't play"; }; a.addEventListener("error", fail); a.play().catch(fail); }
-  async function tuState() { try { const r = await fetch("/api/state"); TU = r.ok ? await r.json() : null; } catch { TU = null; } tuAsked = true; if (R) { renderAudio(); renderWrap(); } }
+  // 0.63.1: what the last build did to the effects, in plain words: how far they were turned down for a quiet voice, and how many hit the ceiling
+  const sfxMixLine = () => { const m = TU && TU.sfxMixed; if (!m) return ""; const down = Math.abs(Math.round(m.shift)); return ` Last build: ${m.count} effects, ${down >= 1 ? `turned down ${down} dB to match your voice${m.voiceLufs != null ? ` (it records at ${Math.round(m.voiceLufs)} LUFS)` : ""}, and ` : ""}${m.capped} of them held to ${m.underPeak} dB under your voice's loudest peaks. "Quieter" lowers that ceiling to 10 dB.`; };
+  async function tuState() { try { const r = await fetch("/api/state"); TU = r.ok ? await r.json() : null; } catch { TU = null; } tuAsked = true; if (R) { renderAudio(); renderWrap(); renderTitleEnd(); } }
   async function tuPost(path, body) {
     try { const j = await (await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json(); if (!j.ok) throw new Error(j.error || "that didn't save"); TU = j.state || TU; soundChanged = true; pill("Saved"); }
     catch (e) { pill(e.message, true); }
@@ -1152,7 +1174,7 @@
     // how loud, and music: the reel's own settings
     const vol = $("#sfxvol"), has = !!(TU && TU.built !== false && TU.music); vol.textContent = "";
     if (has) for (const k of ["quieter", "normal", "louder"]) { const b = el("button", { type: "button", textContent: k[0].toUpperCase() + k.slice(1) }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(TU.sfxVol === k)); b.dataset.vol = k; b.addEventListener("click", () => tuPost("/api/sfx-volume", { level: k, scope: "reel" })); vol.append(b); }
-    $("#sfxvolnote").textContent = has ? "Your voice and the sounds are balanced for you on every build. Change this only if the effects feel off." : tuAsked ? "Opens after your first build or live preview." : "";
+    $("#sfxvolnote").textContent = has ? "Your voice and the sounds are balanced for you on every build. Change this only if the effects feel off." + sfxMixLine() : tuAsked ? "Opens after your first build or live preview." : "";
     const mb = $("#musicbox"); mb.textContent = "";
     if (!has) { mb.append(el("p", { className: "hint", textContent: tuAsked ? "Music opens after your first build or live preview. Press \"Show real graphics\" under the preview, or build on the Finish tab." : "Loading…" })); }
     else {

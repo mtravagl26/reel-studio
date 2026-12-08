@@ -264,7 +264,9 @@ function setHighlightColor(body) {
   if (v && !HEX.test(v)) throw new Error("a color must look like #B9C8A5");
   snapshot("highlight color", null, true);
   const edit = readJSON(P.edit, {}), look = edit.look && typeof edit.look === "object" ? { ...edit.look } : {}, replaced = [];
-  for (const [grp, name] of [["title_accent", "title ending"], ["caption_accent", "highlighted words"]]) {
+  // 0.63.1: part "title" colors only the end of the titles (the Edit page asks for that: it has no say over the caption words)
+  const parts = body.part === "title" ? [["title_accent", "title ending"]] : [["title_accent", "title ending"], ["caption_accent", "highlighted words"]];
+  for (const [grp, name] of parts) {
     const g = { ...(look[grp] && typeof look[grp] === "object" ? look[grp] : {}) };
     if (v && g.color && String(g.color).toUpperCase() !== v.toUpperCase()) replaced.push(`the ${name} color ${g.color} set in edit.json`);
     if (v) g.color = v.toUpperCase(); else delete g.color;
@@ -335,15 +337,20 @@ function setSfx(body) {
 }
 // Added by By Mel Ross (0.25.0): how loud the sound effects are, for this reel (edit.json "mix.effects") or every reel (brand.json).
 const SFX_VOL = { quieter: -6, normal: 0, louder: 4 };
+// 0.63.1: "quieter" also keeps the effects' loudest peaks 10 dB under the voice's (mix.effects_under_peak; the mixer's own default is
+// 3 dB). The -6 dB alone is not enough with a quietly recorded voice: effects are short and dense, so peaks 3 dB under the voice's
+// peaks still sound much louder than the voice. Normal and louder go back to the mixer's default.
+const SFX_UNDER_PEAK = { quieter: 10 };
 function setSfxVolume(body) {
   requireIdle();
   if (!(body.level in SFX_VOL)) throw new Error("pick quieter, normal or louder");
   const v = SFX_VOL[body.level], scope = body.scope === "all" ? "all" : "reel";
   snapshot("sound effects volume", null, true);
   const edit = readJSON(P.edit, {}), brand = brandJSON();
-  if (scope === "all") { brand.mix = { ...(brand.mix || {}), effects: v }; if (edit.mix) delete edit.mix.effects; writeJSON(P.brand, brand); }
-  else if (v === (brand.mix?.effects ?? 0)) { if (edit.mix) delete edit.mix.effects; }
-  else edit.mix = { ...(edit.mix || {}), effects: v };
+  const under = SFX_UNDER_PEAK[body.level];
+  if (scope === "all") { brand.mix = { ...(brand.mix || {}), effects: v }; if (under) brand.mix.effects_under_peak = under; else delete brand.mix.effects_under_peak; if (edit.mix) { delete edit.mix.effects; delete edit.mix.effects_under_peak; } writeJSON(P.brand, brand); }
+  else if (v === (brand.mix?.effects ?? 0) && !under && brand.mix?.effects_under_peak == null) { if (edit.mix) { delete edit.mix.effects; delete edit.mix.effects_under_peak; } }
+  else { edit.mix = { ...(edit.mix || {}), effects: v }; if (under) edit.mix.effects_under_peak = under; else delete edit.mix.effects_under_peak; }
   if (edit.mix && !Object.keys(edit.mix).length) delete edit.mix;
   writeJSON(P.edit, edit);
 }
@@ -649,8 +656,9 @@ function view() {
     music: musicNow(edit, brand), addLooks: addableLooks(),
     layout: edit.layout || brand.layout || "captions-low", layoutAll: brand.layout || "captions-low",
     captionLead: Number(edit.caption_lead ?? brand.caption_lead) || 0, captionLeadAll: Number(brand.caption_lead) || 0,
+    sfxMixed: (() => { const r = readJSON(path.join(REEL, "mix_report.json"), null); if (!r || !Number.isFinite(r.effects) || !r.effects || r.effects_peak_cap_db == null) return null; return { count: r.effects, capped: r.effects_capped || 0, shift: r.effects_shift_db ?? 0, voiceLufs: r.voice_lufs ?? null, underPeak: Number(edit.mix?.effects_under_peak ?? brandJSON().mix?.effects_under_peak ?? 3) }; })(),
     sfxVol: volName(edit.mix?.effects ?? brand.mix?.effects ?? 0), sfxVolAll: volName(brand.mix?.effects ?? 0), hasFinal: exists(P.final),
-    highlightColor: { reel: (() => { const a = edit.look?.title_accent?.color, b = edit.look?.caption_accent?.color; return a && b && String(a).toUpperCase() === String(b).toUpperCase() ? String(a).toUpperCase() : a || b ? "mixed" : null; })(), mine: (() => { const l = core.cleanLook(brand.look); return l.title_accent?.color && l.title_accent.color === l.caption_accent?.color ? l.title_accent.color.toUpperCase() : null; })() },
+    highlightColor: { title: edit.look?.title_accent?.color ? String(edit.look.title_accent.color).toUpperCase() : null, reel: (() => { const a = edit.look?.title_accent?.color, b = edit.look?.caption_accent?.color; return a && b && String(a).toUpperCase() === String(b).toUpperCase() ? String(a).toUpperCase() : a || b ? "mixed" : null; })(), mine: (() => { const l = core.cleanLook(brand.look); return l.title_accent?.color && l.title_accent.color === l.caption_accent?.color ? l.title_accent.color.toUpperCase() : null; })() },
     colors: { reel: edit.colors || null, all: { main: brand.colors?.main || "#141414", pop: brand.colors?.pop || "#B9C8A5", light: brand.colors?.light || "#FFFFFF" } },
     highlight: (() => { let all = {}, reel = null; try { all = cleanHighlight(brand.caption_highlight); } catch {} try { reel = edit.caption_highlight ? cleanHighlight(edit.caption_highlight) : null; } catch {} return { reel, all, base: highlightBase(edit, brand), handwritten: !!(edit.caption_colors || edit.caption_style) }; })(),
     hasMaster: exists(P.master), cutsStale, dirty: meta.edit_hash !== editHash(), canUndo: history().length > 0, undoLabel: history().slice(-1)[0]?.replace(/^[\d_-]+?-(?=[A-Za-z])/, "") || null,
