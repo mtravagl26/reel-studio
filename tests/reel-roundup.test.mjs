@@ -81,3 +81,24 @@ print(roundup.face_video("k", 1, 0, 2, q, 1080, 960, 520, 1.0, None))`, path.joi
   assert.match(without, /top:-155px/, "no head found: eyes at y 520 go 38% down the panel");
   assert.doesNotMatch(withHead, /spblur/, "full width: no blurred sides");
 });
+
+test("roundup: a caption line still showing when a chapter card comes in is cleared at that moment", { skip: skipReason }, () => {
+  const dir = tmp("roundup-hush"), reel = path.join(dir, "reel"), home = path.join(dir, "home"), engine = path.join(dir, "engine");
+  fs.mkdirSync(reel); fs.mkdirSync(home); fs.mkdirSync(path.join(engine, "sfx"), { recursive: true });
+  fs.writeFileSync(path.join(engine, "gsap.min.js"), "/* stand-in */");
+  ff(["-f", "lavfi", "-i", "color=c=gray:s=270x480:r=30:d=8", "-f", "lavfi", "-i", "sine=f=220:d=8", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", path.join(reel, "master.mp4")]);
+  fs.writeFileSync(path.join(home, "brand.json"), JSON.stringify({ colors: { main: "#1f1a17", pop: "#B9C8A5", light: "#f4ead8" }, sfx: "none" }));
+  fs.writeFileSync(path.join(reel, "edit.json"), JSON.stringify({ captions: [
+    { start: 2.5, end: 3.6, words: [{ text: "runs", t: 2.5 }, { text: "over", t: 2.9 }] },
+    { start: 3.4, end: 3.9, words: [{ text: "inside", t: 3.4 }] },
+    { start: 5, end: 5.8, words: [{ text: "after", t: 5 }] },
+  ], punch: [], cards: [{ type: "roundup", card_seconds: 1.4, chapters: [{ start: 0, look: "full", card: false }, { start: 3, title: "Skills", look: "full" }] }] }));
+  const r = py("build_reel.py", [reel], { REELS_HOME: home, REEL_ENGINE: engine });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const html = fs.readFileSync(path.join(reel, "proj", "index.html"), "utf8");
+  assert.match(html, /id="c0" class="cap/, "the line that started before the card still shows before it");
+  const gone = Number(html.match(/#c0",\{autoAlpha:0[^}]*\},([\d.]+)\)/)[1]);
+  assert.ok(gone <= 3.0 && gone > 2.8, `and it goes when the card comes in at 3 s, not at its own end (3.6 s): ${gone}`);
+  assert.doesNotMatch(html, /id="c1" class="cap/, "a line that starts on the card is left out");
+  assert.match(html, /id="c2" class="cap/, "captions come back after the card");
+});

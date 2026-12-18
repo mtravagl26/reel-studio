@@ -626,3 +626,6 @@ Changes made by By Mel Ross in Unmess Reels 0.60.0 (December 2026).
   scripts/split_style.py, review/core.js, review/studio.js, assets/theme-thumbs/chrome-pop.jpg, references/chrome-words.md,
   references/themes.md, SKILL.md, README.md, THIRD_PARTY_NOTICES.md, package.json, .claude-plugin/plugin.json;
   tests/reel-chrome-pop.test.mjs and the theme lists in the existing tests).
+- Fix (after 0.63.0): in the Roundup layout, a caption line that is still showing when a chapter card comes in is
+  cleared at that moment, so the card shows only the item's name (scripts/build_reel.py, references/roundup.md;
+  tests/reel-roundup.test.mjs).
