@@ -2055,6 +2055,9 @@ for i, c in enumerate(edit.get("cards", [])):
     # Added by By Mel Ross (0.31.0, the Roundup layout): see scripts/roundup.py
     elif kind == "chapter":
         quiet.append((a, b))
+        # a caption line still up when the chapter card comes in is cleared at that moment, so the card shows
+        # only the item's name (same handling as a chrome word)
+        HUSH.append((a, b))
         _txt = str(c.get("text", ""))  # as written: an item name keeps its capitals
         # sized to its longest word, so a long name wraps onto 2-3 lines instead of shrinking
         _px = int(numf(c.get("size"), max(84, min(150, fit(max(_txt.split() or [""], key=len), 150)))))
