@@ -10,7 +10,7 @@ A roundup is a reel in chapters, one item per chapter: "what we released this mo
 | `split` | Your picture, GIF or screen recording fills the top half. You fill the bottom half. |
 | `slide` | A full-screen slide (a picture, a recording, or a plain colour with a line of text). You sit in a small rounded inset in a corner. |
 
-The chapter card is a full frame of one plain colour with the item's name in a serif font. Your footage isn't on it, but your voice keeps playing, and captions step aside while it's up.
+The chapter card is a full frame of one plain colour with the item's name in a serif font. Your footage isn't on it, but your voice keeps playing, and captions step aside while it's up: a caption line that's still showing when the card comes in is cleared at that moment.
 
 ## In edit.json
 
